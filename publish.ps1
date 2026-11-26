@@ -58,5 +58,12 @@ if (Test-Path $folder) {
             "$url#t=$token`r`n"
     [IO.File]::WriteAllText("$folder\スマホのページ.txt", $text, [Text.UTF8Encoding]::new($true))
     Write-Host "リンクを $folder\スマホのページ.txt に書きました。"
+    # 気分の記録（kibun.html、2026-11-26）。同じ合言葉
+    $text2 = "気分の記録（スマホ・PC どちらでも）`r`n`r`n" +
+             "iPhone: Safari でこのリンクを開いて、共有ボタン →「ホーム画面に追加」。PC: Chrome で開いてブックマーク。`r`n" +
+             "リンクの # のあとが合言葉です。ほかの人に教えないでください。`r`n`r`n" +
+             "${url}kibun.html#t=$token`r`n"
+    [IO.File]::WriteAllText("$folder\気分の記録.txt", $text2, [Text.UTF8Encoding]::new($true))
+    Write-Host "リンクを $folder\気分の記録.txt に書きました。"
 }
 Write-Host "公開しました: $url （はじめは表示されるまで1〜2分かかります）"

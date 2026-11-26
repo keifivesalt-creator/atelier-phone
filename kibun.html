@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="気分">
+<meta name="theme-color" content="#f5f8fb">
+<link rel="apple-touch-icon" href="kibun_icon.png">
+<link rel="manifest" href="kibun.webmanifest">
+<title>気分の記録</title>
+<style>
+  :root { --bg: #f5f8fb; --card: #fff; --line: #dde6ee; --text: #2f3a44; --sub: #74818c; --acc: #3d8bb8;
+          --down: #4f7fc9; --up: #e08a3c; --zero: #9aa8b4; --track: #e8eef3; --warn: #d0485a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151a1f; --card: #1f262d; --line: #33404b; --text: #e6edf3; --sub: #9aa8b4; --track: #2a333b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+         padding: max(12px, env(safe-area-inset-top)) 12px calc(80px + env(safe-area-inset-bottom)); }
+  main { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  h1 { margin: 0; font-size: 18px; color: var(--acc); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+          display: flex; flex-direction: column; gap: 8px; }
+  .card h2 { margin: 0; font-size: 14px; color: var(--acc); }
+  .sub { color: var(--sub); font-size: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 0; }
+  button { font: inherit; font-size: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+           color: var(--text); padding: 8px 12px; min-height: 42px; cursor: pointer; }
+  button.main { background: var(--acc); color: #fff; border: none; font-weight: 700; width: 100%; min-height: 48px; }
+  button.sel { background: var(--acc); color: #fff; border-color: var(--acc); font-weight: 700; }
+  button.small { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+  input, textarea, select { font: inherit; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid var(--line);
+                            background: var(--card); color: var(--text); }
+  input[type=time] { min-width: 110px; }
+  textarea { width: 100%; min-height: 70px; }
+  .moods { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .moods button { text-align: left; display: flex; gap: 10px; align-items: center; padding: 8px 10px; }
+  .moods button b { width: 34px; text-align: center; font-size: 17px; flex: none; }
+  .moods button span { font-size: 13px; line-height: 1.35; }
+  .moods button.sel span { color: #fff; }
+  .scale { display: flex; gap: 6px; }
+  .scale button { flex: 1; padding: 6px 2px; font-size: 13px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { min-height: 32px; padding: 4px 10px; font-size: 13px; border-radius: 16px; }
+  .sum { font-size: 14px; background: var(--track); border-radius: 8px; padding: 8px 10px; line-height: 1.6; }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--card); border-top: 1px solid var(--line);
+          padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); z-index: 5; }
+  .tabs button { flex: 1; border: none; background: none; font-size: 13px; min-height: 48px; color: var(--sub); }
+  .tabs button.sel { color: var(--acc); font-weight: 800; background: none; }
+  .toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+           background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 20px; font-size: 13px;
+           opacity: 0; transition: opacity .3s; pointer-events: none; max-width: 90vw; z-index: 9; }
+  .toast.show { opacity: .95; }
+  .err { color: var(--warn); font-size: 13px; white-space: pre-wrap; }
+  .warn { border-color: var(--warn); }
+  .q { font-size: 14px; line-height: 1.5; }
+  .q .scale button { font-size: 12px; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  td, th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  svg text { fill: var(--sub); font-size: 10px; }
+  details summary { cursor: pointer; color: var(--acc); font-size: 13px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="row"><h1 class="grow">気分の記録</h1><span class="sub" id="status"></span></div>
+
+  <section id="login" class="card" hidden>
+    <h2>はじめに</h2>
+    <div>Google ドライブの「気分の記録.txt」にあるリンクから開いてください。<br>または、合言葉をここに貼ってください。</div>
+    <input id="tokenInput" type="password" autocomplete="off" placeholder="合言葉">
+    <button id="tokenSave" class="main">保存して開く</button>
+    <div id="loginErr" class="err"></div>
+  </section>
+
+  <!-- ===== 今日（1日1回） ===== -->
+  <div id="pageDay" hidden>
+    <section class="card">
+      <div class="row">
+        <button class="small" id="prevDay">◀</button>
+        <input type="date" id="day" class="grow">
+        <button class="small" id="nextDay">▶</button>
+      </div>
+      <div class="sub" id="dayInfo"></div>
+    </section>
+
+    <section class="card">
+      <h2>今日の気分（1日をふり返って）</h2>
+      <div class="sub">「気持ち」ではなく、<b>生活にどれくらい影響したか</b>で選ぶ（NIMH ライフチャート法）。夜に1回、1日全体で。</div>
+      <div class="moods" id="moods"></div>
+    </section>
+
+    <section class="card">
+      <h2>そのほか</h2>
+      <div class="sub">不安（そわそわ・心配）</div>
+      <div class="scale" id="anxiety"></div>
+      <div class="sub">イライラ</div>
+      <div class="scale" id="irritability"></div>
+      <div class="sub">エネルギー・やる気</div>
+      <div class="scale" id="energy"></div>
+    </section>
+
+    <section class="card">
+      <h2>睡眠（今朝までの夜）</h2>
+      <div class="sub">わかるところだけでOK。夜中に起きていた時間は何回でも足せます。</div>
+      <div class="kv">
+        <span>布団に入った</span><input type="time" id="sBed">
+        <span>寝ようとした</span><input type="time" id="sTry">
+        <span>寝つくまで</span><div class="row"><input type="number" id="sLat" min="0" max="600" inputmode="numeric" style="width:90px"> 分くらい</div>
+      </div>
+      <div class="sub">夜中に起きていた時間</div>
+      <div id="awakeList" class="row" style="flex-direction:column;align-items:stretch;gap:6px"></div>
+      <button class="small" id="addAwake">＋ 起きていた時間を足す</button>
+      <div class="kv">
+        <span>最後に目が覚めた</span><input type="time" id="sWake">
+        <span>布団から出た</span><input type="time" id="sUp">
+      </div>
+      <div class="sub">眠りの質</div>
+      <div class="scale" id="quality"></div>
+      <div class="sub">昼寝・うたた寝</div>
+      <div id="napList" class="row" style="flex-direction:column;align-items:stretch;gap:6px"></div>
+      <button class="small" id="addNap">＋ 昼寝を足す</button>
+      <div class="sum" id="sleepSum"></div>
+    </section>
+
+    <section class="card">
+      <h2>できごと・メモ</h2>
+      <div class="chips" id="tags"></div>
+      <div class="row"><input id="tagNew" class="grow" placeholder="タグを足す（例: 教室）"><button class="small" id="tagAdd">足す</button></div>
+      <textarea id="note" placeholder="一言（なくてもOK）"></textarea>
+    </section>
+
+    <button class="main" id="saveDay">保存</button>
+  </div>
+
+  <!-- ===== その時の気分（何回でも・任意） ===== -->
+  <div id="pageNow" hidden>
+    <section class="card">
+      <h2>いまの気分</h2>
+      <div class="sub">気づいたときに何回でも（任意）。こちらは<b>いま感じているまま</b>でOK。</div>
+      <div class="scale" id="nowMood" style="flex-wrap:wrap"></div>
+      <input id="nowNote" placeholder="一言（なくてもOK）">
+      <button class="main" id="saveNow">記録する</button>
+    </section>
+    <section class="card">
+      <h2>きょうの記録</h2>
+      <div id="nowList"></div>
+    </section>
+  </div>
+
+  <!-- ===== グラフ ===== -->
+  <div id="pageGraph" hidden>
+    <section class="card">
+      <div class="row"><h2 class="grow">波</h2>
+        <button class="small" data-range="14">2週</button><button class="small sel" data-range="30">1か月</button>
+        <button class="small" data-range="90">3か月</button></div>
+      <div id="chart"></div>
+      <div class="sub">棒＝1日の気分（−4〜+4）／● その時の気分／線＝睡眠時間（右の目盛り）</div>
+    </section>
+    <section class="card">
+      <h2>まとめ</h2>
+      <div id="stats" class="sum"></div>
+    </section>
+    <section class="card">
+      <h2>週1チェックの点数</h2>
+      <div id="weeklyTable"></div>
+    </section>
+  </div>
+
+  <!-- ===== 週1チェック ===== -->
+  <div id="pageWeek" hidden>
+    <section class="card">
+      <h2>週1チェック</h2>
+      <div class="sub">PHQ-9（うつの程度）と GAD-7（不安の程度）。世界中の病院や研究で使われている質問票です。週に1回、同じ曜日に。<br>
+        「この2週間」のことを答えます。点数は自動で出ます（診断ではなく、変化を見るための物差し）。<br>
+        ※ 質問文は意味を変えずに訳したもので、公式の日本語版と言い回しが少しちがう所があります。</div>
+      <div class="sub" id="weekLast"></div>
+      <div class="row"><button id="kPhq" class="sel">PHQ-9（うつ）</button><button id="kGad">GAD-7（不安）</button></div>
+    </section>
+    <section class="card" id="qCard"></section>
+    <button class="main" id="saveWeek">保存</button>
+    <section class="card warn" id="help9" hidden>
+      <b>つらい気持ちを一人で抱えないでください。</b>
+      <div>主治医か、よりそいホットライン <b>0120-279-338</b>（24時間・無料）に連絡してください。<br>
+        命の危険があるときは 119 へ。</div>
+    </section>
+  </div>
+</main>
+
+<nav class="tabs" id="tabs" hidden>
+  <button data-page="pageDay" class="sel">今日</button>
+  <button data-page="pageNow">いま</button>
+  <button data-page="pageGraph">グラフ</button>
+  <button data-page="pageWeek">週1</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+// データは Supabase の関数（kibun_*、step7_kibun.sql）で読み書きする。合言葉を知っている人だけ。
+// このページ自体（GitHub Pages、公開）には記録は入っていない。publishable key は公開してよいキー。
+const SUPABASE_URL = "https://raolgxkcevpxgosoiuvb.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_BOpNY_JzqQLtWUzg6R7UkA_15G0BG0t";
+const TOKEN_KEY = "atelier_phone_token";   // アトリエのスマホのページと同じ合言葉
+const $ = (id) => document.getElementById(id);
+function storage(fn, fallback = null) { try { return fn(); } catch { return fallback; } }
+
+(function takeTokenFromHash() {
+  const m = location.hash.match(/[#&]t=([A-Za-z0-9_\-]+)/);
+  if (m) {
+    storage(() => localStorage.setItem(TOKEN_KEY, m[1]));
+    storage(() => sessionStorage.setItem(TOKEN_KEY, m[1]));
+    history.replaceState(null, "", location.pathname);
+  }
+})();
+const token = () => storage(() => localStorage.getItem(TOKEN_KEY)) || storage(() => sessionStorage.getItem(TOKEN_KEY));
+
+async function rpc(name, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    method: "POST", headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const text = await res.text();
+  if (!res.ok) { const e = new Error(text); e.status = res.status; e.invalid = /invalid token/.test(text); throw e; }
+  return text ? JSON.parse(text) : null;
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
+
+// ---------- 日付（日本時間） ----------
+const pad = (n) => String(n).padStart(2, "0");
+function jstNow() { return new Date(Date.now() + (9 * 60 + new Date().getTimezoneOffset()) * 60000); }
+function iso(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function fromIso(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+const WEEK = "日月火水木金土";
+function todayIso() { const n = jstNow(); if (n.getHours() < 5) n.setDate(n.getDate() - 1); return iso(n); } // 朝5時までは前の日
+function jstOf(ts) { const d = new Date(ts); return new Date(d.getTime() + (9 * 60 + d.getTimezoneOffset()) * 60000); }
+
+// ---------- 物差し ----------
+// NIMH Life Chart Method（LCM）の考え方: 段階は「気分の強さ」ではなく「生活・仕事への影響」で決める
+const MOODS = [
+  [4, "+4 重い", "上がりすぎて生活が回らない（ほぼ眠らない・大きなトラブル・大きな出費）"],
+  [3, "+3", "上がりすぎて、やることや人づきあいに大きく影響した"],
+  [2, "+2", "上がり気味で、少し影響（寝る時間が減る・手を広げすぎ・しゃべりすぎ）"],
+  [1, "+1 軽い", "いつもより上向き。でも生活はいつもどおり"],
+  [0, "0", "ふつう。波なし"],
+  [-1, "−1 軽い", "落ちていた。でも、やること（作画・家事など）はほぼいつもどおりできた"],
+  [-2, "−2", "落ちていて、やることをこなすのに努力が要った／少し減った"],
+  [-3, "−3", "かなりしんどく、やることの多くができなかった"],
+  [-4, "−4 重い", "ほとんど何もできなかった（寝込む・動けない）"],
+];
+const moodColor = (v) => v > 0 ? "var(--up)" : v < 0 ? "var(--down)" : "var(--zero)";
+const SCALE4 = ["なし", "少し", "かなり", "とても強い"];
+const ENERGY = [[-2, "とても低い"], [-1, "低い"], [0, "ふつう"], [1, "高い"], [2, "とても高い"]];
+const QUALITY = [[1, "とても悪い"], [2, "悪い"], [3, "ふつう"], [4, "よい"], [5, "とてもよい"]];
+const DEFAULT_TAGS = ["締め切り・原稿", "教室", "人と会った", "外出", "運動", "お酒", "カフェイン多め", "夜ふかし", "体調不良", "嫌なこと", "いいこと"];
+
+// ---------- 状態 ----------
+let all = { days: [], moments: [], weekly: [] };
+let form = {};
+let range = 30;
+
+function buttons(el, items, get, set) {
+  el.innerHTML = "";
+  for (const [v, label] of items) {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = get() === v ? "sel" : "";
+    b.onclick = () => { set(get() === v ? null : v); buttons(el, items, get, set); };
+    el.appendChild(b);
+  }
+}
+function renderMoods() {
+  const el = $("moods"); el.innerHTML = "";
+  for (const [v, head, text] of MOODS) {
+    const b = document.createElement("button");
+    b.innerHTML = `<b style="color:${form.mood === v ? "#fff" : moodColor(v)}">${head.split(" ")[0]}</b><span>${text}</span>`;
+    if (form.mood === v) { b.className = "sel"; b.style.background = moodColor(v); b.style.borderColor = moodColor(v); }
+    b.onclick = () => { form.mood = form.mood === v ? null : v; renderMoods(); };
+    el.appendChild(b);
+  }
+}
+
+// ---------- 睡眠の計算 ----------
+// 時刻 → 「その日の0時」からの分。15時より後は前の夜（−1440）とみなす（布団に入る・寝ようとした・夜中）
+function nightMin(t) { if (!t) return null; const [h, m] = t.split(":").map(Number); const x = h * 60 + m; return h >= 15 ? x - 1440 : x; }
+function dayMin(t) { if (!t) return null; const [h, m] = t.split(":").map(Number); return h * 60 + m; }
+function spanMin(a, b, night) { const f = night ? nightMin : dayMin; let x = f(a), y = f(b); if (x == null || y == null) return null; if (y < x) y += 1440; return y - x; }
+const hm = (m) => m == null ? "—" : `${Math.floor(m / 60)}時間${pad(Math.round(m % 60))}分`;
+
+function sleepCalc(s) {
+  if (!s) return null;
+  const bed = nightMin(s.bed), tryT = nightMin(s.try), wake = nightMin(s.wake), up = nightMin(s.up);
+  const lat = Number.isFinite(+s.latency) && s.latency !== "" && s.latency != null ? +s.latency : 0;
+  const start = tryT ?? bed;
+  const awake = (s.awake || []).reduce((a, r) => a + (spanMin(r.from, r.to, true) || 0), 0);
+  const naps = (s.naps || []).reduce((a, r) => a + (spanMin(r.from, r.to, false) || 0), 0);
+  const tst = start != null && wake != null ? Math.max(0, wake - start - lat - awake) : null;
+  const inBedEnd = up ?? wake;
+  const tib = bed != null && inBedEnd != null ? inBedEnd - bed : null;
+  const se = tst != null && tib > 0 ? Math.round(tst / tib * 100) : null;
+  return { tst, tib, se, awake, naps, lat, count: (s.awake || []).length };
+}
+function rangeRow(list, idx, label) {
+  const r = list[idx];
+  const div = document.createElement("div"); div.className = "row";
+  div.innerHTML = `<input type="time" value="${r.from || ""}"> 〜 <input type="time" value="${r.to || ""}"> <button class="small">消す</button>`;
+  const [a, b] = div.querySelectorAll("input");
+  a.onchange = () => { r.from = a.value; renderSleepSum(); };
+  b.onchange = () => { r.to = b.value; renderSleepSum(); };
+  div.querySelector("button").onclick = () => { list.splice(idx, 1); renderSleep(); };
+  return div;
+}
+function renderSleep() {
+  const s = form.sleep;
+  $("awakeList").innerHTML = ""; s.awake.forEach((_, i) => $("awakeList").appendChild(rangeRow(s.awake, i)));
+  $("napList").innerHTML = ""; s.naps.forEach((_, i) => $("napList").appendChild(rangeRow(s.naps, i)));
+  $("sBed").value = s.bed || ""; $("sTry").value = s.try || ""; $("sLat").value = s.latency ?? "";
+  $("sWake").value = s.wake || ""; $("sUp").value = s.up || "";
+  buttons($("quality"), QUALITY, () => s.quality ?? null, (v) => { s.quality = v; });
+  renderSleepSum();
+}
+function renderSleepSum() {
+  const c = sleepCalc(form.sleep);
+  if (!c || c.tst == null) { $("sleepSum").textContent = "「寝ようとした（か布団に入った）」と「最後に目が覚めた」を入れると、睡眠時間を計算します。"; return; }
+  $("sleepSum").innerHTML = `眠っていた時間 <b>${hm(c.tst)}</b>` +
+    (c.awake ? `（夜中に起きていた ${c.count}回・${hm(c.awake)} を引いた）` : "") +
+    (c.tib != null ? `<br>布団にいた時間 ${hm(c.tib)}` : "") +
+    (c.se != null ? `／睡眠効率 ${c.se}%<span class="sub">（85%以上がよいとされる）</span>` : "") +
+    (c.naps ? `<br>昼寝 ${hm(c.naps)}` : "");
+}
+for (const [id, key] of [["sBed", "bed"], ["sTry", "try"], ["sWake", "wake"], ["sUp", "up"]]) $(id).onchange = () => { form.sleep[key] = $(id).value; renderSleepSum(); };
+$("sLat").oninput = () => { form.sleep.latency = $("sLat").value === "" ? null : +$("sLat").value; renderSleepSum(); };
+$("addAwake").onclick = () => { form.sleep.awake.push({ from: "", to: "" }); renderSleep(); };
+$("addNap").onclick = () => { form.sleep.naps.push({ from: "", to: "" }); renderSleep(); };
+
+// ---------- タグ ----------
+function allTags() {
+  const seen = new Set(DEFAULT_TAGS);
+  for (const d of all.days) for (const t of d.tags || []) seen.add(t);
+  for (const t of form.tags) seen.add(t);
+  return [...seen];
+}
+function renderTags() {
+  const el = $("tags"); el.innerHTML = "";
+  for (const t of allTags()) {
+    const b = document.createElement("button"); b.textContent = t;
+    if (form.tags.includes(t)) b.className = "sel";
+    b.onclick = () => { form.tags = form.tags.includes(t) ? form.tags.filter((x) => x !== t) : [...form.tags, t]; renderTags(); };
+    el.appendChild(b);
+  }
+}
+$("tagAdd").onclick = () => { const v = $("tagNew").value.trim(); if (v && !form.tags.includes(v)) form.tags.push(v); $("tagNew").value = ""; renderTags(); };
+
+// ---------- 1日のフォーム ----------
+function loadForm(day) {
+  const d = all.days.find((x) => x.day === day) || {};
+  const s = d.sleep || {};
+  form = { day, mood: d.mood ?? null, anxiety: d.anxiety ?? null, irritability: d.irritability ?? null, energy: d.energy ?? null,
+           sleep: { bed: s.bed || "", try: s.try || "", latency: s.latency ?? null, wake: s.wake || "", up: s.up || "",
+                    quality: s.quality ?? null, awake: (s.awake || []).map((r) => ({ ...r })), naps: (s.naps || []).map((r) => ({ ...r })) },
+           tags: [...(d.tags || [])], note: d.note || "" };
+  $("day").value = day;
+  const dd = fromIso(day);
+  $("dayInfo").textContent = `${dd.getMonth() + 1}/${dd.getDate()}（${WEEK[dd.getDay()]}）` + (d.updated_at ? "　保存済み（直すと上書き）" : "　まだ記録なし");
+  renderMoods();
+  buttons($("anxiety"), SCALE4.map((t, i) => [i, `${i} ${t}`]), () => form.anxiety, (v) => { form.anxiety = v; });
+  buttons($("irritability"), SCALE4.map((t, i) => [i, `${i} ${t}`]), () => form.irritability, (v) => { form.irritability = v; });
+  buttons($("energy"), ENERGY, () => form.energy, (v) => { form.energy = v; });
+  renderSleep(); renderTags();
+  $("note").value = form.note;
+}
+$("day").onchange = () => $("day").value && loadForm($("day").value);
+$("prevDay").onclick = () => loadForm(iso(addDays(fromIso($("day").value), -1)));
+$("nextDay").onclick = () => { const n = iso(addDays(fromIso($("day").value), 1)); if (n <= todayIso()) loadForm(n); };
+$("saveDay").onclick = async () => {
+  const s = form.sleep;
+  const clean = (l) => l.filter((r) => r.from && r.to);
+  const sleep = { ...s, awake: clean(s.awake), naps: clean(s.naps) };
+  const empty = !sleep.bed && !sleep.try && !sleep.wake && !sleep.up && sleep.quality == null && !sleep.awake.length && !sleep.naps.length;
+  const p = { day: form.day, mood: form.mood, anxiety: form.anxiety, irritability: form.irritability, energy: form.energy,
+              sleep: empty ? null : sleep, tags: form.tags.length ? form.tags : null, note: $("note").value.trim() };
+  $("saveDay").disabled = true;
+  try { await rpc("kibun_save_day", { token: token(), p }); toast("保存しました"); await reload(); loadForm(form.day); }
+  catch (e) { toast("保存できませんでした: " + e.message.slice(0, 80)); }
+  finally { $("saveDay").disabled = false; }
+};
+
+// ---------- いま ----------
+let nowMood = null;
+function renderNow() {
+  buttons($("nowMood"), MOODS.map(([v]) => [v, v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0"]).reverse(), () => nowMood, (v) => { nowMood = v; });
+  const today = todayIso();
+  const list = all.moments.filter((m) => { const j = jstOf(m.at); if (j.getHours() < 5) j.setDate(j.getDate() - 1); return iso(j) === today; });
+  const el = $("nowList"); el.innerHTML = list.length ? "" : '<div class="sub">まだありません</div>';
+  for (const m of list.reverse()) {
+    const j = jstOf(m.at);
+    const div = document.createElement("div"); div.className = "row";
+    div.innerHTML = `<b style="width:40px;color:${moodColor(m.mood)}">${m.mood > 0 ? "+" : ""}${m.mood}</b><span class="sub">${pad(j.getHours())}:${pad(j.getMinutes())}</span><span class="grow"></span><button class="small">消す</button>`;
+    div.querySelector(".grow").textContent = m.note || "";
+    div.querySelector("button").onclick = async () => { try { await rpc("kibun_del_moment", { token: token(), moment_id: m.id }); await reload(); renderNow(); } catch (e) { toast("消せませんでした"); } };
+    el.appendChild(div);
+  }
+}
+$("saveNow").onclick = async () => {
+  if (nowMood == null) { toast("数字を選んでください"); return; }
+  $("saveNow").disabled = true;
+  try { await rpc("kibun_add_moment", { token: token(), mood: nowMood, note: $("nowNote").value.trim() }); toast("記録しました");
+        nowMood = null; $("nowNote").value = ""; await reload(); renderNow(); }
+  catch (e) { toast("記録できませんでした: " + e.message.slice(0, 80)); }
+  finally { $("saveNow").disabled = false; }
+};
+
+// ---------- グラフ ----------
+function renderGraph() {
+  const end = fromIso(todayIso()), start = addDays(end, -(range - 1));
+  const W = 620, H = 260, L = 26, R = 30, T = 10, B = 26;
+  const cw = (W - L - R) / range;
+  const y = (v) => T + (4 - v) / 8 * (H - T - B);
+  const ys = (h) => T + (1 - h / 12) * (H - T - B);   // 睡眠 0〜12時間
+  const byDay = Object.fromEntries(all.days.map((d) => [d.day, d]));
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  for (let v = -4; v <= 4; v++) svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v === 0 ? 1.5 : .5}"/><text x="2" y="${y(v) + 3}">${v > 0 ? "+" + v : v}</text>`;
+  for (const h of [0, 4, 8, 12]) svg += `<text x="${W - R + 4}" y="${ys(h) + 3}">${h}h</text>`;
+  let line = [];
+  for (let i = 0; i < range; i++) {
+    const d = addDays(start, i), k = iso(d), x = L + i * cw;
+    const rec = byDay[k];
+    if (rec && rec.mood != null) {
+      const v = rec.mood, y0 = y(0), y1 = y(v);
+      svg += `<rect x="${x + cw * .15}" y="${Math.min(y0, y1)}" width="${cw * .7}" height="${Math.max(2, Math.abs(y1 - y0))}" fill="${moodColor(v)}" rx="2"><title>${k} 気分 ${v}</title></rect>`;
+    }
+    const c = rec && sleepCalc(rec.sleep);
+    if (c && c.tst != null) line.push(`${x + cw / 2},${ys(c.tst / 60)}`); else if (line.length) { svg += poly(line); line = []; }
+    if (d.getDate() === 1 || i === 0 || (range <= 31 && d.getDay() === 1)) svg += `<text x="${x}" y="${H - 8}">${d.getMonth() + 1}/${d.getDate()}</text>`;
+  }
+  if (line.length) svg += poly(line);
+  for (const m of all.moments) {
+    const j = jstOf(m.at), base = new Date(j); if (j.getHours() < 5) base.setDate(base.getDate() - 1);
+    const i = Math.round((fromIso(iso(base)) - start) / 86400000);
+    if (i < 0 || i >= range) continue;
+    const frac = ((j.getHours() + 24 - 5) % 24 + j.getMinutes() / 60) / 24;
+    svg += `<circle cx="${L + (i + frac) * cw}" cy="${y(m.mood)}" r="2.6" fill="none" stroke="${moodColor(m.mood)}" stroke-width="1.4"/>`;
+  }
+  $("chart").innerHTML = svg + "</svg>";
+  // まとめ
+  const recs = all.days.filter((d) => d.day >= iso(start) && d.day <= iso(end));
+  const moods = recs.filter((d) => d.mood != null).map((d) => d.mood);
+  const sleeps = recs.map((d) => sleepCalc(d.sleep)).filter((c) => c && c.tst != null).map((c) => c.tst);
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const sd = (a) => { const m = avg(a); return Math.sqrt(avg(a.map((x) => (x - m) ** 2))); };
+  const tagCount = {};
+  for (const d of recs) if (d.mood != null && d.mood <= -2) for (const t of d.tags || []) tagCount[t] = (tagCount[t] || 0) + 1;
+  const tagsTop = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t, n]) => `${t}(${n})`).join("・");
+  // 寝不足（6時間未満）の翌日の気分
+  const after = []; for (const d of recs) { const c = sleepCalc(d.sleep); if (c && c.tst != null && c.tst < 360 && d.mood != null) after.push(d.mood); }
+  $("stats").innerHTML = moods.length ? [
+    `記録した日 <b>${moods.length}</b> / ${range}日`,
+    `気分の平均 <b>${avg(moods).toFixed(1)}</b>（ばらつき＝標準偏差 ${sd(moods).toFixed(1)}）`,
+    `−2以下の日 <b>${moods.filter((v) => v <= -2).length}</b>日／+2以上の日 <b>${moods.filter((v) => v >= 2).length}</b>日`,
+    sleeps.length ? `睡眠の平均 <b>${hm(avg(sleeps))}</b>（ばらつき ${Math.round(sd(sleeps))}分）` : "",
+    after.length ? `6時間未満しか眠れなかった日の気分の平均 ${avg(after).toFixed(1)}（${after.length}日）` : "",
+    tagsTop ? `−2以下の日に多かったタグ: ${tagsTop}` : "",
+  ].filter(Boolean).join("<br>") : "この期間の記録はまだありません。";
+  // 週1
+  const rows = all.weekly.slice().reverse();
+  $("weeklyTable").innerHTML = rows.length ? `<table><tr><th>日付</th><th>種類</th><th>点数</th><th>目安</th></tr>${rows.map((w) =>
+    `<tr><td>${w.day}</td><td>${w.kind === "phq9" ? "PHQ-9" : "GAD-7"}</td><td><b>${w.score}</b></td><td>${band(w.kind, w.score)}</td></tr>`).join("")}</table>`
+    : '<div class="sub">まだありません</div>';
+}
+function poly(pts) { return `<polyline points="${pts.join(" ")}" fill="none" stroke="var(--acc)" stroke-width="1.6" opacity=".8"/>` + pts.map((p) => { const [x, y] = p.split(","); return `<circle cx="${x}" cy="${y}" r="1.8" fill="var(--acc)"/>`; }).join(""); }
+document.querySelectorAll("[data-range]").forEach((b) => b.onclick = () => {
+  range = +b.dataset.range; document.querySelectorAll("[data-range]").forEach((x) => x.classList.toggle("sel", x === b)); renderGraph(); });
+
+// ---------- 週1チェック ----------
+const OPTS = ["全くない", "数日", "半分以上", "ほとんど毎日"];
+const QS = {
+  phq9: ["物事に対してほとんど興味がない、または楽しめない",
+         "気分が落ち込む、憂うつになる、または絶望的な気持ちになる",
+         "寝つきが悪い、途中で目がさめる、または逆に眠りすぎる",
+         "疲れた感じがする、または気力がない",
+         "あまり食欲がない、または食べすぎる",
+         "自分はダメな人間だ、失敗した人間だと思う、または自分や家族に申し訳ないと感じる",
+         "新聞を読む、テレビを見るなどのことに集中するのが難しい",
+         "ほかの人が気づくくらい動きや話し方が遅くなる、または反対に、そわそわして落ち着かず、ふだんより動き回る",
+         "死んだほうがましだ、または自分を何らかの方法で傷つけようと思ったことがある"],
+  gad7: ["緊張感、不安感、または神経がはりつめた感じがする",
+         "心配することを止められない、または心配をコントロールできない",
+         "いろいろなことを心配しすぎる",
+         "くつろぐのが難しい",
+         "じっとしていられないほど落ち着かない",
+         "いらいらしやすい、または怒りっぽい",
+         "何か恐ろしいことが起こるのではないかと不安になる"],
+};
+function band(kind, s) {
+  if (kind === "phq9") return s >= 20 ? "重度" : s >= 15 ? "中等度〜重度" : s >= 10 ? "中等度" : s >= 5 ? "軽度" : "ほぼなし";
+  return s >= 15 ? "重度" : s >= 10 ? "中等度" : s >= 5 ? "軽度" : "ほぼなし";
+}
+let wkKind = "phq9", wkAns = [];
+function renderWeek() {
+  const n = QS[wkKind].length;
+  if (wkAns.length !== n) wkAns = Array(n).fill(null);
+  $("kPhq").className = wkKind === "phq9" ? "sel" : ""; $("kGad").className = wkKind === "gad7" ? "sel" : "";
+  const card = $("qCard"); card.innerHTML = `<div class="sub">この2週間、次のことにどのくらい悩まされましたか？</div>`;
+  QS[wkKind].forEach((q, i) => {
+    const div = document.createElement("div"); div.className = "q";
+    div.innerHTML = `<div>${i + 1}. ${q}</div><div class="scale"></div>`;
+    buttons(div.querySelector(".scale"), OPTS.map((t, v) => [v, t]), () => wkAns[i], (v) => { wkAns[i] = v; showHelp(); updScore(); });
+    card.appendChild(div);
+  });
+  const sc = document.createElement("div"); sc.className = "sum"; sc.id = "wkScore"; card.appendChild(sc);
+  updScore(); showHelp();
+  const last = {}; for (const w of all.weekly) last[w.kind] = w;
+  $("weekLast").textContent = ["phq9", "gad7"].map((k) => last[k] ? `${k === "phq9" ? "PHQ-9" : "GAD-7"} 前回 ${last[k].day}（${last[k].score}点・${band(k, last[k].score)}）` : `${k === "phq9" ? "PHQ-9" : "GAD-7"} まだ`).join("／");
+}
+function updScore() {
+  const done = wkAns.filter((v) => v != null).length, s = wkAns.reduce((a, v) => a + (v || 0), 0);
+  $("wkScore").innerHTML = done === wkAns.length ? `合計 <b>${s}点</b>（${band(wkKind, s)}）` : `あと ${wkAns.length - done} 問`;
+}
+function showHelp() { $("help9").hidden = !(wkKind === "phq9" && wkAns[8] > 0); }
+$("kPhq").onclick = () => { wkKind = "phq9"; wkAns = []; renderWeek(); };
+$("kGad").onclick = () => { wkKind = "gad7"; wkAns = []; renderWeek(); };
+$("saveWeek").onclick = async () => {
+  if (wkAns.some((v) => v == null)) { toast("まだ答えていない質問があります"); return; }
+  $("saveWeek").disabled = true;
+  try { await rpc("kibun_save_weekly", { token: token(), kind: wkKind, answers: wkAns }); toast("保存しました"); await reload();
+        if (wkKind === "phq9") { wkKind = "gad7"; wkAns = []; } renderWeek(); window.scrollTo(0, 0); }
+  catch (e) { toast("保存できませんでした: " + e.message.slice(0, 80)); }
+  finally { $("saveWeek").disabled = false; }
+};
+
+// ---------- 画面の切りかえ ----------
+let page = "pageDay";
+function show(p) {
+  page = p;
+  for (const id of ["pageDay", "pageNow", "pageGraph", "pageWeek"]) $(id).hidden = id !== p;
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("sel", b.dataset.page === p));
+  if (p === "pageNow") renderNow();
+  if (p === "pageGraph") renderGraph();
+  if (p === "pageWeek") renderWeek();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => show(b.dataset.page));
+
+async function reload() {
+  all = await rpc("kibun_get", { token: token(), days: 800 });
+  $("status").textContent = "同期 " + new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+}
+async function start() {
+  if (!token()) { $("login").hidden = false; return; }
+  try { await reload(); }
+  catch (e) {
+    if (e.invalid || e.status === 403) { storage(() => localStorage.removeItem(TOKEN_KEY)); $("login").hidden = false; $("loginErr").textContent = "合言葉がちがうようです"; return; }
+    $("status").textContent = "読みこめませんでした"; toast("通信できませんでした。電波を確認してください"); return;
+  }
+  $("login").hidden = true; $("tabs").hidden = false;
+  loadForm(todayIso());
+  show(new URLSearchParams(location.search).get("p") === "now" ? "pageNow" : "pageDay");
+}
+$("tokenSave").onclick = () => {
+  const v = $("tokenInput").value.trim().replace(/^.*[#&]t=/, "");
+  if (v) { storage(() => localStorage.setItem(TOKEN_KEY, v)); storage(() => sessionStorage.setItem(TOKEN_KEY, v)); $("loginErr").textContent = ""; start(); }
+};
+start();
+</script>
+</body>
+</html>

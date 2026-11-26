@@ -1,0 +1,9 @@
+{
+  "name": "気分の記録",
+  "short_name": "気分",
+  "start_url": "./kibun.html",
+  "display": "standalone",
+  "background_color": "#f5f8fb",
+  "theme_color": "#f5f8fb",
+  "icons": [{ "src": "kibun_icon.png", "sizes": "512x512", "type": "image/png" }]
+}
