@@ -35,7 +35,9 @@
   button.small { min-height: 32px; padding: 4px 10px; font-size: 13px; }
   input, textarea, select { font: inherit; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid var(--line);
                             background: var(--card); color: var(--text); }
-  input[type=time] { min-width: 110px; }
+  .tp { display: inline-flex; gap: 4px; align-items: center; }
+  .tp select { padding: 8px 4px; min-height: 40px; }
+  .tp select:disabled { opacity: .45; }
   textarea { width: 100%; min-height: 70px; }
   .moods { display: grid; grid-template-columns: 1fr; gap: 6px; }
   .moods button { text-align: left; display: flex; gap: 10px; align-items: center; padding: 8px 10px; }
@@ -107,19 +109,28 @@
     </section>
 
     <section class="card">
+      <h2>支配・攻撃の衝動</h2>
+      <div class="sub">その日いちばん強かったときで。</div>
+      <div class="scale" id="urge"></div>
+      <div class="sub">どんな感じだったか</div>
+      <div class="scale" id="urgeKind"></div>
+      <input id="urgeNote" placeholder="きっかけ・状況（なくてもOK）">
+    </section>
+
+    <section class="card">
       <h2>睡眠（今朝までの夜）</h2>
       <div class="sub">わかるところだけでOK。夜中に起きていた時間は何回でも足せます。</div>
       <div class="kv">
-        <span>布団に入った</span><input type="time" id="sBed">
-        <span>寝ようとした</span><input type="time" id="sTry">
-        <span>寝つくまで</span><div class="row"><input type="number" id="sLat" min="0" max="600" inputmode="numeric" style="width:90px"> 分くらい</div>
+        <span>布団に入った</span><span id="sBed"></span>
+        <span>寝ようとした</span><span id="sTry"></span>
+        <span>寝つくまで</span><div class="row"><select id="sLat"></select> くらい</div>
       </div>
       <div class="sub">夜中に起きていた時間</div>
       <div id="awakeList" class="row" style="flex-direction:column;align-items:stretch;gap:6px"></div>
       <button class="small" id="addAwake">＋ 起きていた時間を足す</button>
       <div class="kv">
-        <span>最後に目が覚めた</span><input type="time" id="sWake">
-        <span>布団から出た</span><input type="time" id="sUp">
+        <span>最後に目が覚めた</span><span id="sWake"></span>
+        <span>布団から出た</span><span id="sUp"></span>
       </div>
       <div class="sub">眠りの質</div>
       <div class="scale" id="quality"></div>
@@ -255,6 +266,8 @@ const MOODS = [
 const moodColor = (v) => v > 0 ? "var(--up)" : v < 0 ? "var(--down)" : "var(--zero)";
 const SCALE4 = ["なし", "少し", "かなり", "とても強い"];
 const ENERGY = [[-2, "とても低い"], [-1, "低い"], [0, "ふつう"], [1, "高い"], [2, "とても高い"]];
+const URGE_KIND = [["think", "頭に浮かぶだけ"], ["act", "やりたい気持ちもあった"]];
+const LATENCY = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180];
 const QUALITY = [[1, "とても悪い"], [2, "悪い"], [3, "ふつう"], [4, "よい"], [5, "とてもよい"]];
 const DEFAULT_TAGS = ["締め切り・原稿", "教室", "人と会った", "外出", "運動", "お酒", "カフェイン多め", "夜ふかし", "体調不良", "嫌なこと", "いいこと"];
 
@@ -303,22 +316,41 @@ function sleepCalc(s) {
   const se = tst != null && tib > 0 ? Math.round(tst / tib * 100) : null;
   return { tst, tib, se, awake, naps, lat, count: (s.awake || []).length };
 }
-function rangeRow(list, idx, label) {
+// 時刻は「時」と「分（10分ごと）」の2つのプルダウンで選ぶ（2026-11-27 本人「10分ごとの選択に」）。
+// startH: 「時」のリストを何時から並べるか（夜の項目は夕方から、朝の項目は明け方から）。値は "HH:MM" か ""
+const MINS = ["00", "10", "20", "30", "40", "50"];
+function timePick(el, value, onChange, startH) {
+  el.innerHTML = ""; el.className = "tp";
+  const h = document.createElement("select"), m = document.createElement("select");
+  const [vh, vm] = value ? value.split(":") : ["", ""];
+  h.innerHTML = `<option value="">--時</option>` +
+    Array.from({ length: 24 }, (_, i) => pad((startH + i) % 24)).map((x) => `<option value="${x}">${+x}時</option>`).join("");
+  const mins = MINS.slice(); if (vm && !mins.includes(vm)) { mins.push(vm); mins.sort(); }   // 前に入れた 10分刻みでない値も残す
+  m.innerHTML = mins.map((x) => `<option value="${x}">${x}分</option>`).join("");
+  h.value = vh || ""; m.value = vm || "00"; m.disabled = !h.value;
+  const fire = () => { m.disabled = !h.value; if (!h.value) m.value = "00"; onChange(h.value ? `${h.value}:${m.value}` : ""); };
+  h.onchange = fire; m.onchange = fire;
+  el.append(h, m);
+}
+function rangeRow(list, idx, startH) {
   const r = list[idx];
   const div = document.createElement("div"); div.className = "row";
-  div.innerHTML = `<input type="time" value="${r.from || ""}"> 〜 <input type="time" value="${r.to || ""}"> <button class="small">消す</button>`;
-  const [a, b] = div.querySelectorAll("input");
-  a.onchange = () => { r.from = a.value; renderSleepSum(); };
-  b.onchange = () => { r.to = b.value; renderSleepSum(); };
+  div.innerHTML = `<span></span> 〜 <span></span> <button class="small">消す</button>`;
+  const [a, b] = div.querySelectorAll("span");
+  timePick(a, r.from, (v) => { r.from = v; renderSleepSum(); }, startH);
+  timePick(b, r.to, (v) => { r.to = v; renderSleepSum(); }, startH);
   div.querySelector("button").onclick = () => { list.splice(idx, 1); renderSleep(); };
   return div;
 }
 function renderSleep() {
   const s = form.sleep;
-  $("awakeList").innerHTML = ""; s.awake.forEach((_, i) => $("awakeList").appendChild(rangeRow(s.awake, i)));
-  $("napList").innerHTML = ""; s.naps.forEach((_, i) => $("napList").appendChild(rangeRow(s.naps, i)));
-  $("sBed").value = s.bed || ""; $("sTry").value = s.try || ""; $("sLat").value = s.latency ?? "";
-  $("sWake").value = s.wake || ""; $("sUp").value = s.up || "";
+  $("awakeList").innerHTML = ""; s.awake.forEach((_, i) => $("awakeList").appendChild(rangeRow(s.awake, i, 0)));
+  $("napList").innerHTML = ""; s.naps.forEach((_, i) => $("napList").appendChild(rangeRow(s.naps, i, 9)));
+  for (const [id, key, startH] of [["sBed", "bed", 18], ["sTry", "try", 18], ["sWake", "wake", 4], ["sUp", "up", 4]])
+    timePick($(id), s[key], (v) => { s[key] = v; renderSleepSum(); }, startH);
+  const lats = LATENCY.slice(); if (s.latency != null && !lats.includes(s.latency)) { lats.push(s.latency); lats.sort((a, b) => a - b); }
+  $("sLat").innerHTML = `<option value="">--</option>` + lats.map((n) => `<option value="${n}">${n === 0 ? "すぐ" : n + "分"}</option>`).join("");
+  $("sLat").value = s.latency ?? "";
   buttons($("quality"), QUALITY, () => s.quality ?? null, (v) => { s.quality = v; });
   renderSleepSum();
 }
@@ -331,8 +363,7 @@ function renderSleepSum() {
     (c.se != null ? `／睡眠効率 ${c.se}%<span class="sub">（85%以上がよいとされる）</span>` : "") +
     (c.naps ? `<br>昼寝 ${hm(c.naps)}` : "");
 }
-for (const [id, key] of [["sBed", "bed"], ["sTry", "try"], ["sWake", "wake"], ["sUp", "up"]]) $(id).onchange = () => { form.sleep[key] = $(id).value; renderSleepSum(); };
-$("sLat").oninput = () => { form.sleep.latency = $("sLat").value === "" ? null : +$("sLat").value; renderSleepSum(); };
+$("sLat").onchange =() => { form.sleep.latency = $("sLat").value === "" ? null : +$("sLat").value; renderSleepSum(); };
 $("addAwake").onclick = () => { form.sleep.awake.push({ from: "", to: "" }); renderSleep(); };
 $("addNap").onclick = () => { form.sleep.naps.push({ from: "", to: "" }); renderSleep(); };
 
@@ -361,7 +392,8 @@ function loadForm(day) {
   form = { day, mood: d.mood ?? null, anxiety: d.anxiety ?? null, irritability: d.irritability ?? null, energy: d.energy ?? null,
            sleep: { bed: s.bed || "", try: s.try || "", latency: s.latency ?? null, wake: s.wake || "", up: s.up || "",
                     quality: s.quality ?? null, awake: (s.awake || []).map((r) => ({ ...r })), naps: (s.naps || []).map((r) => ({ ...r })) },
-           tags: [...(d.tags || [])], note: d.note || "" };
+           tags: [...(d.tags || [])], note: d.note || "",
+           extra: { urge: d.extra?.urge ?? null, urge_kind: d.extra?.urge_kind ?? null, urge_note: d.extra?.urge_note || "" } };
   $("day").value = day;
   const dd = fromIso(day);
   $("dayInfo").textContent = `${dd.getMonth() + 1}/${dd.getDate()}（${WEEK[dd.getDay()]}）` + (d.updated_at ? "　保存済み（直すと上書き）" : "　まだ記録なし");
@@ -369,6 +401,9 @@ function loadForm(day) {
   buttons($("anxiety"), SCALE4.map((t, i) => [i, `${i} ${t}`]), () => form.anxiety, (v) => { form.anxiety = v; });
   buttons($("irritability"), SCALE4.map((t, i) => [i, `${i} ${t}`]), () => form.irritability, (v) => { form.irritability = v; });
   buttons($("energy"), ENERGY, () => form.energy, (v) => { form.energy = v; });
+  buttons($("urge"), SCALE4.map((t, i) => [i, `${i} ${t}`]), () => form.extra.urge, (v) => { form.extra.urge = v; });
+  buttons($("urgeKind"), URGE_KIND, () => form.extra.urge_kind, (v) => { form.extra.urge_kind = v; });
+  $("urgeNote").value = form.extra.urge_note;
   renderSleep(); renderTags();
   $("note").value = form.note;
 }
@@ -380,8 +415,11 @@ $("saveDay").onclick = async () => {
   const clean = (l) => l.filter((r) => r.from && r.to);
   const sleep = { ...s, awake: clean(s.awake), naps: clean(s.naps) };
   const empty = !sleep.bed && !sleep.try && !sleep.wake && !sleep.up && sleep.quality == null && !sleep.awake.length && !sleep.naps.length;
+  const ex = { ...form.extra, urge_note: $("urgeNote").value.trim() };
+  const exEmpty = ex.urge == null && ex.urge_kind == null && !ex.urge_note;
   const p = { day: form.day, mood: form.mood, anxiety: form.anxiety, irritability: form.irritability, energy: form.energy,
-              sleep: empty ? null : sleep, tags: form.tags.length ? form.tags : null, note: $("note").value.trim() };
+              sleep: empty ? null : sleep, tags: form.tags.length ? form.tags : null, extra: exEmpty ? null : ex,
+              note: $("note").value.trim() };
   $("saveDay").disabled = true;
   try { await rpc("kibun_save_day", { token: token(), p }); toast("保存しました"); await reload(); loadForm(form.day); }
   catch (e) { toast("保存できませんでした: " + e.message.slice(0, 80)); }
@@ -463,12 +501,24 @@ function renderGraph() {
     sleeps.length ? `睡眠の平均 <b>${hm(avg(sleeps))}</b>（ばらつき ${Math.round(sd(sleeps))}分）` : "",
     after.length ? `6時間未満しか眠れなかった日の気分の平均 ${avg(after).toFixed(1)}（${after.length}日）` : "",
     tagsTop ? `−2以下の日に多かったタグ: ${tagsTop}` : "",
+    urgeLine(recs, avg),
   ].filter(Boolean).join("<br>") : "この期間の記録はまだありません。";
   // 週1
   const rows = all.weekly.slice().reverse();
   $("weeklyTable").innerHTML = rows.length ? `<table><tr><th>日付</th><th>種類</th><th>点数</th><th>目安</th></tr>${rows.map((w) =>
     `<tr><td>${w.day}</td><td>${w.kind === "phq9" ? "PHQ-9" : "GAD-7"}</td><td><b>${w.score}</b></td><td>${band(w.kind, w.score)}</td></tr>`).join("")}</table>`
     : '<div class="sub">まだありません</div>';
+}
+// 衝動が 2 以上の日の数と、その日の気分・イライラ・睡眠の平均（ほかの日とくらべる）
+function urgeLine(recs, avg) {
+  const hi = recs.filter((d) => (d.extra?.urge ?? -1) >= 2), lo = recs.filter((d) => d.extra?.urge != null && d.extra.urge < 2);
+  if (!hi.length && !lo.length) return "";
+  const f = (list, key) => { const a = list.map(key).filter((v) => v != null); return a.length ? avg(a).toFixed(1) : "—"; };
+  const sl = (d) => { const c = sleepCalc(d.sleep); return c && c.tst != null ? c.tst / 60 : null; };
+  let s = `衝動 2以上の日 <b>${hi.length}</b>日（うち「やりたい気持ちも」${hi.filter((d) => d.extra.urge_kind === "act").length}日）`;
+  if (hi.length && lo.length) s += `<br>　その日の平均: 気分 ${f(hi, (d) => d.mood)}・イライラ ${f(hi, (d) => d.irritability)}・睡眠 ${f(hi, sl)}時間` +
+    `／ほかの日: 気分 ${f(lo, (d) => d.mood)}・イライラ ${f(lo, (d) => d.irritability)}・睡眠 ${f(lo, sl)}時間`;
+  return s;
 }
 function poly(pts) { return `<polyline points="${pts.join(" ")}" fill="none" stroke="var(--acc)" stroke-width="1.6" opacity=".8"/>` + pts.map((p) => { const [x, y] = p.split(","); return `<circle cx="${x}" cy="${y}" r="1.8" fill="var(--acc)"/>`; }).join(""); }
 document.querySelectorAll("[data-range]").forEach((b) => b.onclick = () => {
