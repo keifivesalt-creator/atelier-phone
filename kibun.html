@@ -86,18 +86,33 @@
     <section class="card">
       <div class="row">
         <button class="small" id="prevDay">◀</button>
-        <input type="date" id="day" class="grow">
+        <input type="date" id="day" class="grow" style="width:0">
         <button class="small" id="nextDay">▶</button>
       </div>
       <div class="sub" id="dayInfo"></div>
     </section>
 
     <section class="card">
-      <h2>今日の気分（1日をふり返って）</h2>
-      <div class="sub">「気持ち」ではなく、<b>生活にどれくらい影響したか</b>で選ぶ（NIMH ライフチャート法）。夜に1回、1日全体で。</div>
-      <div class="moods" id="moods"></div>
+      <h2>今日の気分</h2>
+      <div class="sub">気分だけでも OK。<b>生活にどれくらい影響したか</b>で（下にくわしい説明が出ます）。</div>
+      <div id="moods" style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px"></div>
+      <div class="sum" id="moodDesc"></div>
     </section>
 
+    <section class="card">
+      <h2>睡眠（わかれば）</h2>
+      <div class="kv">
+        <span>寝た</span><span id="sTry"></span>
+        <span>起きた</span><span id="sWake"></span>
+      </div>
+      <div class="sum" id="sleepSumQuick"></div>
+    </section>
+
+    <button class="main" id="saveQuick">保存</button>
+
+    <details id="more">
+    <summary>くわしく書く（任意・書ける日だけ）</summary>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
     <section class="card">
       <h2>そのほか</h2>
       <div class="sub">不安（そわそわ・心配）</div>
@@ -122,14 +137,12 @@
       <div class="sub">わかるところだけでOK。夜中に起きていた時間は何回でも足せます。</div>
       <div class="kv">
         <span>布団に入った</span><span id="sBed"></span>
-        <span>寝ようとした</span><span id="sTry"></span>
         <span>寝つくまで</span><div class="row"><select id="sLat"></select> くらい</div>
       </div>
       <div class="sub">夜中に起きていた時間</div>
       <div id="awakeList" class="row" style="flex-direction:column;align-items:stretch;gap:6px"></div>
       <button class="small" id="addAwake">＋ 起きていた時間を足す</button>
       <div class="kv">
-        <span>最後に目が覚めた</span><span id="sWake"></span>
         <span>布団から出た</span><span id="sUp"></span>
       </div>
       <div class="sub">眠りの質</div>
@@ -148,6 +161,8 @@
     </section>
 
     <button class="main" id="saveDay">保存</button>
+    </div>
+    </details>
   </div>
 
   <!-- ===== その時の気分（何回でも・任意） ===== -->
@@ -286,14 +301,19 @@ function buttons(el, items, get, set) {
   }
 }
 function renderMoods() {
+  // 2026-11-30 本人「記録することが多すぎて難しい」→ 1行の数字ボタン（−4〜+4）＋選んだ段の説明だけ出す
   const el = $("moods"); el.innerHTML = "";
-  for (const [v, head, text] of MOODS) {
+  for (const [v, head] of MOODS.slice().reverse()) {
     const b = document.createElement("button");
-    b.innerHTML = `<b style="color:${form.mood === v ? "#fff" : moodColor(v)}">${head.split(" ")[0]}</b><span>${text}</span>`;
+    b.textContent = head.split(" ")[0];
+    b.style.cssText = "padding:8px 0;font-weight:700;font-size:14px;min-width:0";
     if (form.mood === v) { b.className = "sel"; b.style.background = moodColor(v); b.style.borderColor = moodColor(v); }
+    else b.style.color = moodColor(v);
     b.onclick = () => { form.mood = form.mood === v ? null : v; renderMoods(); };
     el.appendChild(b);
   }
+  const m = MOODS.find(([v]) => v === form.mood);
+  $("moodDesc").innerHTML = m ? `<b>${m[1]}</b>：${m[2]}` : "−＝落ちていた／0＝ふつう／＋＝上がっていた";
 }
 
 // ---------- 睡眠の計算 ----------
@@ -356,7 +376,8 @@ function renderSleep() {
 }
 function renderSleepSum() {
   const c = sleepCalc(form.sleep);
-  if (!c || c.tst == null) { $("sleepSum").textContent = "「寝ようとした（か布団に入った）」と「最後に目が覚めた」を入れると、睡眠時間を計算します。"; return; }
+  $("sleepSumQuick").innerHTML = c && c.tst != null ? `眠っていた時間 <b>${hm(c.tst)}</b>` : "「寝た」と「起きた」で睡眠時間を出します。";
+  if (!c || c.tst == null) { $("sleepSum").textContent = "上の「寝た（か布団に入った）」と「起きた」を入れると、睡眠時間を計算します。"; return; }
   $("sleepSum").innerHTML = `眠っていた時間 <b>${hm(c.tst)}</b>` +
     (c.awake ? `（夜中に起きていた ${c.count}回・${hm(c.awake)} を引いた）` : "") +
     (c.tib != null ? `<br>布団にいた時間 ${hm(c.tib)}` : "") +
@@ -406,10 +427,16 @@ function loadForm(day) {
   $("urgeNote").value = form.extra.urge_note;
   renderSleep(); renderTags();
   $("note").value = form.note;
+  // くわしい欄に何か入っている日だけ、最初から開いておく
+  const sl = form.sleep;
+  $("more").open = !!(form.anxiety != null || form.irritability != null || form.energy != null || form.extra.urge != null
+    || form.extra.urge_note || form.tags.length || form.note || sl.bed || sl.up || sl.latency != null || sl.quality != null
+    || sl.awake.length || sl.naps.length);
 }
 $("day").onchange = () => $("day").value && loadForm($("day").value);
 $("prevDay").onclick = () => loadForm(iso(addDays(fromIso($("day").value), -1)));
 $("nextDay").onclick = () => { const n = iso(addDays(fromIso($("day").value), 1)); if (n <= todayIso()) loadForm(n); };
+$("saveQuick").onclick = () => $("saveDay").onclick();
 $("saveDay").onclick = async () => {
   const s = form.sleep;
   const clean = (l) => l.filter((r) => r.from && r.to);
@@ -420,10 +447,10 @@ $("saveDay").onclick = async () => {
   const p = { day: form.day, mood: form.mood, anxiety: form.anxiety, irritability: form.irritability, energy: form.energy,
               sleep: empty ? null : sleep, tags: form.tags.length ? form.tags : null, extra: exEmpty ? null : ex,
               note: $("note").value.trim() };
-  $("saveDay").disabled = true;
+  $("saveDay").disabled = $("saveQuick").disabled = true;
   try { await rpc("kibun_save_day", { token: token(), p }); toast("保存しました"); await reload(); loadForm(form.day); }
   catch (e) { toast("保存できませんでした: " + e.message.slice(0, 80)); }
-  finally { $("saveDay").disabled = false; }
+  finally { $("saveDay").disabled = $("saveQuick").disabled = false; }
 };
 
 // ---------- いま ----------
