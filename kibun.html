@@ -188,6 +188,8 @@
         <button class="small" data-range="90">3か月</button></div>
       <div id="chart"></div>
       <div class="sub">棒＝1日の気分（−4〜+4）／● その時の気分／線＝睡眠時間（右の目盛り）</div>
+      <div id="chartMoney"></div>
+      <div class="sub">下の棒＝その日に使ったお金（家計簿）</div>
     </section>
     <section class="card">
       <h2>まとめ</h2>
@@ -196,6 +198,36 @@
     <section class="card">
       <h2>週1チェックの点数</h2>
       <div id="weeklyTable"></div>
+    </section>
+  </div>
+
+  <!-- ===== お金（家計簿・2026-12-05） ===== -->
+  <div id="pageMoney" hidden>
+    <section class="card">
+      <h2>レシートを撮る</h2>
+      <div class="sub">押すとカメラが開きます。撮って「写真を使用」で終わり。数分で PC が読んで下に入ります。<br>
+        レシートが出ない買い物（Suica・楽天ペイ）は決済画面のスクショでもOK（「写真から選ぶ」）。</div>
+      <label class="main" style="display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;min-height:56px;cursor:pointer">
+        📷 レシートを撮る<input type="file" id="rcCam" accept="image/*" capture="environment" hidden></label>
+      <label style="text-align:center;color:var(--acc);font-size:13px;cursor:pointer">写真から選ぶ（何枚でも）<input type="file" id="rcPick" accept="image/*" multiple hidden></label>
+      <div id="rcList"></div>
+    </section>
+    <section class="card">
+      <h2>手で足す</h2>
+      <div class="row"><input type="date" id="mDay" class="grow" style="width:0"><input id="mAmount" type="number" inputmode="numeric" placeholder="円" style="width:110px"></div>
+      <div class="chips" id="mCats"></div>
+      <div class="row"><input id="mMemo" class="grow" placeholder="メモ（なくてもOK）"><button class="small" id="mIncome">支出</button></div>
+      <button class="main" id="mSave">足す</button>
+    </section>
+    <section class="card">
+      <div class="row"><button class="small" id="mPrev">◀</button><h2 class="grow" style="text-align:center" id="mMonth"></h2><button class="small" id="mNext">▶</button></div>
+      <div id="mSum" class="sum"></div>
+      <div id="mBars"></div>
+    </section>
+    <section class="card">
+      <h2>明細</h2>
+      <div class="sub">押すと直せます。</div>
+      <div id="mList"></div>
     </section>
   </div>
 
@@ -223,6 +255,7 @@
   <button data-page="pageDay" class="sel">今日</button>
   <button data-page="pageNow">いま</button>
   <button data-page="pageGraph">グラフ</button>
+  <button data-page="pageMoney">お金</button>
   <button data-page="pageWeek">週1</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -529,7 +562,9 @@ function renderGraph() {
     after.length ? `6時間未満しか眠れなかった日の気分の平均 ${avg(after).toFixed(1)}（${after.length}日）` : "",
     tagsTop ? `−2以下の日に多かったタグ: ${tagsTop}` : "",
     urgeLine(recs, avg),
+    renderMoneyChart(start, range),
   ].filter(Boolean).join("<br>") : "この期間の記録はまだありません。";
+  if (!moods.length) renderMoneyChart(start, range);
   // 週1
   const rows = all.weekly.slice().reverse();
   $("weeklyTable").innerHTML = rows.length ? `<table><tr><th>日付</th><th>種類</th><th>点数</th><th>目安</th></tr>${rows.map((w) =>
@@ -608,11 +643,125 @@ $("saveWeek").onclick = async () => {
   finally { $("saveWeek").disabled = false; }
 };
 
+// ---------- お金（家計簿。step9_kakeibo.sql・tools/kakeibo/receipt_worker.py） ----------
+const CATS = ["食費", "外食", "日用品", "趣味", "好奇心", "交通費", "その他"];
+const CAT_COLOR = { "食費": "#e08a3c", "外食": "#d0485a", "日用品": "#3d8bb8", "趣味": "#9a7fd6", "好奇心": "#d36fb0", "交通費": "#4fa08b", "その他": "#9aa8b4" };
+let money = { items: [], receipts: [] }, moneyLoaded = false;
+let mForm = { cat: "食費", income: false, id: null };
+let mMonth = todayIso().slice(0, 7);
+const yen = (n) => "¥" + Math.round(n).toLocaleString("ja-JP");
+async function reloadMoney() {
+  try { money = await rpc("kakeibo_get", { token: token(), days: 4000 }); moneyLoaded = true; } catch (e) { /* step9 未実行など */ }
+}
+function spendByDay() { const m = {}; for (const it of money.items) if (it.amount < 0) m[it.day] = (m[it.day] || 0) - it.amount; return m; }
+async function shrink(file) {
+  // 長い辺 1600px の JPEG にして送る（通信量と Supabase の容量を抑える）
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = url; });
+    const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.8).split(",")[1];
+  } finally { URL.revokeObjectURL(url); }
+}
+async function sendReceipts(files) {
+  let ok = 0;
+  for (const f of files) {
+    try { toast(`送っています… ${ok + 1}/${files.length}`); await rpc("kakeibo_add_receipt", { token: token(), image: await shrink(f) }); ok++; }
+    catch (e) { toast("送れませんでした: " + e.message.slice(0, 60)); }
+  }
+  if (ok) { toast(`${ok}枚送りました。数分で入ります`); await reloadMoney(); renderMoney(); }
+}
+$("rcCam").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) sendReceipts(f); };
+$("rcPick").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) sendReceipts(f); };
+function renderMoney() {
+  // レシートの状態
+  const rc = money.receipts.filter((r) => r.status !== "done" || Date.now() - new Date(r.at) < 86400000).slice(0, 5);
+  $("rcList").innerHTML = rc.map((r) => {
+    const j = jstOf(r.at), t = `${j.getMonth() + 1}/${j.getDate()} ${pad(j.getHours())}:${pad(j.getMinutes())}`;
+    const s = r.status === "new" ? "⏳ 読んでいます（PC が起きていれば数分）" : r.status === "done" ? `✔ ${r.result?.store || ""} ${yen(r.result?.total || 0)}` : `⚠ ${r.error || "読めませんでした"}`;
+    return `<div class="sub">${t}　${s.replace(/</g, "&lt;")}</div>`;
+  }).join("");
+  // 入力欄
+  if (!$("mDay").value) $("mDay").value = todayIso();
+  const cl = $("mCats"); cl.innerHTML = "";
+  for (const c of CATS) { const b = document.createElement("button"); b.textContent = c; if (mForm.cat === c) b.className = "sel"; b.onclick = () => { mForm.cat = c; renderMoney(); }; cl.appendChild(b); }
+  $("mIncome").textContent = mForm.income ? "収入" : "支出";
+  $("mSave").textContent = mForm.id ? "直す" : "足す";
+  // 月のまとめ
+  const [yy, mm] = mMonth.split("-").map(Number);
+  $("mMonth").textContent = `${yy}年${mm}月`;
+  const items = money.items.filter((it) => it.day.startsWith(mMonth));
+  const out = items.filter((it) => it.amount < 0), total = out.reduce((a, it) => a - it.amount, 0);
+  const byCat = {}; for (const it of out) byCat[it.category] = (byCat[it.category] || 0) - it.amount;
+  const prevKey = iso(new Date(yy, mm - 2, 1)).slice(0, 7);
+  const prevTotal = money.items.filter((it) => it.day.startsWith(prevKey) && it.amount < 0).reduce((a, it) => a - it.amount, 0);
+  $("mSum").innerHTML = moneyLoaded ? `使った金額 <b>${yen(total)}</b>（${out.length}件）` + (prevTotal ? `／先月 ${yen(prevTotal)}` : "") : "読みこみ中…";
+  const W = 620, rowH = 22, cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...cats.map((c) => c[1]));
+  $("mBars").innerHTML = `<svg viewBox="0 0 ${W} ${cats.length * rowH + 4}" width="100%">` + cats.map(([c, v], i) =>
+    `<text x="0" y="${i * rowH + 15}" style="font-size:13px">${c}</text><rect x="70" y="${i * rowH + 4}" width="${Math.max(2, (W - 200) * v / max)}" height="14" rx="3" fill="${CAT_COLOR[c] || "#9aa8b4"}"/>` +
+    `<text x="${76 + (W - 200) * v / max}" y="${i * rowH + 15}" style="font-size:12px">${yen(v)}（${Math.round(v / total * 100)}%）</text>`).join("") + "</svg>";
+  // 明細
+  const el = $("mList"); el.innerHTML = items.length ? "" : '<div class="sub">この月の記録はありません</div>';
+  for (const it of items) {
+    const d = document.createElement("div"); d.className = "row"; d.style.cssText = "border-bottom:1px solid var(--line);padding:4px 0;cursor:pointer";
+    d.innerHTML = `<span class="sub" style="width:38px">${+it.day.slice(5, 7)}/${+it.day.slice(8)}</span><span style="width:52px;font-size:12px;color:${CAT_COLOR[it.category] || "var(--sub)"}">${it.category}</span><span class="grow" style="font-size:13px"></span><b style="font-size:14px;color:${it.amount > 0 ? "#4fa08b" : "var(--text)"}">${it.amount > 0 ? "+" : ""}${yen(Math.abs(it.amount))}</b>${it.source === "receipt" ? " 📷" : ""}`;
+    d.querySelector(".grow").textContent = [it.store, it.memo].filter(Boolean).join(" ");
+    d.onclick = () => editMoney(it);
+    el.appendChild(d);
+  }
+}
+function editMoney(it) {
+  mForm = { cat: it.category, income: it.amount > 0, id: it.id };
+  $("mDay").value = it.day; $("mAmount").value = Math.abs(it.amount); $("mMemo").value = it.memo || "";
+  renderMoney(); window.scrollTo(0, $("mSave").offsetTop - 200);
+  if (!$("mDel")) { const b = document.createElement("button"); b.id = "mDel"; b.className = "small"; b.textContent = "この記録を消す"; $("mSave").after(b); }
+  $("mDel").hidden = false;
+  $("mDel").onclick = async () => { if (!mForm.id) return; try { await rpc("kakeibo_del", { token: token(), item_id: mForm.id }); toast("消しました"); resetMoneyForm(); await reloadMoney(); renderMoney(); } catch (e) { toast("消せませんでした"); } };
+}
+function resetMoneyForm() { mForm = { cat: "食費", income: false, id: null }; $("mAmount").value = ""; $("mMemo").value = ""; $("mDay").value = todayIso(); if ($("mDel")) $("mDel").hidden = true; }
+$("mIncome").onclick = () => { mForm.income = !mForm.income; renderMoney(); };
+$("mSave").onclick = async () => {
+  const a = parseInt($("mAmount").value, 10);
+  if (!a) { toast("金額を入れてください"); return; }
+  const old = mForm.id ? money.items.find((x) => x.id === mForm.id) : null;
+  const p = { day: $("mDay").value, amount: mForm.income ? Math.abs(a) : -Math.abs(a), category: mForm.cat, memo: $("mMemo").value.trim(), store: old?.store || "" };
+  if (mForm.id) p.id = mForm.id;
+  $("mSave").disabled = true;
+  try { await rpc("kakeibo_save", { token: token(), p }); toast(mForm.id ? "直しました" : "足しました"); resetMoneyForm(); await reloadMoney(); renderMoney(); }
+  catch (e) { toast("保存できませんでした: " + e.message.slice(0, 60)); }
+  finally { $("mSave").disabled = false; }
+};
+$("mPrev").onclick = () => { const [y, m] = mMonth.split("-").map(Number); mMonth = iso(new Date(y, m - 2, 1)).slice(0, 7); renderMoney(); };
+$("mNext").onclick = () => { const [y, m] = mMonth.split("-").map(Number); const n = iso(new Date(y, m, 1)).slice(0, 7); if (n <= todayIso().slice(0, 7)) { mMonth = n; renderMoney(); } };
+// グラフ: 気分の下に「その日に使ったお金」の棒
+function renderMoneyChart(start, rangeDays) {
+  if (!moneyLoaded) { $("chartMoney").innerHTML = ""; return ""; }
+  const sp = spendByDay(), W = 620, H = 90, L = 26, R = 30, T = 6, B = 4, cw = (W - L - R) / rangeDays;
+  const vals = []; for (let i = 0; i < rangeDays; i++) vals.push(sp[iso(addDays(start, i))] || 0);
+  const max = Math.max(3000, ...vals);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%"><text x="${W - R + 2}" y="${T + 8}">${Math.round(max / 1000)}千</text>`;
+  vals.forEach((v, i) => { if (!v) return; const h = (H - T - B) * v / max;
+    svg += `<rect x="${L + i * cw + cw * .2}" y="${H - B - h}" width="${cw * .6}" height="${h}" fill="#e08a3c" opacity=".75" rx="1.5"><title>${iso(addDays(start, i))} ${yen(v)}</title></rect>`; });
+  $("chartMoney").innerHTML = svg + "</svg>";
+  // まとめ用: 気分の段ごと・衝動の日の「使ったお金」の平均
+  const recs = all.days.filter((d) => d.mood != null && d.day >= iso(start));
+  if (recs.length < 3) return "";
+  const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const f = (list) => { const v = avg(list.map((d) => sp[d.day] || 0)); return v == null ? "—" : yen(v); };
+  const low = recs.filter((d) => d.mood <= -2), mid = recs.filter((d) => d.mood > -2 && d.mood < 2), high = recs.filter((d) => d.mood >= 2);
+  const urge = recs.filter((d) => (d.extra?.urge ?? -1) >= 2);
+  return `1日に使ったお金の平均: 気分 −2以下の日 ${f(low)}（${low.length}日）／ふつう ${f(mid)}（${mid.length}日）` + (high.length ? `／+2以上 ${f(high)}（${high.length}日）` : "") +
+    (urge.length ? `<br>　衝動 2以上の日 ${f(urge)}（${urge.length}日）` : "");
+}
+
 // ---------- 画面の切りかえ ----------
 let page = "pageDay";
 function show(p) {
   page = p;
-  for (const id of ["pageDay", "pageNow", "pageGraph", "pageWeek"]) $(id).hidden = id !== p;
+  for (const id of ["pageDay", "pageNow", "pageGraph", "pageMoney", "pageWeek"]) $(id).hidden = id !== p;
+  if (p === "pageMoney") { renderMoney(); reloadMoney().then(() => page === "pageMoney" && renderMoney()); }
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("sel", b.dataset.page === p));
   if (p === "pageNow") renderNow();
   if (p === "pageGraph") renderGraph();
@@ -634,7 +783,9 @@ async function start() {
   }
   $("login").hidden = true; $("tabs").hidden = false;
   loadForm(todayIso());
-  show(new URLSearchParams(location.search).get("p") === "now" ? "pageNow" : "pageDay");
+  const qp = new URLSearchParams(location.search).get("p");
+  show(qp === "now" ? "pageNow" : qp === "money" ? "pageMoney" : "pageDay");
+  reloadMoney().then(() => { if (page === "pageGraph") renderGraph(); });
 }
 $("tokenSave").onclick = () => {
   const v = $("tokenInput").value.trim().replace(/^.*[#&]t=/, "");
