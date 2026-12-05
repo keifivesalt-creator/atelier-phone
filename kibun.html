@@ -220,11 +220,18 @@
       <button class="main" id="mSave">足す</button>
     </section>
     <section class="card">
-      <div class="row"><button class="small" id="mPrev">◀</button><h2 class="grow" style="text-align:center" id="mMonth"></h2><button class="small" id="mNext">▶</button></div>
-      <div id="mSum" class="sum"></div>
-      <div id="mBars"></div>
+      <h2>気づき</h2>
+      <div id="mTips" class="sum" style="line-height:1.7"></div>
     </section>
     <section class="card">
+      <div class="row" id="mViews"><button class="small sel" data-mv="month">月</button><button class="small" data-mv="year">年</button><button class="small" data-mv="all">くらべる</button></div>
+      <div class="row"><button class="small" id="mPrev">◀</button><h2 class="grow" style="text-align:center" id="mMonth"></h2><button class="small" id="mNext">▶</button></div>
+      <div id="mSum" class="sum"></div>
+      <div id="mChart"></div>
+      <div id="mBars"></div>
+      <div id="mTable"></div>
+    </section>
+    <section class="card" id="mListCard">
       <h2>明細</h2>
       <div class="sub">押すと直せます。</div>
       <div id="mList"></div>
@@ -689,19 +696,30 @@ function renderMoney() {
   for (const c of CATS) { const b = document.createElement("button"); b.textContent = c; if (mForm.cat === c) b.className = "sel"; b.onclick = () => { mForm.cat = c; renderMoney(); }; cl.appendChild(b); }
   $("mIncome").textContent = mForm.income ? "収入" : "支出";
   $("mSave").textContent = mForm.id ? "直す" : "足す";
-  // 月のまとめ
+  renderTips();
+  document.querySelectorAll("[data-mv]").forEach((b) => b.classList.toggle("sel", b.dataset.mv === mView));
+  $("mListCard").hidden = mView !== "month";
+  $("mPrev").style.visibility = $("mNext").style.visibility = mView === "all" ? "hidden" : "";
+  $("mChart").innerHTML = $("mBars").innerHTML = $("mTable").innerHTML = "";
+  if (!moneyLoaded) { $("mSum").textContent = "読みこみ中…"; return; }
+  if (mView === "year") return renderYear();
+  if (mView === "all") return renderAll();
+  // ---- 月 ----
   const [yy, mm] = mMonth.split("-").map(Number);
   $("mMonth").textContent = `${yy}年${mm}月`;
   const items = money.items.filter((it) => it.day.startsWith(mMonth));
   const out = items.filter((it) => it.amount < 0), total = out.reduce((a, it) => a - it.amount, 0);
   const byCat = {}; for (const it of out) byCat[it.category] = (byCat[it.category] || 0) - it.amount;
-  const prevKey = iso(new Date(yy, mm - 2, 1)).slice(0, 7);
-  const prevTotal = money.items.filter((it) => it.day.startsWith(prevKey) && it.amount < 0).reduce((a, it) => a - it.amount, 0);
-  $("mSum").innerHTML = moneyLoaded ? `使った金額 <b>${yen(total)}</b>（${out.length}件）` + (prevTotal ? `／先月 ${yen(prevTotal)}` : "") : "読みこみ中…";
-  const W = 620, rowH = 22, cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...cats.map((c) => c[1]));
-  $("mBars").innerHTML = `<svg viewBox="0 0 ${W} ${cats.length * rowH + 4}" width="100%">` + cats.map(([c, v], i) =>
-    `<text x="0" y="${i * rowH + 15}" style="font-size:13px">${c}</text><rect x="70" y="${i * rowH + 4}" width="${Math.max(2, (W - 200) * v / max)}" height="14" rx="3" fill="${CAT_COLOR[c] || "#9aa8b4"}"/>` +
-    `<text x="${76 + (W - 200) * v / max}" y="${i * rowH + 15}" style="font-size:12px">${yen(v)}（${Math.round(v / total * 100)}%）</text>`).join("") + "</svg>";
+  const ago = (n) => monthTotal(iso(new Date(yy - n, mm - 1, 1)).slice(0, 7));
+  const prev = monthTotal(iso(new Date(yy, mm - 2, 1)).slice(0, 7)), avg6 = avgMonths(mMonth, 6);
+  $("mSum").innerHTML = `使った金額 <b style="font-size:18px">${yen(total)}</b>（${out.length}件）<br>` +
+    [prev && `先月 ${yen(prev)}`, avg6 && `いつもの月（前の6か月の平均） ${yen(avg6)}`, ago(1) && `1年前の${mm}月 ${yen(ago(1))}`, ago(3) && `3年前の${mm}月 ${yen(ago(3))}`].filter(Boolean).join("<br>");
+  $("mChart").innerHTML = paceSvg(mMonth, avg6);
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  $("mBars").innerHTML = hbars(cats.map(([c, v]) => [c, v, CAT_COLOR[c], `${yen(v)}（${Math.round(v / total * 100)}%）`]));
+  const grp = groupTotals(out);
+  if (Object.keys(grp).length) $("mTable").innerHTML = `<div class="sub" style="margin-top:6px">中身（店名・メモ・レシートからわかった分だけ）</div>` +
+    hbars(Object.entries(grp).sort((a, b) => b[1] - a[1]).map(([g, v]) => [g, v, "#74818c", yen(v)]));
   // 明細
   const el = $("mList"); el.innerHTML = items.length ? "" : '<div class="sub">この月の記録はありません</div>';
   for (const it of items) {
@@ -733,8 +751,157 @@ $("mSave").onclick = async () => {
   catch (e) { toast("保存できませんでした: " + e.message.slice(0, 60)); }
   finally { $("mSave").disabled = false; }
 };
-$("mPrev").onclick = () => { const [y, m] = mMonth.split("-").map(Number); mMonth = iso(new Date(y, m - 2, 1)).slice(0, 7); renderMoney(); };
-$("mNext").onclick = () => { const [y, m] = mMonth.split("-").map(Number); const n = iso(new Date(y, m, 1)).slice(0, 7); if (n <= todayIso().slice(0, 7)) { mMonth = n; renderMoney(); } };
+$("mPrev").onclick = () => {
+  if (mView === "year") { mYear--; } else { const [y, m] = mMonth.split("-").map(Number); mMonth = iso(new Date(y, m - 2, 1)).slice(0, 7); }
+  renderMoney(); };
+$("mNext").onclick = () => {
+  const now = todayIso();
+  if (mView === "year") { if (mYear < +now.slice(0, 4)) mYear++; }
+  else { const [y, m] = mMonth.split("-").map(Number); const n = iso(new Date(y, m, 1)).slice(0, 7); if (n <= now.slice(0, 7)) mMonth = n; }
+  renderMoney(); };
+document.querySelectorAll("[data-mv]").forEach((b) => b.onclick = () => { mView = b.dataset.mv; renderMoney(); });
+
+// ---- お金の集計・グラフの道具（2026-12-05 本人「コンビニとかこんなに使ってたんだ→控えよう、にしたい」「年間・3年前と比べたい」） ----
+let mView = "month", mYear = +todayIso().slice(0, 4);
+// 店名・メモ・レシートの店の種類から「中身」を分ける。家計簿アプリの行はメモが空のことが多いので、わかった分だけ
+const GROUPS = [
+  ["コンビニ", /コンビニ|セブン|ｾﾌﾞﾝ|ファミリーマート|ファミマ|ﾌｱﾐﾘ|ローソン|ﾛ-ｿﾝ|ミニストップ|デイリーヤマザキ|ニューデイズ|newdays/i],
+  ["スーパー", /スーパー|マイバスケット|まいばす|ﾏｲﾊﾞｽｹ|マルエツ|ﾏﾙｴﾂ|イオン|西友|ライフ|オーケー|サミット|成城石井|業務スーパー|ドンキ|ﾄﾞﾝｷ/i],
+  ["ドラッグストア", /ドラッグ|クリエイト|ｸﾘｴｲﾄ|マツキヨ|マツモトキヨシ|ウエルシア|ツルハ|サンドラッグ|スギ薬局/i],
+  ["外食・ファストフード", /飲食店|ファストフード|外食|マック|マクドナルド|ﾏｸﾄﾞﾅﾙﾄﾞ|モス|ﾓｽﾊﾞ|サイゼ|しゃぶ葉|ケンタ|ｹﾝﾀﾂｷ|kfc|フレッシュネス|ﾌﾚﾂｼﾕﾈｽ|すき家|松屋|吉野家|ラーメン|学食|飲み会|カフェ|スタバ/i],
+  ["漫画・本", /漫画|ラノベ|書店|本$|^本|イラスト本|紀伊國屋|ｷﾉｸﾆﾔ|バリューブックス|ﾊﾞﾘﾕ-ﾌﾞﾂｸｽ|kindle|kobo/i],
+  ["ゲーム・課金", /ゲーム|エロゲ|にゃんこ|課金|nintendo|ニンテンドー|ランス|steam|dmm|ｱﾂﾌﾟﾙﾄﾞﾂﾄｺﾑ|apple|グ-グル プレイ/i],
+  ["絵の勉強・道具", /アートジム|ｱ-ﾄｼﾞﾑ|液タブ|画材|クリスタ|clip|ｸﾘﾂﾌ|コピック/i],
+  ["医療・薬", /病院|皮膚科|眼科|歯科|歯医者|薬|メディカル|ﾒﾃﾞｲｶﾙ|コンタクト|病院・薬局/i],
+  ["タバコ・嗜好品", /タバコ|たばこ|シーシャ|お酒/i],
+];
+function groupOf(it) { const t = `${it.store || ""} ${it.memo || ""}`; for (const [g, re] of GROUPS) if (re.test(t)) return g; return null; }
+function groupTotals(list) { const m = {}; for (const it of list) { const g = groupOf(it); if (g && it.amount < 0) m[g] = (m[g] || 0) - it.amount; } return m; }
+function monthTotal(key, cat) { return money.items.filter((it) => it.amount < 0 && it.day.startsWith(key) && (!cat || it.category === cat)).reduce((a, it) => a - it.amount, 0); }
+function monthsBefore(key, n) { const [y, m] = key.split("-").map(Number); return Array.from({ length: n }, (_, i) => iso(new Date(y, m - 2 - i, 1)).slice(0, 7)); }
+function avgMonths(key, n, cat) {  // 前の n か月の平均（記録がある月だけ）
+  const ks = monthsBefore(key, n).filter((k) => money.items.some((it) => it.day.startsWith(k)));
+  return ks.length ? ks.reduce((a, k) => a + monthTotal(k, cat), 0) / ks.length : 0;
+}
+function hbars(rows) {  // rows: [ラベル, 値, 色, 右の文字]
+  if (!rows.length) return "";
+  const W = 620, rowH = 26, LW = 120, max = Math.max(1, ...rows.map((r) => r[1]));
+  return `<svg viewBox="0 0 ${W} ${rows.length * rowH + 4}" width="100%">` + rows.map(([l, v, c, t], i) => {
+    const w = Math.max(2, (W - LW - 150) * v / max);
+    return `<text x="0" y="${i * rowH + 18}" style="font-size:14px;fill:var(--text)">${l}</text><rect x="${LW}" y="${i * rowH + 5}" width="${w}" height="17" rx="4" fill="${c}"/>` +
+      `<text x="${LW + w + 6}" y="${i * rowH + 18}" style="font-size:13px;fill:var(--text)">${t}</text>`; }).join("") + "</svg>";
+}
+// 月のペース: その月の「使った合計」の線（オレンジ）と、いつもの月の平均ペース（灰色の点線）
+function paceSvg(key, avg) {
+  const [y, m] = key.split("-").map(Number), days = new Date(y, m, 0).getDate();
+  const today = todayIso(), isCur = today.startsWith(key), upto = isCur ? +today.slice(8) : days;
+  const daily = Array(days + 1).fill(0);
+  for (const it of money.items) if (it.amount < 0 && it.day.startsWith(key)) daily[+it.day.slice(8)] -= it.amount;
+  let s = 0; const cum = daily.map((v) => (s += v));
+  const W = 620, H = 170, L = 40, R = 10, T = 10, B = 22, max = Math.max(avg, cum[upto], 1) * 1.1;
+  const x = (d) => L + (d / days) * (W - L - R), yv = (v) => T + (1 - v / max) * (H - T - B);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  for (let k = 0; k <= max; k += max > 150000 ? 50000 : max > 60000 ? 20000 : 10000)
+    svg += `<line x1="${L}" x2="${W - R}" y1="${yv(k)}" y2="${yv(k)}" stroke="var(--line)" stroke-width=".6"/><text x="0" y="${yv(k) + 3}">${k / 10000}万</text>`;
+  for (const d of [1, 10, 20, days]) svg += `<text x="${x(d) - 6}" y="${H - 6}">${d}日</text>`;
+  if (avg) svg += `<line x1="${x(0)}" y1="${yv(0)}" x2="${x(days)}" y2="${yv(avg)}" stroke="var(--sub)" stroke-dasharray="4 4" stroke-width="1.5"/>` +
+    `<text x="${x(days) - 110}" y="${yv(avg) - 6}">いつもの月 ${yen(avg)}</text>`;
+  svg += `<polyline points="${cum.slice(0, upto + 1).map((v, d) => `${x(d)},${yv(v)}`).join(" ")}" fill="none" stroke="#e08a3c" stroke-width="2.5"/>`;
+  daily.forEach((v, d) => { if (v && d <= upto) svg += `<rect x="${x(d) - 3}" y="${yv(0) - Math.min(40, v / max * (H - T - B))}" width="6" height="${Math.min(40, v / max * (H - T - B))}" fill="#e08a3c" opacity=".35"><title>${m}/${d} ${yen(v)}</title></rect>`; });
+  svg += `<circle cx="${x(upto)}" cy="${yv(cum[upto])}" r="4" fill="#e08a3c"/>`;
+  return svg + `</svg><div class="sub">オレンジの線＝その月に使った合計の増え方／うすい棒＝その日の分／点線＝いつもの月のペース（線が点線より上なら使いすぎ）</div>`;
+}
+// ---- 年 ----
+function renderYear() {
+  const y = mYear, cur = todayIso(), curY = +cur.slice(0, 4), lastM = y === curY ? +cur.slice(5, 7) : 12;
+  $("mMonth").textContent = `${y}年` + (y === curY ? `（${lastM}月まで）` : "");
+  const mk = (yy, mo) => `${yy}-${pad(mo)}`;
+  const tot = (yy, upTo, cat) => { let s = 0; for (let mo = 1; mo <= upTo; mo++) s += monthTotal(mk(yy, mo), cat); return s; };
+  const t0 = tot(y, lastM), t1 = tot(y - 1, lastM), t3 = tot(y - 3, lastM);
+  const same = y === curY ? `（同じ1〜${lastM}月どうしで比べています）` : "";
+  $("mSum").innerHTML = `この年に使った金額 <b style="font-size:18px">${yen(t0)}</b>（月平均 ${yen(t0 / lastM)}）<br>` +
+    (t1 ? `前の年 ${yen(t1)}（${t0 >= t1 ? "+" : "−"}${yen(Math.abs(t0 - t1))}）<br>` : "") + (t3 ? `3年前（${y - 3}年） ${yen(t3)}（${t0 >= t3 ? "+" : "−"}${yen(Math.abs(t0 - t3))}）` : "") + `<br><span class="sub">${same}</span>`;
+  // 12か月の積み上げ棒＋前の年（灰色の線）・3年前（点線）
+  const W = 620, H = 230, L = 40, R = 8, T = 10, B = 24, cw = (W - L - R) / 12;
+  const vals = (yy) => Array.from({ length: 12 }, (_, i) => monthTotal(mk(yy, i + 1)));
+  const v0 = vals(y), v1 = vals(y - 1), v3 = vals(y - 3), max = Math.max(1, ...v0, ...v1, ...v3) * 1.08;
+  const yv = (v) => T + (1 - v / max) * (H - T - B);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  for (let k = 0; k <= max; k += max > 150000 ? 50000 : 20000) svg += `<line x1="${L}" x2="${W - R}" y1="${yv(k)}" y2="${yv(k)}" stroke="var(--line)" stroke-width=".6"/><text x="0" y="${yv(k) + 3}">${k / 10000}万</text>`;
+  for (let i = 0; i < 12; i++) {
+    let yy0 = H - B; const x = L + i * cw;
+    for (const c of CATS) { const v = monthTotal(mk(y, i + 1), c); if (!v) continue; const h = v / max * (H - T - B); yy0 -= h;
+      svg += `<rect x="${x + cw * .15}" y="${yy0}" width="${cw * .7}" height="${h}" fill="${CAT_COLOR[c]}"><title>${i + 1}月 ${c} ${yen(v)}</title></rect>`; }
+    svg += `<text x="${x + cw * .25}" y="${H - 8}">${i + 1}月</text>`;
+  }
+  const line = (v, dash, col) => v.some(Boolean) ? `<polyline points="${v.map((vv, i) => `${L + (i + .5) * cw},${yv(vv)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="1.8" ${dash ? `stroke-dasharray="${dash}"` : ""}/>` : "";
+  svg += line(v1, "", "var(--text)") + line(v3, "3 3", "var(--sub)");
+  $("mChart").innerHTML = svg + `</svg><div class="sub">棒＝${y}年（色はカテゴリー）／濃い線＝${y - 1}年／点線＝${y - 3}年（3年前）</div>` +
+    `<div class="chips" style="margin-top:4px">${CATS.map((c) => `<span class="sub"><span style="color:${CAT_COLOR[c]}">■</span>${c}</span>`).join(" ")}</div>`;
+  // カテゴリーごと: この年・前の年・3年前
+  $("mTable").innerHTML = `<table><tr><th>カテゴリー</th><th>${y}</th><th>${y - 1}</th><th>${y - 3}</th></tr>` + CATS.map((c) => {
+    const a = tot(y, lastM, c), b = tot(y - 1, lastM, c), d = tot(y - 3, lastM, c);
+    if (!a && !b && !d) return "";
+    const diff = b ? ` <span class="sub">${a >= b ? "+" : "−"}${Math.round(Math.abs(a - b) / Math.max(b, 1) * 100)}%</span>` : "";
+    return `<tr><td style="color:${CAT_COLOR[c]}">${c}</td><td><b>${yen(a)}</b>${diff}</td><td>${yen(b)}</td><td>${yen(d)}</td></tr>`; }).join("") + "</table>";
+  const grp = groupTotals(money.items.filter((it) => it.day.startsWith(String(y))));
+  if (Object.keys(grp).length) $("mBars").innerHTML = `<div class="sub" style="margin-top:6px">${y}年の中身（店名・メモからわかった分だけ）</div>` +
+    hbars(Object.entries(grp).sort((a, b) => b[1] - a[1]).map(([g, v]) => [g, v, "#74818c", yen(v)]));
+}
+// ---- くらべる（全部の年） ----
+function renderAll() {
+  const years = [...new Set(money.items.map((it) => +it.day.slice(0, 4)))].sort();
+  $("mMonth").textContent = `${years[0]}〜${years[years.length - 1]}年`;
+  const mk = (yy, mo) => `${yy}-${pad(mo)}`;
+  const info = years.map((y) => { const ms = Array.from({ length: 12 }, (_, i) => mk(y, i + 1)).filter((k) => money.items.some((it) => it.day.startsWith(k)));
+    const byCat = Object.fromEntries(CATS.map((c) => [c, ms.reduce((a, k) => a + monthTotal(k, c), 0) / Math.max(1, ms.length)]));
+    return { y, n: ms.length, avg: ms.reduce((a, k) => a + monthTotal(k), 0) / Math.max(1, ms.length), byCat }; });
+  $("mSum").innerHTML = "年ごとの<b>月平均</b>（1年まるごとない年もあるので平均で比べます）";
+  const W = 620, rowH = 30, LW = 70, max = Math.max(1, ...info.map((i) => i.avg));
+  let svg = `<svg viewBox="0 0 ${W} ${info.length * rowH + 4}" width="100%">`;
+  info.forEach((r, i) => { let x = LW;
+    svg += `<text x="0" y="${i * rowH + 20}" style="font-size:14px;fill:var(--text)">${r.y}</text>`;
+    for (const c of CATS) { const w = (W - LW - 110) * r.byCat[c] / max; if (w <= 0) continue;
+      svg += `<rect x="${x}" y="${i * rowH + 6}" width="${w}" height="19" fill="${CAT_COLOR[c]}"><title>${r.y} ${c} 月 ${yen(r.byCat[c])}</title></rect>`; x += w; }
+    svg += `<text x="${x + 6}" y="${i * rowH + 20}" style="font-size:13px;fill:var(--text)">${yen(r.avg)}${r.n < 12 ? `（${r.n}か月）` : ""}</text>`; });
+  $("mChart").innerHTML = svg + "</svg>" + `<div class="chips">${CATS.map((c) => `<span class="sub"><span style="color:${CAT_COLOR[c]}">■</span>${c}</span>`).join(" ")}</div>`;
+  // 同じ月の比べっこ（今月と、1〜3年前の同じ月）
+  const cur = todayIso().slice(0, 7), [cy, cm] = cur.split("-").map(Number), lm = iso(new Date(cy, cm - 2, 1)).slice(0, 7), [ly, lmo] = lm.split("-").map(Number);
+  $("mBars").innerHTML = `<div class="sub" style="margin-top:8px">先月（${lmo}月）と、同じ月の1〜3年前</div>` +
+    hbars([0, 1, 2, 3].map((n) => { const k = mk(ly - n, lmo); return [`${ly - n}年${lmo}月`, monthTotal(k), n ? "#9aa8b4" : "#e08a3c", yen(monthTotal(k))]; }));
+  $("mTable").innerHTML = `<table><tr><th>年</th>${CATS.map((c) => `<th style="color:${CAT_COLOR[c]}">${c}</th>`).join("")}</tr>` +
+    info.map((r) => `<tr><td>${r.y}</td>${CATS.map((c) => `<td>${r.byCat[c] ? yen(r.byCat[c]) : "—"}</td>`).join("")}</tr>`).join("") + `</table><div class="sub">どれも月平均</div>`;
+}
+// ---- 気づき（いつも上に出す。使いすぎの合図） ----
+function renderTips() {
+  if (!moneyLoaded) { $("mTips").textContent = "読みこみ中…"; return; }
+  const cur = todayIso().slice(0, 7), [y, m] = cur.split("-").map(Number), days = new Date(y, m, 0).getDate(), d = +todayIso().slice(8);
+  const frac = d / days, tips = [];
+  const curTotal = monthTotal(cur), avg = avgMonths(cur, 6);
+  if (avg) {
+    const proj = curTotal / Math.max(frac, 0.1);
+    tips.push(`今月ここまで <b>${yen(curTotal)}</b>。このペースだと月末 <b>${yen(proj)}</b>（いつもの月 ${yen(avg)}）` + (proj > avg * 1.15 && d >= 7 ? " ⚠ 多め" : proj < avg * 0.85 && d >= 7 ? " 👍 少なめ" : ""));
+  }
+  // カテゴリーで「いつもより多い」もの（今月の見込み vs 前の6か月の平均）
+  if (d >= 7) for (const c of CATS) {
+    const a = avgMonths(cur, 6, c), v = monthTotal(cur, c), p = v / frac;
+    if (a > 2000 && p > a * 1.3 && p - a > 3000) tips.push(`⚠ <b>${c}</b> が多め: 今月 ${yen(v)}（このままだと ${yen(p)}／いつも ${yen(a)}）`);
+  }
+  // 中身（コンビニなど）: 今月・先月・この1年
+  const lastKey = iso(new Date(y, m - 2, 1)).slice(0, 7), yearAgo = iso(new Date(y - 1, m - 1, 1));
+  const g12 = groupTotals(money.items.filter((it) => it.day >= yearAgo && !it.day.startsWith(cur)));
+  const gCur = groupTotals(money.items.filter((it) => it.day.startsWith(cur))), gLast = groupTotals(money.items.filter((it) => it.day.startsWith(lastKey)));
+  for (const g of ["コンビニ", "外食・ファストフード", "ゲーム・課金", "漫画・本", "タバコ・嗜好品"]) {
+    if (!g12[g] && !gCur[g]) continue;
+    tips.push(`${g}: 今月 ${yen(gCur[g] || 0)}／先月 ${yen(gLast[g] || 0)}` + (g12[g] ? `／この1年 <b>${yen(g12[g])}</b>（月 ${yen(g12[g] / 12)}）` : ""));
+  }
+  // 1年前・3年前の同じ月
+  const a1 = monthTotal(iso(new Date(y - 1, m - 2, 1)).slice(0, 7)), a3 = monthTotal(iso(new Date(y - 3, m - 2, 1)).slice(0, 7)), lt = monthTotal(lastKey);
+  if (lt && (a1 || a3)) tips.push(`先月 ${yen(lt)} ← 1年前の同じ月 ${yen(a1)}・3年前 ${yen(a3)}`);
+  const known = money.items.filter((it) => it.day >= yearAgo && it.amount < 0), kn = known.filter(groupOf).length;
+  tips.push(`<span class="sub">※ コンビニ・外食などの中身は、店名かメモがある記録（この1年の ${Math.round(kn / Math.max(1, known.length) * 100)}%）だけで数えています。レシートを撮るほど正確になります。</span>`);
+  $("mTips").innerHTML = tips.join("<br>");
+}
 // グラフ: 気分の下に「その日に使ったお金」の棒
 function renderMoneyChart(start, rangeDays) {
   if (!moneyLoaded) { $("chartMoney").innerHTML = ""; return ""; }
