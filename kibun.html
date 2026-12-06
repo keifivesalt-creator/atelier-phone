@@ -777,7 +777,10 @@ const GROUPS = [
   ["Amazon", /アマゾン|amazon/i],
   ["タバコ・嗜好品", /タバコ|たばこ|シーシャ|お酒/i],
 ];
-function groupOf(it) { const t = `${it.store || ""} ${it.memo || ""}`; for (const [g, re] of GROUPS) if (re.test(t)) return g; return null; }
+function groupOf(it) { const t = `${it.store || ""} ${it.memo || ""}`;
+  // 店名・メモなしの食費 ¥3,000 以上は、ほぼオーケーのまとめ買い（本人 2026-12-06）
+  if (!t.trim() && it.category === "食費" && it.amount <= -3000) return "スーパー";
+  for (const [g, re] of GROUPS) if (re.test(t)) return g; return null; }
 function groupTotals(list) { const m = {}; for (const it of list) { const g = groupOf(it); if (g && it.amount < 0) m[g] = (m[g] || 0) - it.amount; } return m; }
 function monthTotal(key, cat) { return money.items.filter((it) => it.amount < 0 && it.day.startsWith(key) && (!cat || it.category === cat)).reduce((a, it) => a - it.amount, 0); }
 function monthsBefore(key, n) { const [y, m] = key.split("-").map(Number); return Array.from({ length: n }, (_, i) => iso(new Date(y, m - 2 - i, 1)).slice(0, 7)); }
