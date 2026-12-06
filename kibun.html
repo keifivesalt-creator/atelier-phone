@@ -207,6 +207,7 @@
       <h2>レシートを撮る</h2>
       <div class="sub">押すとカメラが開きます。撮って「写真を使用」で終わり。数分で PC が読んで下に入ります。<br>
         レシートが出ない買い物（Suica・楽天ペイ）は決済画面のスクショでもOK（「写真から選ぶ」）。</div>
+      <input id="rcNote" placeholder="ひとこと（なくてもOK）例: 彼女に奢った／コーヒーだけ好奇心">
       <label class="main" style="display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;min-height:56px;cursor:pointer">
         📷 レシートを撮る<input type="file" id="rcCam" accept="image/*" capture="environment" hidden></label>
       <label style="text-align:center;color:var(--acc);font-size:13px;cursor:pointer">写真から選ぶ（何枚でも）<input type="file" id="rcPick" accept="image/*" multiple hidden></label>
@@ -216,8 +217,9 @@
       <h2>手で足す</h2>
       <div class="row"><input type="date" id="mDay" class="grow" style="width:0"><input id="mAmount" type="number" inputmode="numeric" placeholder="円" style="width:110px"></div>
       <div class="chips" id="mCats"></div>
-      <div class="row"><input id="mMemo" class="grow" placeholder="メモ（なくてもOK）"><button class="small" id="mIncome">支出</button></div>
+      <div class="row"><input id="mMemo" class="grow" placeholder="メモ（だれと・なんのため。例: 彼女に奢った）"><button class="small" id="mIncome">支出</button></div>
       <button class="main" id="mSave">足す</button>
+      <div id="mSplit" hidden></div>
     </section>
     <section class="card">
       <h2>気づき</h2>
@@ -233,7 +235,7 @@
     </section>
     <section class="card" id="mListCard">
       <h2>明細</h2>
-      <div class="sub">押すと直せます。</div>
+      <div class="sub">押すと直せます（カテゴリー・メモ・一部だけ別のカテゴリーに分ける）。</div>
       <div id="mList"></div>
     </section>
   </div>
@@ -673,12 +675,12 @@ async function shrink(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 async function sendReceipts(files) {
-  let ok = 0;
+  let ok = 0; const note = $("rcNote").value.trim();
   for (const f of files) {
-    try { toast(`送っています… ${ok + 1}/${files.length}`); await rpc("kakeibo_add_receipt", { token: token(), image: await shrink(f) }); ok++; }
+    try { toast(`送っています… ${ok + 1}/${files.length}`); await rpc("kakeibo_add_receipt", { token: token(), image: await shrink(f), note: note || null }); ok++; }
     catch (e) { toast("送れませんでした: " + e.message.slice(0, 60)); }
   }
-  if (ok) { toast(`${ok}枚送りました。数分で入ります`); await reloadMoney(); renderMoney(); }
+  if (ok) { $("rcNote").value = ""; toast(`${ok}枚送りました。数分で入ります`); await reloadMoney(); renderMoney(); }
 }
 $("rcCam").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) sendReceipts(f); };
 $("rcPick").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) sendReceipts(f); };
@@ -687,7 +689,7 @@ function renderMoney() {
   const rc = money.receipts.filter((r) => r.status !== "done" || Date.now() - new Date(r.at) < 86400000).slice(0, 5);
   $("rcList").innerHTML = rc.map((r) => {
     const j = jstOf(r.at), t = `${j.getMonth() + 1}/${j.getDate()} ${pad(j.getHours())}:${pad(j.getMinutes())}`;
-    const s = r.status === "new" ? "⏳ 読んでいます（PC が起きていれば数分）" : r.status === "done" ? `✔ ${r.result?.store || ""} ${yen(r.result?.total || 0)}` : `⚠ ${r.error || "読めませんでした"}`;
+    const s = (r.note ? `「${r.note}」 ` : "") + (r.status === "new" ? "⏳ 読んでいます（PC が起きていれば数分）" : r.status === "done" ? `✔ ${r.result?.store || ""} ${yen(r.result?.total || 0)}` : `⚠ ${r.error || "読めませんでした"}`);
     return `<div class="sub">${t}　${s.replace(/</g, "&lt;")}</div>`;
   }).join("");
   // 入力欄
@@ -736,9 +738,42 @@ function editMoney(it) {
   renderMoney(); window.scrollTo(0, $("mSave").offsetTop - 200);
   if (!$("mDel")) { const b = document.createElement("button"); b.id = "mDel"; b.className = "small"; b.textContent = "この記録を消す"; $("mSave").after(b); }
   $("mDel").hidden = false;
+  renderSplit(it);
   $("mDel").onclick = async () => { if (!mForm.id) return; try { await rpc("kakeibo_del", { token: token(), item_id: mForm.id }); toast("消しました"); resetMoneyForm(); await reloadMoney(); renderMoney(); } catch (e) { toast("消せませんでした"); } };
 }
-function resetMoneyForm() { mForm = { cat: "食費", income: false, id: null }; $("mAmount").value = ""; $("mMemo").value = ""; $("mDay").value = todayIso(); if ($("mDel")) $("mDel").hidden = true; }
+// 1行の一部を別のカテゴリーに分ける（2026-12-06 本人「オーケーのコーヒーだけ好奇心に」）
+function renderSplit(it) {
+  const box = $("mSplit"); box.hidden = false;
+  const total = Math.abs(it.amount), items = (it.items || []).filter((x) => x && x.name);
+  const psum = items.reduce((a, x) => a + (+x.price || 0), 0);
+  let cat = "好奇心"; const chosen = new Set();
+  const calc = () => psum ? Math.round([...chosen].reduce((a, i) => a + (+items[i].price || 0), 0) * total / psum) : 0;
+  box.innerHTML = `<h2 style="margin-top:14px">一部だけ別のカテゴリーに分ける</h2>` +
+    (items.length ? `<div class="sub">分けたい品を選ぶ（金額は税・割引込みに直します）</div><div id="spItems"></div>` : "") +
+    `<div class="chips" id="spCats"></div><div class="row"><input id="spAmt" type="number" inputmode="numeric" placeholder="分ける金額（円）" class="grow" style="width:0">` +
+    `<input id="spMemo" placeholder="メモ" class="grow" style="width:0"></div><button class="small" id="spGo">分ける</button>`;
+  const li = $("spItems");
+  if (li) items.forEach((x, i) => {
+    const b = document.createElement("button"); b.className = "small"; b.style.cssText = "display:block;width:100%;text-align:left;margin:2px 0";
+    b.textContent = `${x.name}　¥${x.price}`;
+    b.onclick = () => { chosen.has(i) ? chosen.delete(i) : chosen.add(i); b.classList.toggle("sel", chosen.has(i));
+      $("spAmt").value = calc() || ""; $("spMemo").value = [...chosen].map((k) => items[k].name).join("、"); };
+    li.appendChild(b);
+  });
+  const cc = $("spCats");
+  const drawCats = () => { cc.innerHTML = ""; for (const c of CATS) { const b = document.createElement("button"); b.textContent = c; if (c === cat) b.className = "sel"; b.onclick = () => { cat = c; drawCats(); }; cc.appendChild(b); } };
+  drawCats();
+  $("spGo").onclick = async () => {
+    const a = parseInt($("spAmt").value, 10);
+    if (!a || a >= total) { toast(`1〜${total - 1} 円で入れてください`); return; }
+    try {
+      await rpc("kakeibo_split", { token: token(), item_id: it.id, split_amount: a, new_category: cat, new_memo: $("spMemo").value.trim() || null,
+        item_names: chosen.size ? [...chosen].map((k) => items[k].name) : null });
+      toast(`${yen(a)} を ${cat} に分けました`); resetMoneyForm(); await reloadMoney(); renderMoney();
+    } catch (e) { toast("分けられませんでした: " + e.message.slice(0, 60)); }
+  };
+}
+function resetMoneyForm() { $("mSplit").hidden = true; mForm = { cat: "食費", income: false, id: null }; $("mAmount").value = ""; $("mMemo").value = ""; $("mDay").value = todayIso(); if ($("mDel")) $("mDel").hidden = true; }
 $("mIncome").onclick = () => { mForm.income = !mForm.income; renderMoney(); };
 $("mSave").onclick = async () => {
   const a = parseInt($("mAmount").value, 10);
