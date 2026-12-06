@@ -54,6 +54,11 @@
           padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); z-index: 5; }
   .tabs button { flex: 1; border: none; background: none; font-size: 13px; min-height: 48px; color: var(--sub); }
   .tabs button.sel { color: var(--acc); font-weight: 800; background: none; }
+  .tabs button .ic { display: block; font-size: 20px; line-height: 1.1; }
+  /* 上の切りかえ（2026-12-06 本人「メンタル4つ・お金1つは変」→ 下は こころ／お金 の2つ、中身は上で切りかえ） */
+  .seg { display: flex; background: var(--track); border-radius: 10px; padding: 3px; gap: 3px; position: sticky; top: 0; z-index: 4; }
+  .seg button { flex: 1; border: none; background: none; min-height: 34px; padding: 4px 2px; font-size: 13px; color: var(--sub); border-radius: 8px; }
+  .seg button.sel { background: var(--card); color: var(--acc); font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
   .toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%);
            background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 20px; font-size: 13px;
            opacity: 0; transition: opacity .3s; pointer-events: none; max-width: 90vw; z-index: 9; }
@@ -71,7 +76,8 @@
 </head>
 <body>
 <main>
-  <div class="row"><h1 class="grow">気分の記録</h1><span class="sub" id="status"></span></div>
+  <div class="row"><h1 class="grow" id="title">こころ</h1><span class="sub" id="status"></span><button class="small" id="syncBtn" title="同期" style="margin-left:6px">🔄 同期</button></div>
+  <div class="seg" id="subtabs" hidden></div>
 
   <section id="login" class="card" hidden>
     <h2>はじめに</h2>
@@ -203,7 +209,7 @@
 
   <!-- ===== お金（家計簿・2026-12-05） ===== -->
   <div id="pageMoney" hidden>
-    <section class="card">
+    <section class="card m-home">
       <h2>レシートを撮る</h2>
       <div class="sub">押すとカメラが開きます。撮って「写真を使用」で終わり。数分で PC が読んで下に入ります。<br>
         レシートが出ない買い物（Suica・楽天ペイ）は決済画面のスクショでもOK（「写真から選ぶ」）。</div>
@@ -213,29 +219,28 @@
       <label style="text-align:center;color:var(--acc);font-size:13px;cursor:pointer">写真から選ぶ（何枚でも）<input type="file" id="rcPick" accept="image/*" multiple hidden></label>
       <div id="rcList"></div>
     </section>
-    <section class="card">
-      <h2>手で足す</h2>
+    <section class="card" id="mEditCard" hidden>
+      <div class="row"><h2 class="grow">直す</h2><button class="small" id="mCancel">やめる</button></div>
       <div class="row"><input type="date" id="mDay" class="grow" style="width:0"><input id="mAmount" type="number" inputmode="numeric" placeholder="円" style="width:110px"></div>
       <div class="chips" id="mCats"></div>
-      <div class="row"><input id="mMemo" class="grow" placeholder="メモ（だれと・なんのため。例: 彼女に奢った）"><button class="small" id="mIncome">支出</button></div>
-      <button class="main" id="mSave">足す</button>
+      <input id="mMemo" placeholder="メモ（例: 彼女に奢った）">
+      <button class="main" id="mSave">直す</button>
       <div id="mSplit" hidden></div>
     </section>
-    <section class="card">
-      <h2>気づき</h2>
-      <div id="mTips" class="sum" style="line-height:1.7"></div>
+    <section class="card m-home">
+      <div id="mTips" style="line-height:1.8"></div>
     </section>
-    <section class="card">
-      <div class="row" id="mViews"><button class="small sel" data-mv="month">支出</button><button class="small" data-mv="inc">収入</button><button class="small" data-mv="year">年間支出</button><button class="small" data-mv="yinc">年間収入</button><button class="small" data-mv="all">くらべる</button></div>
+    <section class="card m-graph">
+      <div class="row" id="mViews"><button class="small sel" data-mv="month">月</button><button class="small" data-mv="year">年</button><button class="small" data-mv="all">くらべる</button></div>
       <div class="row"><button class="small" id="mPrev">◀</button><h2 class="grow" style="text-align:center" id="mMonth"></h2><button class="small" id="mNext">▶</button></div>
       <div id="mSum" class="sum"></div>
       <div id="mChart"></div>
       <div id="mBars"></div>
       <div id="mTable"></div>
     </section>
-    <section class="card" id="mListCard">
-      <h2>明細</h2>
-      <div class="sub">押すと直せます（カテゴリー・メモ・一部だけ別のカテゴリーに分ける）。</div>
+    <section class="card m-list" id="mListCard">
+      <div class="row"><button class="small" id="lPrev">◀</button><h2 class="grow" style="text-align:center" id="lMonth"></h2><button class="small" id="lNext">▶</button></div>
+      <div class="sub">押すと直せます</div>
       <div id="mList"></div>
     </section>
   </div>
@@ -261,11 +266,8 @@
 </main>
 
 <nav class="tabs" id="tabs" hidden>
-  <button data-page="pageDay" class="sel">今日</button>
-  <button data-page="pageNow">いま</button>
-  <button data-page="pageGraph">グラフ</button>
-  <button data-page="pageMoney">お金</button>
-  <button data-page="pageWeek">週1</button>
+  <button data-area="kokoro" class="sel"><span class="ic">🙂</span>こころ</button>
+  <button data-area="money"><span class="ic">💴</span>お金</button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -701,19 +703,19 @@ function renderMoney() {
   if (!$("mDay").value) $("mDay").value = todayIso();
   const cl = $("mCats"); cl.innerHTML = "";
   for (const c of CATS) { const b = document.createElement("button"); b.textContent = c; if (mForm.cat === c) b.className = "sel"; b.onclick = () => { mForm.cat = c; renderMoney(); }; cl.appendChild(b); }
-  $("mIncome").textContent = mForm.income ? "収入" : "支出";
-  $("mSave").textContent = mForm.id ? "直す" : "足す";
+  $("mEditCard").hidden = !mForm.id;
   renderTips();
   document.querySelectorAll("[data-mv]").forEach((b) => b.classList.toggle("sel", b.dataset.mv === mView));
-  $("mListCard").hidden = mView !== "month" && mView !== "inc";
+  for (const s of ["home", "graph", "list"]) document.querySelectorAll(`#pageMoney .m-${s}`).forEach((e) => e.hidden = mSub !== s);
+  { const [ly, lm] = mMonth.split("-").map(Number); $("lMonth").textContent = `${ly}年${lm}月`; }
+  if (moneyLoaded) renderMonthList();
   $("mPrev").style.visibility = $("mNext").style.visibility = mView === "all" ? "hidden" : "";
   $("mChart").innerHTML = $("mBars").innerHTML = $("mTable").innerHTML = "";
   $("mSum").style.display = "";
   if (!moneyLoaded) { $("mSum").textContent = "読みこみ中…"; return; }
-  if (mView === "year" || mView === "yinc") return renderPeriod(String(mYear), mView === "yinc");
+  if (mView === "year") return renderPeriod(String(mYear), false);
   if (mView === "all") return renderAll();
-  renderPeriod(mMonth, mView === "inc");
-  renderMonthList();
+  renderPeriod(mMonth, false);
 }
 function renderMonthList() {
   const items = money.items.filter((it) => it.day.startsWith(mMonth));
@@ -730,7 +732,7 @@ function renderMonthList() {
 function editMoney(it) {
   mForm = { cat: it.category, income: it.amount > 0, id: it.id };
   $("mDay").value = it.day; $("mAmount").value = Math.abs(it.amount); $("mMemo").value = it.memo || "";
-  renderMoney(); window.scrollTo(0, $("mSave").offsetTop - 200);
+  renderMoney(); $("mEditCard").scrollIntoView({ behavior: "smooth", block: "start" });
   if (!$("mDel")) { const b = document.createElement("button"); b.id = "mDel"; b.className = "small"; b.textContent = "この記録を消す"; $("mSave").after(b); }
   $("mDel").hidden = false;
   renderSplit(it);
@@ -768,9 +770,10 @@ function renderSplit(it) {
     } catch (e) { toast("分けられませんでした: " + e.message.slice(0, 60)); }
   };
 }
-function resetMoneyForm() { $("mSplit").hidden = true; mForm = { cat: "食費", income: false, id: null }; $("mAmount").value = ""; $("mMemo").value = ""; $("mDay").value = todayIso(); if ($("mDel")) $("mDel").hidden = true; }
-$("mIncome").onclick = () => { mForm.income = !mForm.income; renderMoney(); };
+function resetMoneyForm() { $("mSplit").hidden = true; mForm = { cat: "食費", income: false, id: null }; $("mAmount").value = ""; $("mMemo").value = ""; $("mDay").value = todayIso(); if ($("mDel")) $("mDel").hidden = true; $("mEditCard").hidden = true; }
+$("mCancel").onclick = () => { resetMoneyForm(); renderMoney(); };
 $("mSave").onclick = async () => {
+  if (!mForm.id) return;
   const a = parseInt($("mAmount").value, 10);
   if (!a) { toast("金額を入れてください"); return; }
   const old = mForm.id ? money.items.find((x) => x.id === mForm.id) : null;
@@ -790,6 +793,9 @@ $("mNext").onclick = () => {
   else { const [y, m] = mMonth.split("-").map(Number); const n = iso(new Date(y, m, 1)).slice(0, 7); if (n <= now.slice(0, 7)) mMonth = n; }
   renderMoney(); };
 document.querySelectorAll("[data-mv]").forEach((b) => b.onclick = () => { mView = b.dataset.mv; renderMoney(); });
+// 明細の月送り（グラフの「月」と同じ月を使う）
+$("lPrev").onclick = () => { const [y, m] = mMonth.split("-").map(Number); mMonth = iso(new Date(y, m - 2, 1)).slice(0, 7); renderMoney(); };
+$("lNext").onclick = () => { const [y, m] = mMonth.split("-").map(Number); const n = iso(new Date(y, m, 1)).slice(0, 7); if (n <= todayIso().slice(0, 7)) { mMonth = n; renderMoney(); } };
 
 // ---- お金の集計・グラフの道具（2026-12-05 本人「コンビニとかこんなに使ってたんだ→控えよう、にしたい」「年間・3年前と比べたい」） ----
 let mView = "month", mYear = +todayIso().slice(0, 4);
@@ -985,36 +991,42 @@ function renderAll() {
   $("mTable").innerHTML = `<table><tr><th>年</th>${CATS.map((c) => `<th style="color:${CAT_COLOR[c]}">${c}</th>`).join("")}</tr>` +
     info.map((r) => `<tr><td>${r.y}</td>${CATS.map((c) => `<td>${r.byCat[c] ? yen(r.byCat[c]) : "—"}</td>`).join("")}</tr>`).join("") + `</table><div class="sub">どれも月平均</div>`;
 }
-// ---- 気づき（いつも上に出す。使いすぎの合図） ----
+// ---- 気づき（2026-12-06 本人「文字多すぎ」→ 今月の数字1つ＋多いものだけ短く） ----
 function renderTips() {
   if (!moneyLoaded) { $("mTips").textContent = "読みこみ中…"; return; }
   const cur = todayIso().slice(0, 7), [y, m] = cur.split("-").map(Number), days = new Date(y, m, 0).getDate(), d = +todayIso().slice(8);
-  const frac = d / days, tips = [];
-  const curTotal = monthTotal(cur), avg = avgMonths(cur, 6);
-  if (avg) {
-    const proj = curTotal / Math.max(frac, 0.1);
-    tips.push(`今月ここまで <b>${yen(curTotal)}</b>。このペースだと月末 <b>${yen(proj)}</b>（いつもの月 ${yen(avg)}）` + (proj > avg * 1.15 && d >= 7 ? " ⚠ 多め" : proj < avg * 0.85 && d >= 7 ? " 👍 少なめ" : ""));
+  const frac = d / days, curTotal = monthTotal(cur), avg = avgMonths(cur, 6), proj = curTotal / Math.max(frac, 0.1);
+  const early = d < 7;  // 月はじめは見込みがぶれるので判定しない
+  const mark = !avg || early ? "" : proj > avg * 1.15 ? ' <span style="color:#e76624">多め</span>' : proj < avg * 0.85 ? ' <span style="color:#00a888">少なめ</span>' : "";
+  let h = `<div style="font-size:13px;color:var(--sub)">今月ここまで</div><div style="font-size:26px;font-weight:700">${yen(curTotal)}${mark}</div>`;
+  if (avg && !early) h += `<div class="sub">月末の見込み ${yen(proj)}／いつも ${yen(avg)}</div>`;
+  // 多いもの（カテゴリーと、コンビニなどの中身）。最大3つ
+  const warn = [];
+  if (!early) {
+    for (const c of CATS) { const a = avgMonths(cur, 6, c), p = monthTotal(cur, c) / frac;
+      if (a > 2000 && p > a * 1.3 && p - a > 3000) warn.push([c, p - a]); }
+    const yearAgo = iso(new Date(y - 1, m - 1, 1));
+    const g12 = groupTotals(money.items.filter((it) => it.day >= yearAgo && !it.day.startsWith(cur))), gCur = groupTotals(money.items.filter((it) => it.day.startsWith(cur)));
+    for (const g of ["コンビニ", "外食・ファストフード", "ゲーム・課金", "漫画・本", "Amazon", "タバコ・嗜好品"]) {
+      const a = (g12[g] || 0) / 12, p = (gCur[g] || 0) / frac;
+      if (p > Math.max(a * 1.5, a + 2000)) warn.push([g, p - a]);
+    }
   }
-  // カテゴリーで「いつもより多い」もの（今月の見込み vs 前の6か月の平均）
-  if (d >= 7) for (const c of CATS) {
-    const a = avgMonths(cur, 6, c), v = monthTotal(cur, c), p = v / frac;
-    if (a > 2000 && p > a * 1.3 && p - a > 3000) tips.push(`⚠ <b>${c}</b> が多め: 今月 ${yen(v)}（このままだと ${yen(p)}／いつも ${yen(a)}）`);
-  }
-  // 中身（コンビニなど）: 今月・先月・この1年
-  const lastKey = iso(new Date(y, m - 2, 1)).slice(0, 7), yearAgo = iso(new Date(y - 1, m - 1, 1));
-  const g12 = groupTotals(money.items.filter((it) => it.day >= yearAgo && !it.day.startsWith(cur)));
-  const gCur = groupTotals(money.items.filter((it) => it.day.startsWith(cur))), gLast = groupTotals(money.items.filter((it) => it.day.startsWith(lastKey)));
-  for (const g of ["コンビニ", "外食・ファストフード", "ゲーム・課金", "漫画・本", "Amazon", "タバコ・嗜好品"]) {
-    if (!g12[g] && !gCur[g]) continue;
-    tips.push(`${g}: 今月 ${yen(gCur[g] || 0)}／先月 ${yen(gLast[g] || 0)}` + (g12[g] ? `／この1年 <b>${yen(g12[g])}</b>（月 ${yen(g12[g] / 12)}）` : ""));
-  }
-  // 1年前・3年前の同じ月
-  const a1 = monthTotal(iso(new Date(y - 1, m - 2, 1)).slice(0, 7)), a3 = monthTotal(iso(new Date(y - 3, m - 2, 1)).slice(0, 7)), lt = monthTotal(lastKey);
-  if (lt && (a1 || a3)) tips.push(`先月 ${yen(lt)} ← 1年前の同じ月 ${yen(a1)}・3年前 ${yen(a3)}`);
-  const known = money.items.filter((it) => it.day >= yearAgo && it.amount < 0), kn = known.filter(groupOf).length;
-  tips.push(`<span class="sub">※ コンビニ・外食などの中身は、店名かメモがある記録（この1年の ${Math.round(kn / Math.max(1, known.length) * 100)}%）だけで数えています。レシートを撮るほど正確になります。</span>`);
-  $("mTips").innerHTML = tips.join("<br>");
+  warn.sort((a, b) => b[1] - a[1]);
+  if (warn.length) h += `<div style="margin-top:6px">` + warn.slice(0, 3).map(([n]) => `⚠ <b>${n}</b> がいつもより多い`).join("<br>") + "</div>";
+  else if (!early && avg) h += `<div style="margin-top:6px">👍 使いすぎはなし</div>`;
+  $("mTips").innerHTML = h;
 }
+// 同期ボタン（2026-12-06 本人「同期ボタンとかつけて」）: 気分もお金も読み直して今の画面を描き直す
+$("syncBtn").onclick = async () => {
+  const b = $("syncBtn"); b.disabled = true; b.textContent = "🔄 …";
+  try {
+    await Promise.all([reload(), reloadMoney()]);
+    if (page === "pageMoney") renderMoney(); else if (page === "pageNow") renderNow(); else if (page === "pageGraph") renderGraph(); else if (page === "pageWeek") renderWeek();
+    toast("同期しました");
+  } catch (e) { toast("同期できませんでした。電波を確認してください"); }
+  finally { b.disabled = false; b.textContent = "🔄 同期"; }
+};
 // グラフ: 気分の下に「その日に使ったお金」の棒
 function renderMoneyChart(start, rangeDays) {
   if (!moneyLoaded) { $("chartMoney").innerHTML = ""; return ""; }
@@ -1037,18 +1049,32 @@ function renderMoneyChart(start, rangeDays) {
 }
 
 // ---------- 画面の切りかえ ----------
-let page = "pageDay";
+// 下は「こころ」「お金」の2つ。中身は上の切りかえ（2026-12-06）
+const AREAS = {
+  kokoro: { title: "こころ", subs: [["pageDay", "今日"], ["pageNow", "いま"], ["pageGraph", "グラフ"], ["pageWeek", "週1"]] },
+  money: { title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
+};
+let page = "pageDay", mSub = "home", lastSub = { kokoro: "pageDay", money: "m:home" };
 function show(p) {
+  const area = p.startsWith("m:") || p === "pageMoney" ? "money" : "kokoro";
+  if (p === "pageMoney") p = "m:" + mSub;
+  lastSub[area] = p;
+  const moneyFirst = page !== "pageMoney" && area === "money";
+  if (area === "money") { mSub = p.slice(2); p = "pageMoney"; }
   page = p;
   for (const id of ["pageDay", "pageNow", "pageGraph", "pageMoney", "pageWeek"]) $(id).hidden = id !== p;
-  if (p === "pageMoney") { renderMoney(); reloadMoney().then(() => page === "pageMoney" && renderMoney()); }
-  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("sel", b.dataset.page === p));
+  $("title").textContent = AREAS[area].title;
+  const seg = $("subtabs"); seg.hidden = false; seg.innerHTML = "";
+  for (const [k, label] of AREAS[area].subs) { const b = document.createElement("button"); b.textContent = label;
+    if (k === lastSub[area]) b.className = "sel"; b.onclick = () => show(k); seg.appendChild(b); }
+  if (p === "pageMoney") { renderMoney(); if (moneyFirst) reloadMoney().then(() => page === "pageMoney" && renderMoney()); }
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("sel", b.dataset.area === area));
   if (p === "pageNow") renderNow();
   if (p === "pageGraph") renderGraph();
   if (p === "pageWeek") renderWeek();
   window.scrollTo(0, 0);
 }
-document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => show(b.dataset.page));
+document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => show(lastSub[b.dataset.area]));
 
 async function reload() {
   all = await rpc("kibun_get", { token: token(), days: 800 });
