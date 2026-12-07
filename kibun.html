@@ -256,10 +256,23 @@
       <div id="tToday"></div>
       <div class="sub" id="tAt"></div>
     </section>
+    <!-- 2026-12-07 本人「週2回 YouTube を止める日を、スマホや PC でコントロールしたい。今週は選んで休みに・スキップも」
+         データは Supabase の yt_off_*（step13_yt_off.sql）。PC の拡張・iPhone の Safari 用スクリプトも同じものを読む -->
+    <section class="card">
+      <div class="row"><h2 class="grow">YouTube お休みの日</h2><span class="sub" id="yMonth"></span></div>
+      <div id="yToday"></div>
+      <div id="yWeeks"></div>
+      <div class="sub">押すとお休み／見られる日が切りかわります（過ぎた日と、お休み中の今日は変えられません）</div>
+    </section>
     <section class="card">
       <div class="row"><h2 class="grow">毎日の時間</h2>
         <button class="small sel" data-trange="7">1週</button><button class="small" data-trange="30">1か月</button>
         <button class="small" data-trange="90">3か月</button></div>
+      <!-- 2026-12-07 本人「イラストのみはどうだったかとかもみたい」→ 1つだけ選んで見られるように -->
+      <div class="chips" id="tShow" style="margin:6px 0">
+        <button class="sel" data-tshow="all">ぜんぶ</button><button data-tshow="draw">描いた</button>
+        <button data-tshow="manga">漫画だけ</button><button data-tshow="renshuu">練習だけ</button>
+        <button data-tshow="yt">YouTube</button><button data-tshow="x">X</button></div>
       <div id="tChart"></div>
       <div class="chips" id="tLegend"></div>
     </section>
@@ -1080,7 +1093,14 @@ function renderMoneyChart(start, rangeDays) {
 //   YouTube(分)＝PC の YouTube＋X の合計、YouTubeのうちX(分)＝そのうち X。スマホも同じ形
 // iPhone の YouTube は youtube_daily からも読む（PC が止まっていても今日の分が出るように。大きい方を使う）
 const T_COLOR = DARK ? { draw: "#338ced", yt: "#e76624", x: "#c9d1d9" } : { draw: "#257de0", yt: "#f47230", x: "#2f3a44" };
-let jikan = null, tRange = 7, tSel = null;
+let jikan = null, tRange = 7, tSel = null, tShow = "all";
+const T_SHOW = {
+  draw: ["描いた（漫画＋練習）", (v) => v.draw, T_COLOR.draw, true],
+  manga: ["漫画", (v) => v.manga, T_COLOR.draw, true],
+  renshuu: ["練習", (v) => v.renshuu, "#00a888", true],
+  yt: ["YouTube", (v) => v.yt, T_COLOR.yt, false],
+  x: ["X", (v) => v.x, T_COLOR.x, false],
+};
 async function reloadJikan() {
   try {
     const d = await rpc("kibun_jikan", { token: token() });
@@ -1124,7 +1144,8 @@ function renderTime() {
   const end = fromIso(today), start = addDays(end, -(tRange - 1));
   const days = Array.from({ length: tRange }, (_, i) => iso(addDays(start, i)));
   const vals = days.map((k) => jikan.byDay[k] || Z);
-  const maxM = Math.max(120, ...vals.map((v) => Math.max(v.draw, v.yt + v.x)));
+  const one = T_SHOW[tShow];   // 1つだけ見るとき [名前, 取り出し, 色, 多いほうがよいか]
+  const maxM = one ? Math.max(60, ...vals.map(one[1])) : Math.max(120, ...vals.map((v) => Math.max(v.draw, v.yt + v.x)));
   const W = 620, H = 220, L = 34, R = 6, T = 8, B = 24, cw = (W - L - R) / tRange;
   const yv = (m) => T + (1 - m / maxM) * (H - T - B);
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
@@ -1133,7 +1154,8 @@ function renderTime() {
   vals.forEach((v, i) => {
     const x = L + i * cw, bw = Math.max(1, cw * .36), k = days[i];
     const rect = (x0, m0, m, c, t) => m ? `<rect x="${x0}" y="${yv(m0 + m)}" width="${bw}" height="${yv(m0) - yv(m0 + m)}" fill="${c}" rx="${tRange <= 31 ? 2 : 0}" data-tday="${k}" style="cursor:pointer"><title>${+k.slice(5, 7)}/${+k.slice(8)} ${t} ${mm(m)}</title></rect>` : "";
-    svg += rect(x + cw * .12, 0, v.draw, T_COLOR.draw, "描いた") + rect(x + cw * .52, 0, v.yt, T_COLOR.yt, "YouTube") + rect(x + cw * .52, v.yt, v.x, T_COLOR.x, "X");
+    if (one) svg += rect(x + cw * .32, 0, one[1](v), one[2], one[0]);
+    else svg += rect(x + cw * .12, 0, v.draw, T_COLOR.draw, "描いた") + rect(x + cw * .52, 0, v.yt, T_COLOR.yt, "YouTube") + rect(x + cw * .52, v.yt, v.x, T_COLOR.x, "X");
     if (k === tSel) svg += `<rect x="${x}" y="${T}" width="${cw}" height="${H - T - B}" fill="none" stroke="var(--acc)" stroke-width="1"/>`;
     const d0 = fromIso(k);
     if (tRange <= 7 || (tRange <= 31 ? d0.getDay() === 1 : d0.getDate() === 1) || i === 0)
@@ -1141,7 +1163,8 @@ function renderTime() {
   });
   $("tChart").innerHTML = svg + "</svg>";
   $("tChart").querySelectorAll("[data-tday]").forEach((e) => e.onclick = () => { tSel = e.dataset.tday; renderTime(); });
-  $("tLegend").innerHTML = [["描いた", T_COLOR.draw], ["YouTube", T_COLOR.yt], ["X", T_COLOR.x]].map(([n, c]) => `<span class="sub"><span style="color:${c}">■</span>${n}</span>`).join(" ") +
+  $("tLegend").innerHTML = one ? `<span class="sub"><span style="color:${one[2]}">■</span>${one[0]}（棒を押すとその日）</span>` :
+    [["描いた", T_COLOR.draw], ["YouTube", T_COLOR.yt], ["X", T_COLOR.x]].map(([n, c]) => `<span class="sub"><span style="color:${c}">■</span>${n}</span>`).join(" ") +
     `<span class="sub">（左の棒＝描いた／右の棒＝見た。棒を押すとその日）</span>`;
   // まとめ: この期間とひとつ前の期間の1日平均
   const sum = (ks, f) => ks.reduce((a, k) => a + f(jikan.byDay[k] || Z), 0);
@@ -1152,6 +1175,17 @@ function renderTime() {
     const dtxt = b || a ? `<span style="color:${!diff ? "var(--sub)" : good ? "#00a888" : "#e76624"}">（前の${tRange === 7 ? "週" : "期間"}より ${diff >= 0 ? "+" : "−"}${mm(Math.abs(diff))}）</span>` : "";
     return `<span style="color:${color}">■</span> ${label} 1日平均 <b>${mm(Math.round(a))}</b>${dtxt}`;
   };
+  if (one) {
+    const f = one[1], tot = sum(days, f), on = days.filter((k) => f(jikan.byDay[k] || Z) > 0).length;
+    const best = days.reduce((b, k) => f(jikan.byDay[k] || Z) > f(jikan.byDay[b] || Z) ? k : b, days[0]), bm = f(jikan.byDay[best] || Z);
+    $("tStats").innerHTML = [
+      line(one[0], f, one[2], one[3]),
+      `${one[3] ? "やった日" : "見た日"} <b>${on}</b> / ${tRange}日`,
+      bm ? `一番多かった日 ${+best.slice(5, 7)}/${+best.slice(8)}（${WEEK[fromIso(best).getDay()]}） ${mm(bm)}` : "",
+      tot ? `合計 ${mm(tot)}` : "",
+    ].filter(Boolean).join("<br>");
+    return;
+  }
   const drewDays = days.filter((k) => (jikan.byDay[k] || Z).draw > 0).length;
   const dr = sum(days, (v) => v.draw), wa = sum(days, (v) => v.yt + v.x);
   $("tStats").innerHTML = [
@@ -1166,6 +1200,70 @@ $("tPrev").onclick = () => { tSel = iso(addDays(fromIso(tSel), -1)); renderTime(
 $("tNext").onclick = () => { const n = iso(addDays(fromIso(tSel), 1)); if (n <= iso(jstNow())) { tSel = n; renderTime(); } };
 document.querySelectorAll("[data-trange]").forEach((b) => b.onclick = () => {
   tRange = +b.dataset.trange; document.querySelectorAll("[data-trange]").forEach((x) => x.classList.toggle("sel", x === b)); renderTime(); });
+document.querySelectorAll("[data-tshow]").forEach((b) => b.onclick = () => {
+  tShow = b.dataset.tshow; document.querySelectorAll("[data-tshow]").forEach((x) => x.classList.toggle("sel", x === b)); renderTime(); });
+
+// ---------- YouTube お休みの日（2026-12-07。Supabase の yt_off_*、PC の拡張・iPhone のスクリプトと共有） ----------
+// 曜日は 0=日 … 6=土。週は月曜はじまり。その週に選んだ曜日（weeks[月曜]）がなければ「いつもの曜日」（days）
+const Y_REASONS = ["気分がわるい", "疲れている・休みたい", "見たい・用事がある"];
+let ys = null, yBusy = false;
+async function reloadYasumi() {
+  try { ys = await rpc("yt_off_get", {}); } catch (e) { if (!ys) ys = { err: e.message }; }
+  if (page === "pageTime") renderYasumi();
+}
+const yMon = (s) => { const d = fromIso(s); return iso(addDays(d, -((d.getDay() + 6) % 7))); };
+const yDaysOf = (mon) => (ys.weeks || {})[mon] || ys.days || [];
+const yOff = (s) => s >= ys.start && yDaysOf(yMon(s)).includes(fromIso(s).getDay());
+const ySkip = (s) => (ys.skips || []).find((x) => x.day === s);
+async function yCall(name, body, okMsg) {
+  if (yBusy) return; yBusy = true;
+  try { ys = await rpc(name, body); if (okMsg) toast(okMsg); }
+  catch (e) { const m = /"message":"([^"]+)"/.exec(e.message); toast(m ? m[1] : "保存できませんでした"); }
+  yBusy = false; renderYasumi();
+}
+function renderYasumi() {
+  if (!ys) { $("yToday").innerHTML = '<div class="sub">読みこみ中…</div>'; return; }
+  if (ys.err) { $("yToday").innerHTML = `<div class="err">読みこめませんでした: ${ys.err.slice(0, 80)}</div>`; return; }
+  const today = iso(jstNow()), sk = ySkip(today), locked = yOff(today) && !sk;
+  const month = today.slice(0, 7);
+  $("yMonth").textContent = `今月のスキップ ${(ys.skips || []).filter((x) => x.day.startsWith(month)).length} 回`;
+  let next = "";
+  for (let i = 1; i <= 14 && !next; i++) { const k = iso(addDays(fromIso(today), i)); if (yOff(k)) next = `${+k.slice(5, 7)}/${+k.slice(8)}（${WEEK[fromIso(k).getDay()]}）`; }
+  if (locked) {
+    $("yToday").innerHTML = `<div style="font-size:18px;font-weight:800;margin:4px 0">🚫 今日は YouTube お休みの日</div>` +
+      `<div class="sub">見たいときはスキップ（今日だけ。PC とスマホの両方で見られるようになります）</div>` +
+      `<div class="chips" style="margin:6px 0">${Y_REASONS.map((r, i) => `<button data-yskip="${i}">${r}</button>`).join("")}</div>`;
+  } else if (sk) {
+    $("yToday").innerHTML = `<div style="font-weight:700;margin:4px 0">⏭ 今日はスキップ中（${sk.reason || "理由なし"}）</div>` +
+      `<button class="small" id="yUnskip">スキップを取り消す（今日はお休みに戻す）</button>`;
+  } else {
+    $("yToday").innerHTML = `<div style="font-weight:700;margin:4px 0">▶ 今日は見られる日</div>` + (next ? `<div class="sub">次のお休み ${next}</div>` : "");
+  }
+  const cur = yMon(today);
+  const weekRow = (mon, label) => {
+    const sel = yDaysOf(mon), n = sel.length;
+    const cells = Array.from({ length: 7 }, (_, i) => {
+      const k = iso(addDays(fromIso(mon), i)), dw = fromIso(k).getDay(), on = sel.includes(dw);
+      const past = k < today, lock = k === today && locked;
+      return `<button class="${on ? "sel" : ""}" data-yweek="${mon}" data-ydow="${dw}" ${past || lock ? "disabled" : ""} style="min-width:40px;${past ? "opacity:.45" : ""}">` +
+        `${WEEK[dw]}<br><span style="font-size:11px">${+k.slice(5, 7)}/${+k.slice(8)}</span>${ySkip(k) ? "⏭" : ""}</button>`;
+    }).join("");
+    return `<div style="margin-top:8px"><b>${label}</b> <span class="sub">お休み ${n}日${n !== 2 ? "（目安は週2日）" : ""}${(ys.weeks || {})[mon] ? "" : "・いつもの曜日"}</span></div><div class="chips">${cells}</div>`;
+  };
+  const defRow = `<div style="margin-top:10px"><b>いつもの曜日</b> <span class="sub">（選んでいない週はこれ。変えると来週から）</span></div><div class="chips">` +
+    [1, 2, 3, 4, 5, 6, 0].map((dw) => `<button class="${(ys.days || []).includes(dw) ? "sel" : ""}" data-ydef="${dw}" style="min-width:40px">${WEEK[dw]}</button>`).join("") + "</div>";
+  $("yWeeks").innerHTML = weekRow(cur, "今週") + weekRow(iso(addDays(fromIso(cur), 7)), "来週") + defRow;
+  $("yToday").querySelectorAll("[data-yskip]").forEach((b) => b.onclick = () => yCall("yt_off_skip", { reason: Y_REASONS[+b.dataset.yskip], device: "phone" }, "今日はスキップしました"));
+  if ($("yUnskip")) $("yUnskip").onclick = () => yCall("yt_off_unskip", {}, "今日はお休みに戻しました");
+  $("yWeeks").querySelectorAll("[data-yweek]").forEach((b) => b.onclick = () => {
+    const mon = b.dataset.yweek, dw = +b.dataset.ydow, sel = yDaysOf(mon);
+    yCall("yt_off_set_week", { wk: mon, days: sel.includes(dw) ? sel.filter((x) => x !== dw) : [...sel, dw] }, "変えました");
+  });
+  $("yWeeks").querySelectorAll("[data-ydef]").forEach((b) => b.onclick = () => {
+    const dw = +b.dataset.ydef, sel = ys.days || [];
+    yCall("yt_off_set_default", { days: sel.includes(dw) ? sel.filter((x) => x !== dw) : [...sel, dw] }, "いつもの曜日を変えました（来週から）");
+  });
+}
 
 // ---------- 画面の切りかえ ----------
 // 下は「こころ」「お金」の2つ。中身は上の切りかえ（2026-12-06）
@@ -1185,7 +1283,7 @@ function show(p) {
   for (const id of ["pageDay", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageTime"]) $(id).hidden = id !== p;
   $("title").textContent = AREAS[area].title;
   const seg = $("subtabs"); seg.hidden = AREAS[area].subs.length < 2; seg.innerHTML = "";
-  if (p === "pageTime") { renderTime(); reloadJikan().then(() => page === "pageTime" && renderTime()); }
+  if (p === "pageTime") { renderTime(); renderYasumi(); reloadJikan().then(() => page === "pageTime" && renderTime()); reloadYasumi(); }
   for (const [k, label] of AREAS[area].subs) { const b = document.createElement("button"); b.textContent = label;
     if (k === lastSub[area]) b.className = "sel"; b.onclick = () => show(k); seg.appendChild(b); }
   if (p === "pageMoney") { renderMoney(); if (moneyFirst) reloadMoney().then(() => page === "pageMoney" && renderMoney()); }
