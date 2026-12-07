@@ -247,6 +247,24 @@
 
   <!-- ===== 時間（描いた・YouTube・X。2026-12-07。データはアトリエ・エージェントの作業記録.csv → Supabase app_state → kibun_jikan） ===== -->
   <div id="pageTime" hidden>
+    <!-- 2026-12-07 本人「キーエンス式（意思決定を減らす）1・2・4」: 今日やること（PC の sagyou_asa.py が毎朝）・次の一手・先週の数字
+         データは Supabase の sagyou_ippo / sagyou_note（atelier_agent/supabase/step14_sagyou.sql） -->
+    <section class="card">
+      <h2>今日やること</h2>
+      <div id="sKyou"><div class="sub">読みこみ中…</div></div>
+    </section>
+    <section class="card">
+      <h2>次の一手</h2>
+      <div class="sub">作業の終わりに1行だけ。次に座ったら考えずにここから始める（例: 20ページ コマ2 のペン入れから）</div>
+      <div id="sIppo"></div>
+      <textarea id="sIppoIn" maxlength="200" placeholder="次はどこから？" style="min-height:48px;margin-top:6px"></textarea>
+      <button class="main" id="sIppoSave" style="margin-top:6px">次の一手を書く</button>
+      <div id="sRecent" class="sub" style="margin-top:6px"></div>
+    </section>
+    <section class="card">
+      <h2>先週の数字</h2>
+      <div id="sWeek"><div class="sub">読みこみ中…</div></div>
+    </section>
     <section class="card">
       <div class="row">
         <button class="small" id="tPrev">◀</button>
@@ -1060,7 +1078,7 @@ function renderTips() {
 $("syncBtn").onclick = async () => {
   const b = $("syncBtn"); b.disabled = true; b.textContent = "🔄 …";
   try {
-    await Promise.all([reload(), reloadMoney(), reloadJikan()]);
+    await Promise.all([reload(), reloadMoney(), reloadJikan(), reloadSagyou()]);
     if (page === "pageTime") renderTime(); else if (page === "pageMoney") renderMoney(); else if (page === "pageNow") renderNow(); else if (page === "pageGraph") renderGraph(); else if (page === "pageWeek") renderWeek();
     toast("同期しました");
   } catch (e) { toast("同期できませんでした。電波を確認してください"); }
@@ -1203,6 +1221,48 @@ document.querySelectorAll("[data-trange]").forEach((b) => b.onclick = () => {
 document.querySelectorAll("[data-tshow]").forEach((b) => b.onclick = () => {
   tShow = b.dataset.tshow; document.querySelectorAll("[data-tshow]").forEach((x) => x.classList.toggle("sel", x === b)); renderTime(); });
 
+// ---------- 今日やること・次の一手・先週の数字（2026-12-07 キーエンス式 1・2・4。Supabase の sagyou_*） ----------
+let sg = null, sgBusy = false;
+const escH = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const sgWhen = (t) => new Date(t).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+async function reloadSagyou() {
+  try { sg = await rpc("sagyou_get", { token: token() }); } catch (e) { if (!sg) sg = { err: e.message }; }
+  if (page === "pageTime") renderSagyou();
+}
+async function sgCall(name, body, okMsg) {
+  if (sgBusy) return; sgBusy = true;
+  try { sg = await rpc(name, Object.assign({ token: token() }, body)); toast(okMsg); }
+  catch (e) { toast("保存できませんでした"); }
+  sgBusy = false; renderSagyou();
+}
+function renderSagyou() {
+  if (!sg) return;
+  if (sg.err) { $("sKyou").innerHTML = `<div class="err">読みこめませんでした: ${escH(sg.err.slice(0, 80))}</div>`; $("sWeek").innerHTML = ""; return; }
+  const k = sg.kyou, ip = sg.ippo, today = iso(jstNow());
+  // 今日やること: 次の一手があればいつもそれが一番（朝より後に書いた一手もすぐ反映）
+  const main = ip ? ip.text : k && k.main;
+  let h = main ? `<div style="font-size:20px;font-weight:800;margin:4px 0">▶ ${escH(main)}</div>` : '<div class="sub">まだありません</div>';
+  if (k) {
+    h += (k.lines || []).map((l) => `<div class="sub">・${escH(l)}</div>`).join("");
+    h += `<div class="sub">${k.day === today ? "" : "（" + escH(k.day) + " に作った分。PC が今朝まだ動いていない）"}PC が毎朝 6:00 とログオン時に作ります</div>`;
+  }
+  $("sKyou").innerHTML = h;
+  $("sIppo").innerHTML = ip ? `<div class="row" style="margin-top:6px"><div class="grow"><b>${escH(ip.text)}</b><div class="sub">${sgWhen(ip.made_at)} に書いた</div></div>` +
+    `<button class="small" id="sIppoDone">終わった</button></div>` : '<div class="sub" style="margin-top:6px">いまの一手はありません</div>';
+  if (ip) $("sIppoDone").onclick = () => sgCall("sagyou_ippo_done", { ippo_id: ip.id }, "おつかれさま。次の一手も書いておこう");
+  $("sRecent").innerHTML = (sg.recent || []).length ? "これまで: " + sg.recent.map((r) => `${escH(r.text)}（${sgWhen(r.done_at)}）`).join(" ／ ") : "";
+  const w = sg.week;
+  if (!w || !w.this) { $("sWeek").innerHTML = '<div class="sub">まだありません</div>'; return; }
+  const t = w.this, max = Math.max(1, ...(t.per_day || []));
+  const bars = (t.per_day || []).map((m, i) => `<div style="flex:1;text-align:center"><div style="height:60px;display:flex;align-items:flex-end;justify-content:center">` +
+    `<div style="width:70%;height:${Math.round(60 * m / max)}px;background:${T_COLOR.draw};border-radius:3px 3px 0 0"></div></div>` +
+    `<div class="sub">${"月火水木金土日"[i]}</div><div class="sub">${m}</div></div>`).join("");
+  $("sWeek").innerHTML = `<div class="sub">${+t.from.slice(5, 7)}/${+t.from.slice(8)}〜${+t.to.slice(5, 7)}/${+t.to.slice(8)}（描いた分・毎日）</div>` +
+    `<div style="display:flex;gap:2px;margin:6px 0">${bars}</div>` + (w.notes || []).map((l) => `<div>・${escH(l)}</div>`).join("");
+}
+$("sIppoSave").onclick = () => { const v = $("sIppoIn").value.trim(); if (!v) { toast("1行書いてください"); return; }
+  sgCall("sagyou_ippo_set", { t: v }, "書きました。次はここから").then(() => { if (sg && !sg.err) $("sIppoIn").value = ""; }); };
+
 // ---------- YouTube お休みの日（2026-12-07。Supabase の yt_off_*、PC の拡張・iPhone のスクリプトと共有） ----------
 // 曜日は 0=日 … 6=土。週は月曜はじまり。その週に選んだ曜日（weeks[月曜]）がなければ「いつもの曜日」（days）
 const Y_REASONS = ["気分がわるい", "疲れている・休みたい", "見たい・用事がある"];
@@ -1283,7 +1343,7 @@ function show(p) {
   for (const id of ["pageDay", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageTime"]) $(id).hidden = id !== p;
   $("title").textContent = AREAS[area].title;
   const seg = $("subtabs"); seg.hidden = AREAS[area].subs.length < 2; seg.innerHTML = "";
-  if (p === "pageTime") { renderTime(); renderYasumi(); reloadJikan().then(() => page === "pageTime" && renderTime()); reloadYasumi(); }
+  if (p === "pageTime") { renderTime(); renderYasumi(); renderSagyou(); reloadJikan().then(() => page === "pageTime" && renderTime()); reloadYasumi(); reloadSagyou(); }
   for (const [k, label] of AREAS[area].subs) { const b = document.createElement("button"); b.textContent = label;
     if (k === lastSub[area]) b.className = "sel"; b.onclick = () => show(k); seg.appendChild(b); }
   if (p === "pageMoney") { renderMoney(); if (moneyFirst) reloadMoney().then(() => page === "pageMoney" && renderMoney()); }
