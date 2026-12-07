@@ -245,6 +245,30 @@
     </section>
   </div>
 
+  <!-- ===== 時間（描いた・YouTube・X。2026-12-07。データはアトリエ・エージェントの作業記録.csv → Supabase app_state → kibun_jikan） ===== -->
+  <div id="pageTime" hidden>
+    <section class="card">
+      <div class="row">
+        <button class="small" id="tPrev">◀</button>
+        <h2 class="grow" style="text-align:center" id="tDay"></h2>
+        <button class="small" id="tNext">▶</button>
+      </div>
+      <div id="tToday"></div>
+      <div class="sub" id="tAt"></div>
+    </section>
+    <section class="card">
+      <div class="row"><h2 class="grow">毎日の時間</h2>
+        <button class="small sel" data-trange="7">1週</button><button class="small" data-trange="30">1か月</button>
+        <button class="small" data-trange="90">3か月</button></div>
+      <div id="tChart"></div>
+      <div class="chips" id="tLegend"></div>
+    </section>
+    <section class="card">
+      <h2>まとめ</h2>
+      <div id="tStats" class="sum"></div>
+    </section>
+  </div>
+
   <!-- ===== 週1チェック ===== -->
   <div id="pageWeek" hidden>
     <section class="card">
@@ -266,8 +290,10 @@
 </main>
 
 <nav class="tabs" id="tabs" hidden>
-  <button data-area="kokoro" class="sel"><span class="ic">🙂</span>こころ</button>
+  <!-- 2026-12-07 本人「お金を一番左に」「YouTube・X・イラストの時間のタブ」 -->
   <button data-area="money"><span class="ic">💴</span>お金</button>
+  <button data-area="kokoro" class="sel"><span class="ic">🙂</span>こころ</button>
+  <button data-area="jikan"><span class="ic">⏱</span>時間</button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -1021,8 +1047,8 @@ function renderTips() {
 $("syncBtn").onclick = async () => {
   const b = $("syncBtn"); b.disabled = true; b.textContent = "🔄 …";
   try {
-    await Promise.all([reload(), reloadMoney()]);
-    if (page === "pageMoney") renderMoney(); else if (page === "pageNow") renderNow(); else if (page === "pageGraph") renderGraph(); else if (page === "pageWeek") renderWeek();
+    await Promise.all([reload(), reloadMoney(), reloadJikan()]);
+    if (page === "pageTime") renderTime(); else if (page === "pageMoney") renderMoney(); else if (page === "pageNow") renderNow(); else if (page === "pageGraph") renderGraph(); else if (page === "pageWeek") renderWeek();
     toast("同期しました");
   } catch (e) { toast("同期できませんでした。電波を確認してください"); }
   finally { b.disabled = false; b.textContent = "🔄 同期"; }
@@ -1048,23 +1074,118 @@ function renderMoneyChart(start, rangeDays) {
     (urge.length ? `<br>　衝動 2以上の日 ${f(urge)}（${urge.length}日）` : "");
 }
 
+// ---------- 時間（2026-12-07 本人「YouTube・X の時間とイラストの時間をタブに」） ----------
+// 作業記録.csv（PC のアトリエ・エージェントが数える）の列:
+//   描いた時間(分)＝漫画（クリスタが手前）／練習した時間(分)＝練習モード → 2つの合計を「描いた」とする（ホーム画面と同じ）
+//   YouTube(分)＝PC の YouTube＋X の合計、YouTubeのうちX(分)＝そのうち X。スマホも同じ形
+// iPhone の YouTube は youtube_daily からも読む（PC が止まっていても今日の分が出るように。大きい方を使う）
+const T_COLOR = DARK ? { draw: "#338ced", yt: "#e76624", x: "#c9d1d9" } : { draw: "#257de0", yt: "#f47230", x: "#2f3a44" };
+let jikan = null, tRange = 7, tSel = null;
+async function reloadJikan() {
+  try {
+    const d = await rpc("kibun_jikan", { token: token() });
+    const lines = (d.csv || "").replace(/^﻿/, "").split(/\r?\n/).filter(Boolean);
+    const head = (lines.shift() || "").split(",");
+    const col = (r, name) => { const i = head.indexOf(name); return i >= 0 ? (parseInt(r[i], 10) || 0) : 0; };
+    const iph = Object.fromEntries((d.iphone || []).map((y) => [y.day, Math.round(y.seconds / 60)]));
+    const byDay = {};
+    for (const ln of lines) {
+      const r = ln.split(","); if (!/^\d{4}-\d\d-\d\d$/.test(r[0])) continue;
+      byDay[r[0]] = { manga: col(r, "描いた時間(分)"), renshuu: col(r, "練習した時間(分)"),
+        pcAll: col(r, "YouTube(分)"), pcX: col(r, "YouTubeのうちX(分)"), phAll: col(r, "スマホYouTube(分)"), phX: col(r, "スマホYouTubeのうちX(分)") };
+    }
+    for (const [day, m] of Object.entries(iph)) { const o = byDay[day] || (byDay[day] = { manga: 0, renshuu: 0, pcAll: 0, pcX: 0, phAll: 0, phX: 0 }); o.phAll = Math.max(o.phAll, m); }
+    for (const o of Object.values(byDay)) {
+      o.draw = o.manga + o.renshuu;
+      o.pcYt = Math.max(0, o.pcAll - o.pcX); o.phYt = Math.max(0, o.phAll - o.phX);
+      o.yt = o.pcYt + o.phYt; o.x = o.pcX + o.phX;
+    }
+    jikan = { byDay, at: d.csv_at };
+  } catch (e) { if (!jikan) jikan = { byDay: {}, at: null, err: e.message }; }
+}
+const mm = (m) => !m ? "0分" : m < 60 ? `${m}分` : `${Math.floor(m / 60)}時間${m % 60 ? pad(m % 60) + "分" : ""}`;
+const Z = { manga: 0, renshuu: 0, draw: 0, pcYt: 0, phYt: 0, yt: 0, pcX: 0, phX: 0, x: 0 };
+function renderTime() {
+  if (!jikan) { $("tToday").innerHTML = '<div class="sub">読みこみ中…</div>'; return; }
+  if (jikan.err && !Object.keys(jikan.byDay).length) { $("tToday").innerHTML = `<div class="err">読みこめませんでした: ${jikan.err.slice(0, 80)}</div>`; return; }
+  const today = iso(jstNow());   // こちらは PC の記録と同じ「0時で日付が変わる」
+  if (!tSel) tSel = today;
+  const d = jikan.byDay[tSel] || Z, dd = fromIso(tSel);
+  $("tDay").textContent = `${dd.getMonth() + 1}/${dd.getDate()}（${WEEK[dd.getDay()]}）` + (tSel === today ? " 今日" : "");
+  const big = (ic, label, v, color, detail) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span style="font-size:20px;width:30px;text-align:center">${ic}</span>` +
+    `<span class="grow"><span style="color:${color};font-weight:700">${label}</span><br><span class="sub">${detail}</span></span><b style="font-size:22px">${mm(v)}</b></div>`;
+  $("tToday").innerHTML =
+    big("🎨", "描いた", d.draw, T_COLOR.draw, `漫画 ${mm(d.manga)}・練習 ${mm(d.renshuu)}`) +
+    big("▶", "YouTube", d.yt, T_COLOR.yt, `PC ${mm(d.pcYt)}・スマホ ${mm(d.phYt)}`) +
+    big("𝕏", "X", d.x, DARK ? "#e6edf3" : "#2f3a44", `PC ${mm(d.pcX)}・スマホ ${mm(d.phX)}`);
+  $("tAt").textContent = jikan.at ? `PC の記録 ${new Date(jikan.at).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 時点（PC が動いている間は5分ごと）` : "";
+  $("tNext").style.visibility = tSel >= today ? "hidden" : "";
+  // グラフ: 1日に2本（左＝描いた、右＝YouTube＋X の積み上げ）
+  const end = fromIso(today), start = addDays(end, -(tRange - 1));
+  const days = Array.from({ length: tRange }, (_, i) => iso(addDays(start, i)));
+  const vals = days.map((k) => jikan.byDay[k] || Z);
+  const maxM = Math.max(120, ...vals.map((v) => Math.max(v.draw, v.yt + v.x)));
+  const W = 620, H = 220, L = 34, R = 6, T = 8, B = 24, cw = (W - L - R) / tRange;
+  const yv = (m) => T + (1 - m / maxM) * (H - T - B);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  const step = maxM > 600 ? 180 : maxM > 300 ? 120 : 60;
+  for (let m = 0; m <= maxM; m += step) svg += `<line x1="${L}" x2="${W - R}" y1="${yv(m)}" y2="${yv(m)}" stroke="var(--line)" stroke-width=".6"/><text x="0" y="${yv(m) + 3}">${m / 60}h</text>`;
+  vals.forEach((v, i) => {
+    const x = L + i * cw, bw = Math.max(1, cw * .36), k = days[i];
+    const rect = (x0, m0, m, c, t) => m ? `<rect x="${x0}" y="${yv(m0 + m)}" width="${bw}" height="${yv(m0) - yv(m0 + m)}" fill="${c}" rx="${tRange <= 31 ? 2 : 0}" data-tday="${k}" style="cursor:pointer"><title>${+k.slice(5, 7)}/${+k.slice(8)} ${t} ${mm(m)}</title></rect>` : "";
+    svg += rect(x + cw * .12, 0, v.draw, T_COLOR.draw, "描いた") + rect(x + cw * .52, 0, v.yt, T_COLOR.yt, "YouTube") + rect(x + cw * .52, v.yt, v.x, T_COLOR.x, "X");
+    if (k === tSel) svg += `<rect x="${x}" y="${T}" width="${cw}" height="${H - T - B}" fill="none" stroke="var(--acc)" stroke-width="1"/>`;
+    const d0 = fromIso(k);
+    if (tRange <= 7 || (tRange <= 31 ? d0.getDay() === 1 : d0.getDate() === 1) || i === 0)
+      svg += `<text x="${x + 1}" y="${H - 8}">${tRange <= 7 ? WEEK[d0.getDay()] + " " : ""}${d0.getMonth() + 1}/${d0.getDate()}</text>`;
+  });
+  $("tChart").innerHTML = svg + "</svg>";
+  $("tChart").querySelectorAll("[data-tday]").forEach((e) => e.onclick = () => { tSel = e.dataset.tday; renderTime(); });
+  $("tLegend").innerHTML = [["描いた", T_COLOR.draw], ["YouTube", T_COLOR.yt], ["X", T_COLOR.x]].map(([n, c]) => `<span class="sub"><span style="color:${c}">■</span>${n}</span>`).join(" ") +
+    `<span class="sub">（左の棒＝描いた／右の棒＝見た。棒を押すとその日）</span>`;
+  // まとめ: この期間とひとつ前の期間の1日平均
+  const sum = (ks, f) => ks.reduce((a, k) => a + f(jikan.byDay[k] || Z), 0);
+  const prevDays = Array.from({ length: tRange }, (_, i) => iso(addDays(start, i - tRange)));
+  const line = (label, f, color, goodUp) => {
+    const a = sum(days, f) / tRange, b = sum(prevDays, f) / tRange, diff = Math.round(a - b);
+    const good = goodUp ? diff > 0 : diff < 0;
+    const dtxt = b || a ? `<span style="color:${!diff ? "var(--sub)" : good ? "#00a888" : "#e76624"}">（前の${tRange === 7 ? "週" : "期間"}より ${diff >= 0 ? "+" : "−"}${mm(Math.abs(diff))}）</span>` : "";
+    return `<span style="color:${color}">■</span> ${label} 1日平均 <b>${mm(Math.round(a))}</b>${dtxt}`;
+  };
+  const drewDays = days.filter((k) => (jikan.byDay[k] || Z).draw > 0).length;
+  const dr = sum(days, (v) => v.draw), wa = sum(days, (v) => v.yt + v.x);
+  $("tStats").innerHTML = [
+    line("描いた", (v) => v.draw, T_COLOR.draw, true),
+    line("YouTube", (v) => v.yt, T_COLOR.yt, false),
+    line("X", (v) => v.x, T_COLOR.x, false),
+    `描いた日 <b>${drewDays}</b> / ${tRange}日`,
+    dr || wa ? `合計: 描いた ${mm(dr)}／見た（YouTube＋X） ${mm(wa)}` : "",
+  ].filter(Boolean).join("<br>");
+}
+$("tPrev").onclick = () => { tSel = iso(addDays(fromIso(tSel), -1)); renderTime(); };
+$("tNext").onclick = () => { const n = iso(addDays(fromIso(tSel), 1)); if (n <= iso(jstNow())) { tSel = n; renderTime(); } };
+document.querySelectorAll("[data-trange]").forEach((b) => b.onclick = () => {
+  tRange = +b.dataset.trange; document.querySelectorAll("[data-trange]").forEach((x) => x.classList.toggle("sel", x === b)); renderTime(); });
+
 // ---------- 画面の切りかえ ----------
 // 下は「こころ」「お金」の2つ。中身は上の切りかえ（2026-12-06）
 const AREAS = {
   kokoro: { title: "こころ", subs: [["pageDay", "今日"], ["pageNow", "いま"], ["pageGraph", "グラフ"], ["pageWeek", "週1"]] },
   money: { title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
+  jikan: { title: "時間", subs: [["pageTime", "時間"]] },
 };
-let page = "pageDay", mSub = "home", lastSub = { kokoro: "pageDay", money: "m:home" };
+let page = "pageDay", mSub = "home", lastSub = { kokoro: "pageDay", money: "m:home", jikan: "pageTime" };
 function show(p) {
-  const area = p.startsWith("m:") || p === "pageMoney" ? "money" : "kokoro";
+  const area = p.startsWith("m:") || p === "pageMoney" ? "money" : p === "pageTime" ? "jikan" : "kokoro";
   if (p === "pageMoney") p = "m:" + mSub;
   lastSub[area] = p;
   const moneyFirst = page !== "pageMoney" && area === "money";
   if (area === "money") { mSub = p.slice(2); p = "pageMoney"; }
   page = p;
-  for (const id of ["pageDay", "pageNow", "pageGraph", "pageMoney", "pageWeek"]) $(id).hidden = id !== p;
+  for (const id of ["pageDay", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageTime"]) $(id).hidden = id !== p;
   $("title").textContent = AREAS[area].title;
-  const seg = $("subtabs"); seg.hidden = false; seg.innerHTML = "";
+  const seg = $("subtabs"); seg.hidden = AREAS[area].subs.length < 2; seg.innerHTML = "";
+  if (p === "pageTime") { renderTime(); reloadJikan().then(() => page === "pageTime" && renderTime()); }
   for (const [k, label] of AREAS[area].subs) { const b = document.createElement("button"); b.textContent = label;
     if (k === lastSub[area]) b.className = "sel"; b.onclick = () => show(k); seg.appendChild(b); }
   if (p === "pageMoney") { renderMoney(); if (moneyFirst) reloadMoney().then(() => page === "pageMoney" && renderMoney()); }
@@ -1090,7 +1211,7 @@ async function start() {
   $("login").hidden = true; $("tabs").hidden = false;
   loadForm(todayIso());
   const qp = new URLSearchParams(location.search).get("p");
-  show(qp === "now" ? "pageNow" : qp === "money" ? "pageMoney" : "pageDay");
+  show(qp === "now" ? "pageNow" : qp === "money" ? "pageMoney" : qp === "time" ? "pageTime" : "pageDay");
   reloadMoney().then(() => { if (page === "pageGraph") renderGraph(); });
 }
 $("tokenSave").onclick = () => {
