@@ -1445,7 +1445,8 @@ async function start() {
   $("login").hidden = true; $("tabs").hidden = false;
   loadForm(todayIso());
   const qp = new URLSearchParams(location.search).get("p");
-  show(qp === "now" ? "pageNow" : qp === "money" ? "pageMoney" : qp === "time" ? "pageTime" : "pageDay");
+  // 2026-12-09 本人「開いたとき毎回お金のレシートの欄に」
+  show(qp === "now" ? "pageNow" : qp === "day" ? "pageDay" : qp === "time" ? "pageTime" : "m:home");
   reloadMoney().then(() => { if (page === "pageGraph") renderGraph(); });
 }
 $("tokenSave").onclick = () => {
@@ -1453,6 +1454,12 @@ $("tokenSave").onclick = () => {
   if (v) { storage(() => localStorage.setItem(TOKEN_KEY, v)); storage(() => sessionStorage.setItem(TOKEN_KEY, v)); $("loginErr").textContent = ""; start(); }
 };
 start();
+// iPhone はアプリを閉じても裏で残っていて、開くと前の画面のままになる → 10分以上たって戻ったらレシートの欄へ
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt > 600000 && !$("tabs").hidden) show("m:home");
+});
 </script>
 </body>
 </html>
