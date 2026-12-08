@@ -6,35 +6,36 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="気分">
-<meta name="theme-color" content="#f5f8fb">
+<meta name="theme-color" content="#fbf3ea">
 <link rel="apple-touch-icon" href="kibun_icon.png">
 <link rel="manifest" href="kibun.webmanifest">
 <title>気分の記録</title>
 <style>
-  :root { --bg: #f5f8fb; --card: #fff; --line: #dde6ee; --text: #2f3a44; --sub: #74818c; --acc: #3d8bb8;
-          --down: #4f7fc9; --up: #e08a3c; --zero: #9aa8b4; --track: #e8eef3; --warn: #d0485a; }
+  /* 2026-12-09 本人「くまさん（候補 J ミルクティー色）にする。文字のかわいさはいらない、UI だけ」→ 色・形・くまだけ変えた。文字はそのまま */
+  :root { --bg: #fbf3ea; --card: #fffaf4; --line: #efdcc9; --text: #4f3b2e; --sub: #8f7663; --acc: #d0784f;
+          --down: #4f7fc9; --up: #e08a3c; --zero: #b8a594; --track: #f6e6d6; --warn: #d0485a; --shadow: 0 3px 0 #efdcc9; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #151a1f; --card: #1f262d; --line: #33404b; --text: #e6edf3; --sub: #9aa8b4; --track: #2a333b; }
+    :root { --bg: #1d1814; --card: #29221c; --line: #3e342b; --text: #f1e6dc; --sub: #b8a594; --track: #352c24; --acc: #e8926b; --shadow: 0 3px 0 #120e0b; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
          font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
-         padding: max(12px, env(safe-area-inset-top)) 12px calc(80px + env(safe-area-inset-bottom)); }
+         padding: max(12px, env(safe-area-inset-top)) 12px calc(110px + env(safe-area-inset-bottom)); }
   main { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-  h1 { margin: 0; font-size: 18px; color: var(--acc); }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
-          display: flex; flex-direction: column; gap: 8px; }
-  .card h2 { margin: 0; font-size: 14px; color: var(--acc); }
+  h1 { margin: 0; font-size: 22px; color: var(--text); }
+  .card { background: var(--card); border: 1.5px solid var(--line); border-radius: 22px; padding: 14px 16px;
+          display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); }
+  .card h2 { margin: 0; font-size: 15px; color: var(--text); }
   .sub { color: var(--sub); font-size: 12px; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .grow { flex: 1; min-width: 0; }
-  button { font: inherit; font-size: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+  button { font: inherit; font-size: 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card);
            color: var(--text); padding: 8px 12px; min-height: 42px; cursor: pointer; }
-  button.main { background: var(--acc); color: #fff; border: none; font-weight: 700; width: 100%; min-height: 48px; }
+  button.main { background: var(--acc); color: #fff; border: none; font-weight: 700; width: 100%; min-height: 50px; border-radius: 22px; box-shadow: 0 3px 0 #a95a37; font-size: 16px; }
   button.sel { background: var(--acc); color: #fff; border-color: var(--acc); font-weight: 700; }
   button.small { min-height: 32px; padding: 4px 10px; font-size: 13px; }
-  input, textarea, select { font: inherit; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid var(--line);
-                            background: var(--card); color: var(--text); }
+  input, textarea, select { font: inherit; font-size: 15px; padding: 9px 10px; border-radius: 14px; border: 1.5px solid var(--line);
+                            background: var(--track); color: var(--text); }
   .tp { display: inline-flex; gap: 4px; align-items: center; }
   .tp select { padding: 8px 4px; min-height: 40px; }
   .tp select:disabled { opacity: .45; }
@@ -48,18 +49,27 @@
   .scale button { flex: 1; padding: 6px 2px; font-size: 13px; }
   .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 14px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chips button { min-height: 32px; padding: 4px 10px; font-size: 13px; border-radius: 16px; }
-  .sum { font-size: 14px; background: var(--track); border-radius: 8px; padding: 8px 10px; line-height: 1.6; }
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--card); border-top: 1px solid var(--line);
-          padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); z-index: 5; }
-  .tabs button { flex: 1; border: none; background: none; font-size: 13px; min-height: 48px; color: var(--sub); }
-  .tabs button.sel { color: var(--acc); font-weight: 800; background: none; }
+  .chips button { min-height: 32px; padding: 4px 12px; font-size: 13px; border-radius: 16px; }
+  .sum { font-size: 14px; background: var(--track); border-radius: 14px; padding: 9px 12px; line-height: 1.6; }
+  .tabs { position: fixed; left: 14px; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; background: var(--card);
+          border: 1.5px solid var(--line); border-radius: 30px; padding: 6px; z-index: 5; box-shadow: 0 4px 14px rgba(120,80,50,.12); }
+  .tabs button { flex: 1; border: none; background: none; font-size: 12px; min-height: 50px; color: var(--sub); border-radius: 24px; box-shadow: none; }
+  .tabs button.sel { color: var(--acc); font-weight: 800; background: var(--track); }
+  /* くま（見出しの左。CSS だけで描く） */
+  .bear { position: relative; width: 44px; height: 40px; flex: none; }
+  .bear i { position: absolute; border-radius: 50%; display: block; }
+  .bear .e1, .bear .e2 { top: 0; width: 16px; height: 16px; background: #c98a5e; } .bear .e1 { left: 1px; } .bear .e2 { right: 1px; }
+  .bear .f { left: 3px; top: 5px; width: 38px; height: 34px; background: #d9a074; }
+  .bear .m { left: 13px; top: 20px; width: 18px; height: 13px; background: #f6e3cf; }
+  .bear .y1, .bear .y2 { top: 15px; width: 5px; height: 5px; background: #4a3326; } .bear .y1 { left: 13px; } .bear .y2 { right: 13px; }
+  .bear .n { left: 19px; top: 22px; width: 6px; height: 4px; background: #4a3326; }
+  .bear .c1, .bear .c2 { top: 22px; width: 6px; height: 4px; background: #f3a7a0; opacity: .8; } .bear .c1 { left: 6px; } .bear .c2 { right: 6px; }
   .tabs button .ic { display: block; font-size: 20px; line-height: 1.1; }
   /* 上の切りかえ（2026-12-06 本人「メンタル4つ・お金1つは変」→ 下は こころ／お金 の2つ、中身は上で切りかえ） */
-  .seg { display: flex; background: var(--track); border-radius: 10px; padding: 3px; gap: 3px; position: sticky; top: 0; z-index: 4; }
-  .seg button { flex: 1; border: none; background: none; min-height: 34px; padding: 4px 2px; font-size: 13px; color: var(--sub); border-radius: 8px; }
-  .seg button.sel { background: var(--card); color: var(--acc); font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
-  .toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  .seg { display: flex; background: var(--bg); padding: 3px 0; gap: 6px; position: sticky; top: 0; z-index: 4; }
+  .seg button { border: 1.5px solid var(--line); background: var(--card); min-height: 34px; padding: 4px 14px; font-size: 13px; color: var(--sub); border-radius: 18px; }
+  .seg button.sel { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 800; }
+  .toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%);
            background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 20px; font-size: 13px;
            opacity: 0; transition: opacity .3s; pointer-events: none; max-width: 90vw; z-index: 9; }
   .toast.show { opacity: .95; }
@@ -71,12 +81,13 @@
   td, th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
   svg text { fill: var(--sub); font-size: 10px; }
   details summary { cursor: pointer; color: var(--acc); font-size: 13px; }
+  #pageDay, #pageNow, #pageGraph, #pageMoney, #pageTime, #pageWeek { display: flex; flex-direction: column; gap: 12px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
-  <div class="row"><h1 class="grow" id="title">こころ</h1><span class="sub" id="status"></span><button class="small" id="syncBtn" title="同期" style="margin-left:6px">🔄 同期</button></div>
+  <div class="row"><span class="bear" aria-hidden="true"><i class="e1"></i><i class="e2"></i><i class="f"></i><i class="m"></i><i class="y1"></i><i class="y2"></i><i class="n"></i><i class="c1"></i><i class="c2"></i></span><h1 class="grow" id="title">こころ</h1><span class="sub" id="status"></span><button class="small" id="syncBtn" title="同期" style="margin-left:6px">🔄 同期</button></div>
   <div class="seg" id="subtabs" hidden></div>
 
   <section id="login" class="card" hidden>
@@ -111,6 +122,10 @@
         <span>寝た</span><span id="sTry"></span>
         <span>起きた</span><span id="sWake"></span>
       </div>
+      <!-- 2026-12-09 本人「こころの睡眠に昼寝の時間ほしい」→ 昼寝を「くわしく」から ここ（すぐ見える所）へ移した -->
+      <div class="sub">昼寝・うたた寝</div>
+      <div id="napList" class="row" style="flex-direction:column;align-items:stretch;gap:6px"></div>
+      <button class="small" id="addNap">＋ 昼寝を足す</button>
       <div class="sum" id="sleepSumQuick"></div>
     </section>
 
@@ -153,9 +168,6 @@
       </div>
       <div class="sub">眠りの質</div>
       <div class="scale" id="quality"></div>
-      <div class="sub">昼寝・うたた寝</div>
-      <div id="napList" class="row" style="flex-direction:column;align-items:stretch;gap:6px"></div>
-      <button class="small" id="addNap">＋ 昼寝を足す</button>
       <div class="sum" id="sleepSum"></div>
     </section>
 
@@ -214,6 +226,9 @@
       <div class="sub">押すとカメラが開きます。撮って「写真を使用」で終わり。数分で PC が読んで下に入ります。<br>
         レシートが出ない買い物（Suica・楽天ペイ）は決済画面のスクショでもOK（「写真から選ぶ」）。</div>
       <input id="rcNote" placeholder="ひとこと（なくてもOK）例: 彼女に奢った／コーヒーだけ好奇心">
+      <!-- 2026-12-09 本人「レシートのところで『日用品にいくら』みたいな内訳を書きたい」→ 書いた分はその金額で分け、のこりは PC の AI が決める -->
+      <div id="rcSplit" style="display:flex;flex-direction:column;gap:6px"></div>
+      <button class="small" id="rcSplitAdd">＋ うちわけを書く（例: 日用品 ¥525）</button>
       <label class="main" style="display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;min-height:56px;cursor:pointer">
         📷 レシートを撮る<input type="file" id="rcCam" accept="image/*" capture="environment" hidden></label>
       <label style="text-align:center;color:var(--acc);font-size:13px;cursor:pointer">写真から選ぶ（何枚でも）<input type="file" id="rcPick" accept="image/*" multiple hidden></label>
@@ -313,9 +328,9 @@
 
 <nav class="tabs" id="tabs" hidden>
   <!-- 2026-12-07 本人「お金を一番左に」「YouTube・X・イラストの時間のタブ」 -->
-  <button data-area="money"><span class="ic">💴</span>お金</button>
-  <button data-area="kokoro" class="sel"><span class="ic">🙂</span>こころ</button>
-  <button data-area="jikan"><span class="ic">⏱</span>時間</button>
+  <button data-area="money"><span class="ic">🍯</span>お金</button>
+  <button data-area="kokoro" class="sel"><span class="ic">🧸</span>こころ</button>
+  <button data-area="jikan"><span class="ic">⏰</span>時間</button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -468,7 +483,9 @@ function renderSleep() {
 }
 function renderSleepSum() {
   const c = sleepCalc(form.sleep);
-  $("sleepSumQuick").innerHTML = c && c.tst != null ? `眠っていた時間 <b>${hm(c.tst)}</b>` : "「寝た」と「起きた」で睡眠時間を出します。";
+  $("sleepSumQuick").innerHTML = c && c.tst != null
+    ? (c.naps ? `眠っていた時間 合計 <b>${hm(c.tst + c.naps)}</b><span class="sub">（夜 ${hm(c.tst)}＋昼寝 ${hm(c.naps)}）</span>` : `眠っていた時間 <b>${hm(c.tst)}</b>`)
+    : c && c.naps ? `昼寝 <b>${hm(c.naps)}</b>（夜の分は「寝た」と「起きた」で出します）` : "「寝た」と「起きた」で睡眠時間を出します。";
   if (!c || c.tst == null) { $("sleepSum").textContent = "上の「寝た（か布団に入った）」と「起きた」を入れると、睡眠時間を計算します。"; return; }
   $("sleepSum").innerHTML = `眠っていた時間 <b>${hm(c.tst)}</b>` +
     (c.awake ? `（夜中に起きていた ${c.count}回・${hm(c.awake)} を引いた）` : "") +
@@ -523,7 +540,7 @@ function loadForm(day) {
   const sl = form.sleep;
   $("more").open = !!(form.anxiety != null || form.irritability != null || form.energy != null || form.extra.urge != null
     || form.extra.urge_note || form.tags.length || form.note || sl.bed || sl.up || sl.latency != null || sl.quality != null
-    || sl.awake.length || sl.naps.length);
+    || sl.awake.length);
 }
 $("day").onchange = () => $("day").value && loadForm($("day").value);
 $("prevDay").onclick = () => loadForm(iso(addDays(fromIso($("day").value), -1)));
@@ -729,13 +746,31 @@ async function shrink(file) {
     return c.toDataURL("image/jpeg", 0.8).split(",")[1];
   } finally { URL.revokeObjectURL(url); }
 }
+let rcRows = [];   // うちわけ [{cat, amt}]
+function renderRcSplit() {
+  const el = $("rcSplit"); el.innerHTML = "";
+  rcRows.forEach((r, i) => {
+    const row = document.createElement("div"); row.className = "row"; row.style.flexWrap = "nowrap";
+    const sel = document.createElement("select"); sel.innerHTML = CATS.map((c) => `<option${c === r.cat ? " selected" : ""}>${c}</option>`).join("");
+    sel.onchange = () => { r.cat = sel.value; };
+    const inp = document.createElement("input"); inp.type = "number"; inp.inputMode = "numeric"; inp.placeholder = "円"; inp.className = "grow"; inp.style.width = "0"; inp.value = r.amt || "";
+    inp.oninput = () => { r.amt = parseInt(inp.value, 10) || 0; };
+    const x = document.createElement("button"); x.className = "small"; x.textContent = "✕"; x.onclick = () => { rcRows.splice(i, 1); renderRcSplit(); };
+    row.append(sel, inp, x); el.appendChild(row);
+  });
+  if (rcRows.length) el.insertAdjacentHTML("beforeend", '<div class="sub">書いた分はその金額で分けます。のこりはレシートから自動で決めます</div>');
+}
+$("rcSplitAdd").onclick = () => { rcRows.push({ cat: "日用品", amt: 0 }); renderRcSplit(); };
+const rcShowNote = (n) => (n || "").replace(/\s*\[\[内訳:(.*?)\]\]/, (_, s) => " 内訳: " + s.split(";").map((p) => { const [c, v] = p.split("="); return `${c} ${yen(+v)}`; }).join("・")).trim();
 async function sendReceipts(files) {
-  let ok = 0; const note = $("rcNote").value.trim();
+  const parts = rcRows.filter((r) => r.amt > 0);
+  if (parts.length && files.length > 1) { toast("うちわけは1枚ずつ送ってください"); return; }
+  let ok = 0; const note = ($("rcNote").value.trim() + (parts.length ? ` [[内訳:${parts.map((r) => `${r.cat}=${r.amt}`).join(";")}]]` : "")).trim();
   for (const f of files) {
     try { toast(`送っています… ${ok + 1}/${files.length}`); await rpc("kakeibo_add_receipt", { token: token(), image: await shrink(f), note: note || null }); ok++; }
     catch (e) { toast("送れませんでした: " + e.message.slice(0, 60)); }
   }
-  if (ok) { $("rcNote").value = ""; toast(`${ok}枚送りました。数分で入ります`); await reloadMoney(); renderMoney(); }
+  if (ok) { $("rcNote").value = ""; rcRows = []; renderRcSplit(); toast(`${ok}枚送りました。数分で入ります`); await reloadMoney(); renderMoney(); }
 }
 $("rcCam").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) sendReceipts(f); };
 $("rcPick").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) sendReceipts(f); };
@@ -744,7 +779,7 @@ function renderMoney() {
   const rc = money.receipts.filter((r) => r.status !== "done" || Date.now() - new Date(r.at) < 86400000).slice(0, 5);
   $("rcList").innerHTML = rc.map((r) => {
     const j = jstOf(r.at), t = `${j.getMonth() + 1}/${j.getDate()} ${pad(j.getHours())}:${pad(j.getMinutes())}`;
-    const s = (r.note ? `「${r.note}」 ` : "") + (r.status === "new" ? "⏳ 読んでいます（PC が起きていれば数分）" : r.status === "done" ? `✔ ${r.result?.store || ""} ${yen(r.result?.total || 0)}` : `⚠ ${r.error || "読めませんでした"}`);
+    const s = (r.note ? `「${rcShowNote(r.note)}」 ` : "") + (r.status === "new" ? "⏳ 読んでいます（PC が起きていれば数分）" : r.status === "done" ? `✔ ${r.result?.store || ""} ${yen(r.result?.total || 0)}` : `⚠ ${r.error || "読めませんでした"}`);
     return `<div class="sub">${t}　${s.replace(/</g, "&lt;")}</div>`;
   }).join("");
   // 入力欄
