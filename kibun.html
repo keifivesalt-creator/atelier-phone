@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="気分">
@@ -11,6 +11,7 @@
 <link rel="manifest" href="kibun.webmanifest">
 <title>気分の記録</title>
 <style>
+  html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   /* 2026-12-09 本人「くまさん（候補 J ミルクティー色）にする。文字のかわいさはいらない、UI だけ」→ 色・形・くまだけ変えた。文字はそのまま */
   :root { --bg: #fbf3ea; --card: #fffaf4; --line: #efdcc9; --text: #4f3b2e; --sub: #8f7663; --acc: #d0784f;
           --down: #4f7fc9; --up: #e08a3c; --zero: #b8a594; --track: #f6e6d6; --warn: #d0485a; --shadow: 0 3px 0 #efdcc9; }
@@ -34,7 +35,7 @@
   button.main { background: var(--acc); color: #fff; border: none; font-weight: 700; width: 100%; min-height: 50px; border-radius: 22px; box-shadow: 0 3px 0 #a95a37; font-size: 16px; }
   button.sel { background: var(--acc); color: #fff; border-color: var(--acc); font-weight: 700; }
   button.small { min-height: 32px; padding: 4px 10px; font-size: 13px; }
-  input, textarea, select { font: inherit; font-size: 15px; padding: 9px 10px; border-radius: 14px; border: 1.5px solid var(--line);
+  input, textarea, select { font: inherit; font-size: 16px; padding: 9px 10px; border-radius: 14px; border: 1.5px solid var(--line);
                             background: var(--track); color: var(--text); }
   .tp { display: inline-flex; gap: 4px; align-items: center; }
   .tp select { padding: 8px 4px; min-height: 40px; }
@@ -86,6 +87,7 @@
 </style>
 </head>
 <body>
+<script>/* 2026-12-09 本人「拡大縮小いらない」: ピンチ・ダブルタップで拡大しない */ document.addEventListener("gesturestart", (e) => e.preventDefault()); document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });</script>
 <main>
   <div class="row"><span class="bear" aria-hidden="true"><i class="e1"></i><i class="e2"></i><i class="f"></i><i class="m"></i><i class="y1"></i><i class="y2"></i><i class="n"></i><i class="c1"></i><i class="c2"></i></span><h1 class="grow" id="title">こころ</h1><span class="sub" id="status"></span><button class="small" id="syncBtn" title="同期" style="margin-left:6px">🔄 同期</button></div>
   <div class="seg" id="subtabs" hidden></div>
@@ -758,9 +760,35 @@ function renderRcSplit() {
     const x = document.createElement("button"); x.className = "small"; x.textContent = "✕"; x.onclick = () => { rcRows.splice(i, 1); renderRcSplit(); };
     row.append(sel, inp, x); el.appendChild(row);
   });
-  if (rcRows.length) el.insertAdjacentHTML("beforeend", '<div class="sub">書いた分はその金額で分けます。のこりはレシートから自動で決めます</div>');
+  if (rcRows.length) {
+    // 2026-12-09 本人「趣味書いたけど保存されてるの？わからん」→ 書いただけでは保存されないことをはっきり出し、レシートなしでも保存できるように
+    el.insertAdjacentHTML("beforeend", '<div style="font-size:13px;font-weight:700;color:var(--acc)">⚠ まだ保存されていません</div>' +
+      '<div class="sub">・レシートがある → 下の「📷 レシートを撮る」で一緒に保存（のこりはレシートから自動）<br>・レシートがない → 下のボタンで今日の日付で保存</div>' +
+      '<button class="main" id="rcSaveNoPhoto">この内容で保存する（レシートなし）</button>');
+    $("rcSaveNoPhoto").onclick = saveRowsNoPhoto;
+  }
+  localStorage.setItem("kibun_rc_draft", JSON.stringify({ rows: rcRows, note: $("rcNote").value }));
 }
 $("rcSplitAdd").onclick = () => { rcRows.push({ cat: "日用品", amt: 0 }); renderRcSplit(); };
+$("rcNote").addEventListener("input", () => localStorage.setItem("kibun_rc_draft", JSON.stringify({ rows: rcRows, note: $("rcNote").value })));
+try { const d = JSON.parse(localStorage.getItem("kibun_rc_draft") || "null"); if (d) { rcRows = d.rows || []; $("rcNote").value = d.note || ""; renderRcSplit(); } } catch (e) { /* 下書きなし */ }
+let rcSaved = [];   // この画面で保存した分（「✔ 保存しました」を出しつづける）
+async function saveRowsNoPhoto() {
+  const parts = rcRows.filter((r) => r.amt > 0);
+  if (!parts.length) { toast("金額を入れてください"); return; }
+  const btn = $("rcSaveNoPhoto"); btn.disabled = true; btn.textContent = "保存しています…";
+  const memo = $("rcNote").value.trim(), day = todayIso(); let ok = 0;
+  for (const r of parts) {
+    try { await rpc("kakeibo_save", { token: token(), p: { day, amount: -Math.abs(r.amt), category: r.cat, memo, store: "" } }); ok++;
+      rcSaved.unshift(`✔ 保存しました　${+day.slice(5, 7)}/${+day.slice(8)} ${r.cat} ${yen(r.amt)}${memo ? "「" + memo + "」" : ""}`); }
+    catch (e) { toast("保存できませんでした: " + e.message.slice(0, 60)); }
+  }
+  if (ok === parts.length) { $("rcNote").value = ""; rcRows = []; }
+  else rcRows = rcRows.filter((r) => !(r.amt > 0)).concat(parts.slice(ok));
+  renderRcSplit();
+  if (ok) { toast(`${ok}件 保存しました`); await reloadMoney(); renderMoney(); }
+  else { btn.disabled = false; btn.textContent = "この内容で保存する（レシートなし）"; }
+}
 const rcShowNote = (n) => (n || "").replace(/\s*\[\[内訳:(.*?)\]\]/, (_, s) => " 内訳: " + s.split(";").map((p) => { const [c, v] = p.split("="); return `${c} ${yen(+v)}`; }).join("・")).trim();
 async function sendReceipts(files) {
   const parts = rcRows.filter((r) => r.amt > 0);
@@ -777,7 +805,7 @@ $("rcPick").onchange = (e) => { const f = [...e.target.files]; e.target.value = 
 function renderMoney() {
   // レシートの状態
   const rc = money.receipts.filter((r) => r.status !== "done" || Date.now() - new Date(r.at) < 86400000).slice(0, 5);
-  $("rcList").innerHTML = rc.map((r) => {
+  $("rcList").innerHTML = rcSaved.map((s) => `<div style="font-size:14px;font-weight:700;color:#4fa08b">${s.replace(/</g, "&lt;")}</div>`).join("") + rc.map((r) => {
     const j = jstOf(r.at), t = `${j.getMonth() + 1}/${j.getDate()} ${pad(j.getHours())}:${pad(j.getMinutes())}`;
     const s = (r.note ? `「${rcShowNote(r.note)}」 ` : "") + (r.status === "new" ? "⏳ 読んでいます（PC が起きていれば数分）" : r.status === "done" ? `✔ ${r.result?.store || ""} ${yen(r.result?.total || 0)}` : `⚠ ${r.error || "読めませんでした"}`);
     return `<div class="sub">${t}　${s.replace(/</g, "&lt;")}</div>`;
