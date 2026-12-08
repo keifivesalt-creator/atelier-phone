@@ -249,22 +249,7 @@
   <div id="pageTime" hidden>
     <!-- 2026-12-07 本人「キーエンス式（意思決定を減らす）1・2・4」: 今日やること（PC の sagyou_asa.py が毎朝）・次の一手・先週の数字
          データは Supabase の sagyou_ippo / sagyou_note（atelier_agent/supabase/step14_sagyou.sql） -->
-    <section class="card">
-      <h2>今日やること</h2>
-      <div id="sKyou"><div class="sub">読みこみ中…</div></div>
-    </section>
-    <section class="card">
-      <h2>次の一手</h2>
-      <div class="sub">作業の終わりに1行だけ。次に座ったら考えずにここから始める（例: 20ページ コマ2 のペン入れから）</div>
-      <div id="sIppo"></div>
-      <textarea id="sIppoIn" maxlength="200" placeholder="次はどこから？" style="min-height:48px;margin-top:6px"></textarea>
-      <button class="main" id="sIppoSave" style="margin-top:6px">次の一手を書く</button>
-      <div id="sRecent" class="sub" style="margin-top:6px"></div>
-    </section>
-    <section class="card">
-      <h2>先週の数字</h2>
-      <div id="sWeek"><div class="sub">読みこみ中…</div></div>
-    </section>
+    <!-- 2026-12-09 本人「今日やることと次の一手はいらない」→ 外した（先週の数字も、下のグラフの ◀ で先週が見られるので外した）。JS の sagyou 部分は要素がなければ何もしない -->
     <section class="card">
       <div class="row">
         <button class="small" id="tPrev">◀</button>
@@ -286,6 +271,12 @@
       <div class="row"><h2 class="grow">毎日の時間</h2>
         <button class="small sel" data-trange="7">1週</button><button class="small" data-trange="30">1か月</button>
         <button class="small" data-trange="90">3か月</button></div>
+      <!-- 2026-12-09 本人「1週間のグラフは矢印で先週が見れるように」→ ◀▶ で 週（月曜はじまり）／月／3か月 ずつ戻る・進む -->
+      <div class="row">
+        <button class="small" id="tPerPrev">◀</button>
+        <div class="grow" style="text-align:center"><b id="tPerName"></b><div class="sub" id="tPerDates"></div></div>
+        <button class="small" id="tPerNext">▶</button>
+      </div>
       <!-- 2026-12-07 本人「イラストのみはどうだったかとかもみたい」→ 1つだけ選んで見られるように -->
       <div class="chips" id="tShow" style="margin:6px 0">
         <button class="sel" data-tshow="all">ぜんぶ</button><button data-tshow="draw">描いた</button>
@@ -1111,7 +1102,20 @@ function renderMoneyChart(start, rangeDays) {
 //   YouTube(分)＝PC の YouTube＋X の合計、YouTubeのうちX(分)＝そのうち X。スマホも同じ形
 // iPhone の YouTube は youtube_daily からも読む（PC が止まっていても今日の分が出るように。大きい方を使う）
 const T_COLOR = DARK ? { draw: "#338ced", yt: "#e76624", x: "#c9d1d9" } : { draw: "#257de0", yt: "#f47230", x: "#2f3a44" };
-let jikan = null, tRange = 7, tSel = null, tShow = "all";
+let jikan = null, tRange = 7, tSel = null, tShow = "all", tOff = 0;
+// 期間（off=0 が今、1 がひとつ前）。1週＝月曜はじまり、1か月＝カレンダーの月、3か月＝今日までの90日ずつ
+function tPeriod(today, off) {
+  const td = fromIso(today);
+  if (tRange === 7) {
+    const mon = addDays(td, -((td.getDay() + 6) % 7) - 7 * off);
+    return { start: mon, len: 7, name: off === 0 ? "今週" : off === 1 ? "先週" : `${off}週前` };
+  }
+  if (tRange === 30) {
+    const s = new Date(td.getFullYear(), td.getMonth() - off, 1), e = new Date(td.getFullYear(), td.getMonth() - off + 1, 0);
+    return { start: s, len: e.getDate(), name: off === 0 ? "今月" : off === 1 ? "先月" : `${s.getFullYear()}年${s.getMonth() + 1}月` };
+  }
+  return { start: addDays(td, -89 - 90 * off), len: 90, name: off === 0 ? "この3か月" : `${off * 3}か月前の3か月` };
+}
 const T_SHOW = {
   draw: ["描いた（漫画＋練習）", (v) => v.draw, T_COLOR.draw, true],
   manga: ["漫画", (v) => v.manga, T_COLOR.draw, true],
@@ -1159,12 +1163,18 @@ function renderTime() {
   $("tAt").textContent = jikan.at ? `PC の記録 ${new Date(jikan.at).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 時点（PC が動いている間は5分ごと）` : "";
   $("tNext").style.visibility = tSel >= today ? "hidden" : "";
   // グラフ: 1日に2本（左＝描いた、右＝YouTube＋X の積み上げ）
-  const end = fromIso(today), start = addDays(end, -(tRange - 1));
-  const days = Array.from({ length: tRange }, (_, i) => iso(addDays(start, i)));
+  // 期間は ◀▶ で動かす（tOff=0 が今の期間、1 がひとつ前）。1週＝月曜はじまりの週、1か月＝カレンダーの月、3か月＝90日ずつ
+  const P = tPeriod(today, tOff), PP = tPeriod(today, tOff + 1);
+  const start = P.start, tLen = P.len;
+  const days = Array.from({ length: tLen }, (_, i) => iso(addDays(start, i)));
+  const seen = days.filter((k) => k <= today);   // 平均は今日までの日数で割る（今週の未来の日は入れない）
+  $("tPerName").textContent = P.name;
+  $("tPerDates").textContent = `${start.getMonth() + 1}/${start.getDate()}（${WEEK[start.getDay()]}）〜 ${fromIso(days[tLen - 1]).getMonth() + 1}/${fromIso(days[tLen - 1]).getDate()}（${WEEK[fromIso(days[tLen - 1]).getDay()]}）`;
+  $("tPerNext").style.visibility = tOff > 0 ? "" : "hidden";
   const vals = days.map((k) => jikan.byDay[k] || Z);
   const one = T_SHOW[tShow];   // 1つだけ見るとき [名前, 取り出し, 色, 多いほうがよいか]
   const maxM = one ? Math.max(60, ...vals.map(one[1])) : Math.max(120, ...vals.map((v) => Math.max(v.draw, v.yt + v.x)));
-  const W = 620, H = 220, L = 34, R = 6, T = 8, B = 24, cw = (W - L - R) / tRange;
+  const W = 620, H = 220, L = 34, R = 6, T = 8, B = 24, cw = (W - L - R) / tLen;
   const yv = (m) => T + (1 - m / maxM) * (H - T - B);
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
   const step = maxM > 600 ? 180 : maxM > 300 ? 120 : 60;
@@ -1186,38 +1196,41 @@ function renderTime() {
     `<span class="sub">（左の棒＝描いた／右の棒＝見た。棒を押すとその日）</span>`;
   // まとめ: この期間とひとつ前の期間の1日平均
   const sum = (ks, f) => ks.reduce((a, k) => a + f(jikan.byDay[k] || Z), 0);
-  const prevDays = Array.from({ length: tRange }, (_, i) => iso(addDays(start, i - tRange)));
+  const prevDays = Array.from({ length: PP.len }, (_, i) => iso(addDays(PP.start, i)));
+  const nSeen = Math.max(1, seen.length);
   const line = (label, f, color, goodUp) => {
-    const a = sum(days, f) / tRange, b = sum(prevDays, f) / tRange, diff = Math.round(a - b);
+    const a = sum(seen, f) / nSeen, b = sum(prevDays, f) / PP.len, diff = Math.round(a - b);
     const good = goodUp ? diff > 0 : diff < 0;
-    const dtxt = b || a ? `<span style="color:${!diff ? "var(--sub)" : good ? "#00a888" : "#e76624"}">（前の${tRange === 7 ? "週" : "期間"}より ${diff >= 0 ? "+" : "−"}${mm(Math.abs(diff))}）</span>` : "";
+    const dtxt = b || a ? `<span style="color:${!diff ? "var(--sub)" : good ? "#00a888" : "#e76624"}">（${tRange === 7 ? "その前の週" : tRange === 30 ? "その前の月" : "その前の3か月"}より ${diff >= 0 ? "+" : "−"}${mm(Math.abs(diff))}）</span>` : "";
     return `<span style="color:${color}">■</span> ${label} 1日平均 <b>${mm(Math.round(a))}</b>${dtxt}`;
   };
   if (one) {
-    const f = one[1], tot = sum(days, f), on = days.filter((k) => f(jikan.byDay[k] || Z) > 0).length;
-    const best = days.reduce((b, k) => f(jikan.byDay[k] || Z) > f(jikan.byDay[b] || Z) ? k : b, days[0]), bm = f(jikan.byDay[best] || Z);
+    const f = one[1], tot = sum(seen, f), on = seen.filter((k) => f(jikan.byDay[k] || Z) > 0).length;
+    const best = seen.reduce((b, k) => f(jikan.byDay[k] || Z) > f(jikan.byDay[b] || Z) ? k : b, seen[0] || days[0]), bm = f(jikan.byDay[best] || Z);
     $("tStats").innerHTML = [
       line(one[0], f, one[2], one[3]),
-      `${one[3] ? "やった日" : "見た日"} <b>${on}</b> / ${tRange}日`,
+      `${one[3] ? "やった日" : "見た日"} <b>${on}</b> / ${seen.length}日`,
       bm ? `一番多かった日 ${+best.slice(5, 7)}/${+best.slice(8)}（${WEEK[fromIso(best).getDay()]}） ${mm(bm)}` : "",
       tot ? `合計 ${mm(tot)}` : "",
     ].filter(Boolean).join("<br>");
     return;
   }
-  const drewDays = days.filter((k) => (jikan.byDay[k] || Z).draw > 0).length;
-  const dr = sum(days, (v) => v.draw), wa = sum(days, (v) => v.yt + v.x);
+  const drewDays = seen.filter((k) => (jikan.byDay[k] || Z).draw > 0).length;
+  const dr = sum(seen, (v) => v.draw), wa = sum(seen, (v) => v.yt + v.x);
   $("tStats").innerHTML = [
     line("描いた", (v) => v.draw, T_COLOR.draw, true),
     line("YouTube", (v) => v.yt, T_COLOR.yt, false),
     line("X", (v) => v.x, T_COLOR.x, false),
-    `描いた日 <b>${drewDays}</b> / ${tRange}日`,
+    `描いた日 <b>${drewDays}</b> / ${seen.length}日`,
     dr || wa ? `合計: 描いた ${mm(dr)}／見た（YouTube＋X） ${mm(wa)}` : "",
   ].filter(Boolean).join("<br>");
 }
+$("tPerPrev").onclick = () => { tOff++; renderTime(); };
+$("tPerNext").onclick = () => { if (tOff > 0) { tOff--; renderTime(); } };
 $("tPrev").onclick = () => { tSel = iso(addDays(fromIso(tSel), -1)); renderTime(); };
 $("tNext").onclick = () => { const n = iso(addDays(fromIso(tSel), 1)); if (n <= iso(jstNow())) { tSel = n; renderTime(); } };
 document.querySelectorAll("[data-trange]").forEach((b) => b.onclick = () => {
-  tRange = +b.dataset.trange; document.querySelectorAll("[data-trange]").forEach((x) => x.classList.toggle("sel", x === b)); renderTime(); });
+  tRange = +b.dataset.trange; tOff = 0; document.querySelectorAll("[data-trange]").forEach((x) => x.classList.toggle("sel", x === b)); renderTime(); });
 document.querySelectorAll("[data-tshow]").forEach((b) => b.onclick = () => {
   tShow = b.dataset.tshow; document.querySelectorAll("[data-tshow]").forEach((x) => x.classList.toggle("sel", x === b)); renderTime(); });
 
@@ -1236,7 +1249,7 @@ async function sgCall(name, body, okMsg) {
   sgBusy = false; renderSagyou();
 }
 function renderSagyou() {
-  if (!sg) return;
+  if (!sg || !$("sKyou")) return;   // 2026-12-09 時間タブから外した
   if (sg.err) { $("sKyou").innerHTML = `<div class="err">読みこめませんでした: ${escH(sg.err.slice(0, 80))}</div>`; $("sWeek").innerHTML = ""; return; }
   const k = sg.kyou, ip = sg.ippo, today = iso(jstNow());
   // 今日やること: 次の一手があればいつもそれが一番（朝より後に書いた一手もすぐ反映）
@@ -1260,7 +1273,7 @@ function renderSagyou() {
   $("sWeek").innerHTML = `<div class="sub">${+t.from.slice(5, 7)}/${+t.from.slice(8)}〜${+t.to.slice(5, 7)}/${+t.to.slice(8)}（描いた分・毎日）</div>` +
     `<div style="display:flex;gap:2px;margin:6px 0">${bars}</div>` + (w.notes || []).map((l) => `<div>・${escH(l)}</div>`).join("");
 }
-$("sIppoSave").onclick = () => { const v = $("sIppoIn").value.trim(); if (!v) { toast("1行書いてください"); return; }
+if ($("sIppoSave")) $("sIppoSave").onclick = () => { const v = $("sIppoIn").value.trim(); if (!v) { toast("1行書いてください"); return; }
   sgCall("sagyou_ippo_set", { t: v }, "書きました。次はここから").then(() => { if (sg && !sg.err) $("sIppoIn").value = ""; }); };
 
 // ---------- YouTube お休みの日（2026-12-07。Supabase の yt_off_*、PC の拡張・iPhone のスクリプトと共有） ----------
