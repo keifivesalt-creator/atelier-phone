@@ -104,9 +104,9 @@
   <div id="pageDay" hidden>
     <section class="card">
       <div class="row">
-        <button class="small" id="prevDay">◀</button>
-        <input type="date" id="day" class="grow" style="width:0">
-        <button class="small" id="nextDay">▶</button>
+        <button class="small" id="prevDay" style="flex-shrink:0;position:relative;z-index:1;min-width:48px">◀</button>
+        <input type="date" id="day" class="grow" style="width:0;min-width:0">
+        <button class="small" id="nextDay" style="flex-shrink:0;position:relative;z-index:1;min-width:48px">▶</button>
       </div>
       <div class="sub" id="dayInfo"></div>
     </section>
@@ -224,17 +224,20 @@
   <!-- ===== お金（家計簿・2026-12-05） ===== -->
   <div id="pageMoney" hidden>
     <section class="card m-home">
-      <h2>レシートを撮る</h2>
-      <div class="sub">押すとカメラが開きます。撮って「写真を使用」で終わり。数分で PC が読んで下に入ります。<br>
-        レシートが出ない買い物（Suica・楽天ペイ）は決済画面のスクショでもOK（「写真から選ぶ」）。</div>
-      <input id="rcNote" placeholder="ひとこと（なくてもOK）例: 彼女に奢った／コーヒーだけ好奇心">
-      <!-- 2026-12-09 本人「レシートのところで『日用品にいくら』みたいな内訳を書きたい」→ 書いた分はその金額で分け、のこりは PC の AI が決める -->
-      <div id="rcSplit" style="display:flex;flex-direction:column;gap:6px"></div>
-      <button class="small" id="rcSplitAdd">＋ うちわけを書く（例: 日用品 ¥525）</button>
-      <label class="main" style="display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;min-height:56px;cursor:pointer">
-        📷 レシートを撮る<input type="file" id="rcCam" accept="image/*" capture="environment" hidden></label>
-      <label style="text-align:center;color:var(--acc);font-size:13px;cursor:pointer">写真から選ぶ（何枚でも）<input type="file" id="rcPick" accept="image/*" multiple hidden></label>
-      <div id="rcList"></div>
+<!-- 2026-12-09 本人「レシートを撮るところもう少しわかりやすく」→ ①撮る（大きいボタン）②メモ・うちわけ・レシートなしは開いて使う ③送った結果 の順に -->
+      <h2>レシート</h2>
+      <div class="sub">撮るだけで保存されます。数分で PC が読んで、明細に入ります。</div>
+      <label class="main" style="display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;background:var(--acc);color:#fff;font-weight:700;font-size:19px;min-height:84px;cursor:pointer">
+        📷 レシートを撮る<span style="font-size:12px;font-weight:400;opacity:.9">押すとカメラ → 撮って「写真を使用」で完了</span><input type="file" id="rcCam" accept="image/*" capture="environment" hidden></label>
+      <label class="small" style="display:block;text-align:center;padding:11px;border-radius:999px;border:1.5px solid var(--line);color:var(--text);cursor:pointer">🖼 写真・スクショから選ぶ<span style="display:block;font-size:12px;color:var(--sub)">Suica・楽天ペイの画面もOK／何枚でも</span><input type="file" id="rcPick" accept="image/*" multiple hidden></label>
+      <details id="rcMore" style="border-top:1px solid var(--line);padding-top:8px">
+        <summary style="font-weight:700;cursor:pointer;padding:4px 0">✏ メモ・うちわけを付ける／レシートなしで記録する</summary>
+        <div class="sub" style="margin:4px 0">レシートに付けるときは、ここを書いてから上の「📷 レシートを撮る」を押す。</div>
+        <input id="rcNote" placeholder="ひとこと（なくてもOK）例: 彼女に奢った／コーヒーだけ好奇心" style="width:100%">
+        <div id="rcSplit" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div>
+        <button class="small" id="rcSplitAdd" style="width:100%;margin-top:6px">＋ 金額を書く（例: 趣味 ¥1,200）</button>
+      </details>
+      <div style="border-top:1px solid var(--line);padding-top:8px"><div class="sub" style="font-weight:700">送ったもの（24時間）</div><div id="rcList"></div></div>
     </section>
     <section class="card" id="mEditCard" hidden>
       <div class="row"><h2 class="grow">直す</h2><button class="small" id="mCancel">やめる</button></div>
@@ -267,23 +270,7 @@
     <!-- 2026-12-07 本人「キーエンス式（意思決定を減らす）1・2・4」: 今日やること（PC の sagyou_asa.py が毎朝）・次の一手・先週の数字
          データは Supabase の sagyou_ippo / sagyou_note（atelier_agent/supabase/step14_sagyou.sql） -->
     <!-- 2026-12-09 本人「今日やることと次の一手はいらない」→ 外した（先週の数字も、下のグラフの ◀ で先週が見られるので外した）。JS の sagyou 部分は要素がなければ何もしない -->
-    <section class="card">
-      <div class="row">
-        <button class="small" id="tPrev">◀</button>
-        <h2 class="grow" style="text-align:center" id="tDay"></h2>
-        <button class="small" id="tNext">▶</button>
-      </div>
-      <div id="tToday"></div>
-      <div class="sub" id="tAt"></div>
-    </section>
-    <!-- 2026-12-07 本人「週2回 YouTube を止める日を、スマホや PC でコントロールしたい。今週は選んで休みに・スキップも」
-         データは Supabase の yt_off_*（step13_yt_off.sql）。PC の拡張・iPhone の Safari 用スクリプトも同じものを読む -->
-    <section class="card">
-      <div class="row"><h2 class="grow">YouTube お休みの日</h2><span class="sub" id="yMonth"></span></div>
-      <div id="yToday"></div>
-      <div id="yWeeks"></div>
-      <div class="sub">押すとお休み／見られる日が切りかわります（過ぎた日と、お休み中の今日は変えられません）</div>
-    </section>
+    <!-- 2026-12-09 本人「時間の一番上をグラフに」 -->
     <section class="card">
       <div class="row"><h2 class="grow">毎日の時間</h2>
         <button class="small sel" data-trange="7">1週</button><button class="small" data-trange="30">1か月</button>
@@ -306,6 +293,24 @@
       <h2>まとめ</h2>
       <div id="tStats" class="sum"></div>
     </section>
+    <section class="card">
+      <div class="row">
+        <button class="small" id="tPrev">◀</button>
+        <h2 class="grow" style="text-align:center" id="tDay"></h2>
+        <button class="small" id="tNext">▶</button>
+      </div>
+      <div id="tToday"></div>
+      <div class="sub" id="tAt"></div>
+    </section>
+    <!-- 2026-12-07 本人「週2回 YouTube を止める日を、スマホや PC でコントロールしたい。今週は選んで休みに・スキップも」
+         データは Supabase の yt_off_*（step13_yt_off.sql）。PC の拡張・iPhone の Safari 用スクリプトも同じものを読む -->
+    <section class="card">
+      <div class="row"><h2 class="grow">YouTube お休みの日</h2><span class="sub" id="yMonth"></span></div>
+      <div id="yToday"></div>
+      <div id="yWeeks"></div>
+      <div class="sub">押すとお休み／見られる日が切りかわります（過ぎた日と、お休み中の今日は変えられません）</div>
+    </section>
+
   </div>
 
   <!-- ===== 週1チェック ===== -->
@@ -526,7 +531,8 @@ function loadForm(day) {
                     quality: s.quality ?? null, awake: (s.awake || []).map((r) => ({ ...r })), naps: (s.naps || []).map((r) => ({ ...r })) },
            tags: [...(d.tags || [])], note: d.note || "",
            extra: { urge: d.extra?.urge ?? null, urge_kind: d.extra?.urge_kind ?? null, urge_note: d.extra?.urge_note || "" } };
-  $("day").value = day;
+  $("day").value = day; $("day").max = iso(jstNow());
+  { const lim = iso(addDays(fromIso(day), 1)) > iso(jstNow()); $("nextDay").style.opacity = lim ? ".3" : ""; }
   const dd = fromIso(day);
   $("dayInfo").textContent = `${dd.getMonth() + 1}/${dd.getDate()}（${WEEK[dd.getDay()]}）` + (d.updated_at ? "　保存済み（直すと上書き）" : "　まだ記録なし");
   renderMoods();
@@ -546,7 +552,8 @@ function loadForm(day) {
 }
 $("day").onchange = () => $("day").value && loadForm($("day").value);
 $("prevDay").onclick = () => loadForm(iso(addDays(fromIso($("day").value), -1)));
-$("nextDay").onclick = () => { const n = iso(addDays(fromIso($("day").value), 1)); if (n <= todayIso()) loadForm(n); };
+// 2026-12-09 本人「日付の右がきいてない」: 朝5時までは前の日あつかいで ▶ が黙って止まっていた → カレンダーの今日まで進める・止まるときは薄く＋ひとこと
+$("nextDay").onclick = () => { const n = iso(addDays(fromIso($("day").value), 1)); if (n <= iso(jstNow())) loadForm(n); else toast("今日より先はまだ書けません"); };
 $("saveQuick").onclick = () => $("saveDay").onclick();
 $("saveDay").onclick = async () => {
   const s = form.sleep;
@@ -763,15 +770,15 @@ function renderRcSplit() {
   if (rcRows.length) {
     // 2026-12-09 本人「趣味書いたけど保存されてるの？わからん」→ 書いただけでは保存されないことをはっきり出し、レシートなしでも保存できるように
     el.insertAdjacentHTML("beforeend", '<div style="font-size:13px;font-weight:700;color:var(--acc)">⚠ まだ保存されていません</div>' +
-      '<div class="sub">・レシートがある → 下の「📷 レシートを撮る」で一緒に保存（のこりはレシートから自動）<br>・レシートがない → 下のボタンで今日の日付で保存</div>' +
+      '<div class="sub">・レシートがある → 上の「📷 レシートを撮る」で一緒に保存（のこりはレシートから自動）<br>・レシートがない → 下のボタンで今日の日付で保存</div>' +
       '<button class="main" id="rcSaveNoPhoto">この内容で保存する（レシートなし）</button>');
     $("rcSaveNoPhoto").onclick = saveRowsNoPhoto;
   }
   localStorage.setItem("kibun_rc_draft", JSON.stringify({ rows: rcRows, note: $("rcNote").value }));
 }
-$("rcSplitAdd").onclick = () => { rcRows.push({ cat: "日用品", amt: 0 }); renderRcSplit(); };
+$("rcSplitAdd").onclick = () => { rcRows.push({ cat: "趣味", amt: 0 }); renderRcSplit(); };
 $("rcNote").addEventListener("input", () => localStorage.setItem("kibun_rc_draft", JSON.stringify({ rows: rcRows, note: $("rcNote").value })));
-try { const d = JSON.parse(localStorage.getItem("kibun_rc_draft") || "null"); if (d) { rcRows = d.rows || []; $("rcNote").value = d.note || ""; renderRcSplit(); } } catch (e) { /* 下書きなし */ }
+try { const d = JSON.parse(localStorage.getItem("kibun_rc_draft") || "null"); if (d) { rcRows = d.rows || []; $("rcNote").value = d.note || ""; renderRcSplit(); if (rcRows.length || d.note) $("rcMore").open = true; } } catch (e) { /* 下書きなし */ }
 let rcSaved = [];   // この画面で保存した分（「✔ 保存しました」を出しつづける）
 async function saveRowsNoPhoto() {
   const parts = rcRows.filter((r) => r.amt > 0);
@@ -810,6 +817,7 @@ function renderMoney() {
     const s = (r.note ? `「${rcShowNote(r.note)}」 ` : "") + (r.status === "new" ? "⏳ 読んでいます（PC が起きていれば数分）" : r.status === "done" ? `✔ ${r.result?.store || ""} ${yen(r.result?.total || 0)}` : `⚠ ${r.error || "読めませんでした"}`);
     return `<div class="sub">${t}　${s.replace(/</g, "&lt;")}</div>`;
   }).join("");
+  if (!$("rcList").innerHTML) $("rcList").innerHTML = '<div class="sub">まだありません</div>';
   // 入力欄
   if (!$("mDay").value) $("mDay").value = todayIso();
   const cl = $("mCats"); cl.innerHTML = "";
@@ -1237,11 +1245,14 @@ function renderTime() {
   const vals = days.map((k) => jikan.byDay[k] || Z);
   const one = T_SHOW[tShow];   // 1つだけ見るとき [名前, 取り出し, 色, 多いほうがよいか]
   const maxM = one ? Math.max(60, ...vals.map(one[1])) : Math.max(120, ...vals.map((v) => Math.max(v.draw, v.yt + v.x)));
-  const W = 620, H = 220, L = 34, R = 6, T = 8, B = 24, cw = (W - L - R) / tLen;
+  // 2026-12-09 本人「グラフの数字を大きく見やすく」→ 文字を約2倍に。1週のときは棒の下にその日の時間を数字で出す
+  const wk = tRange <= 7, B = wk ? (one ? 74 : 98) : 34;
+  const W = 620, H = 230 + B, L = 46, R = 6, T = 12, cw = (W - L - R) / tLen;
+  const hm = (m) => `${Math.floor(m / 60)}:${pad(Math.round(m % 60))}`;
   const yv = (m) => T + (1 - m / maxM) * (H - T - B);
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
   const step = maxM > 600 ? 180 : maxM > 300 ? 120 : 60;
-  for (let m = 0; m <= maxM; m += step) svg += `<line x1="${L}" x2="${W - R}" y1="${yv(m)}" y2="${yv(m)}" stroke="var(--line)" stroke-width=".6"/><text x="0" y="${yv(m) + 3}">${m / 60}h</text>`;
+  for (let m = 0; m <= maxM; m += step) svg += `<line x1="${L}" x2="${W - R}" y1="${yv(m)}" y2="${yv(m)}" stroke="var(--line)" stroke-width=".6"/><text x="0" y="${yv(m) + 7}" style="font-size:20px">${m / 60}h</text>`;
   vals.forEach((v, i) => {
     const x = L + i * cw, bw = Math.max(1, cw * .36), k = days[i];
     const rect = (x0, m0, m, c, t) => m ? `<rect x="${x0}" y="${yv(m0 + m)}" width="${bw}" height="${yv(m0) - yv(m0 + m)}" fill="${c}" rx="${tRange <= 31 ? 2 : 0}" data-tday="${k}" style="cursor:pointer"><title>${+k.slice(5, 7)}/${+k.slice(8)} ${t} ${mm(m)}</title></rect>` : "";
@@ -1249,14 +1260,22 @@ function renderTime() {
     else svg += rect(x + cw * .12, 0, v.draw, T_COLOR.draw, "描いた") + rect(x + cw * .52, 0, v.yt, T_COLOR.yt, "YouTube") + rect(x + cw * .52, v.yt, v.x, T_COLOR.x, "X");
     if (k === tSel) svg += `<rect x="${x}" y="${T}" width="${cw}" height="${H - T - B}" fill="none" stroke="var(--acc)" stroke-width="1"/>`;
     const d0 = fromIso(k);
-    if (tRange <= 7 || (tRange <= 31 ? d0.getDay() === 1 : d0.getDate() === 1) || i === 0)
-      svg += `<text x="${x + 1}" y="${H - 8}">${tRange <= 7 ? WEEK[d0.getDay()] + " " : ""}${d0.getMonth() + 1}/${d0.getDate()}</text>`;
+    const cx = x + cw / 2, base = H - B;
+    if (wk) {
+      svg += `<text x="${cx}" y="${base + 24}" text-anchor="middle" style="font-size:19px;fill:var(--text)">${WEEK[d0.getDay()]} ${d0.getDate()}</text>`;
+      if (k <= today) {
+        if (one) svg += `<text x="${cx}" y="${base + 54}" text-anchor="middle" style="font-size:22px;font-weight:700;fill:${one[2]}">${hm(one[1](v))}</text>`;
+        else svg += `<text x="${cx}" y="${base + 54}" text-anchor="middle" style="font-size:22px;font-weight:700;fill:${T_COLOR.draw}">${hm(v.draw)}</text>` +
+          `<text x="${cx}" y="${base + 82}" text-anchor="middle" style="font-size:22px;font-weight:700;fill:${T_COLOR.yt}">${hm(v.yt + v.x)}</text>`;
+      }
+    } else if ((tRange <= 31 ? d0.getDay() === 1 : d0.getDate() === 1) || i === 0)
+      svg += `<text x="${x + 1}" y="${H - 8}" style="font-size:19px">${d0.getMonth() + 1}/${d0.getDate()}</text>`;
   });
   $("tChart").innerHTML = svg + "</svg>";
   $("tChart").querySelectorAll("[data-tday]").forEach((e) => e.onclick = () => { tSel = e.dataset.tday; renderTime(); });
   $("tLegend").innerHTML = one ? `<span class="sub"><span style="color:${one[2]}">■</span>${one[0]}（棒を押すとその日）</span>` :
     [["描いた", T_COLOR.draw], ["YouTube", T_COLOR.yt], ["X", T_COLOR.x]].map(([n, c]) => `<span class="sub"><span style="color:${c}">■</span>${n}</span>`).join(" ") +
-    `<span class="sub">（左の棒＝描いた／右の棒＝見た。棒を押すとその日）</span>`;
+    `<span class="sub">（左の棒＝描いた／右の棒＝見た。下の数字は 上＝描いた・下＝見た。棒を押すとその日）</span>`;
   // まとめ: この期間とひとつ前の期間の1日平均
   const sum = (ks, f) => ks.reduce((a, k) => a + f(jikan.byDay[k] || Z), 0);
   const prevDays = Array.from({ length: PP.len }, (_, i) => iso(addDays(PP.start, i)));
