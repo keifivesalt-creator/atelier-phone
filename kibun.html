@@ -348,6 +348,7 @@
     <div id="sList" hidden>
       <section class="card" id="sSum"></section>
       <div class="chips" id="sFilter" style="margin:8px 0"></div>
+      <div class="row" style="margin:0 0 6px;flex-wrap:nowrap"><span class="sub" style="flex:none">並び</span><div class="chips" id="sSort" style="flex-wrap:nowrap;overflow-x:auto;white-space:nowrap"></div></div>
       <div id="sItems"></div>
     </div>
   </div>
@@ -857,14 +858,39 @@ function renderMoney() {
   if (mView === "all") return renderAll();
   renderPeriod(mMonth, false);
 }
+// 2026-12-09 本人「お金の欄 見づらい・使いにくい」→ 明細を日ごとにまとめる（日付の見出し＋その日の合計）・新しい順・
+// 1行を「店・メモ（大きく）／カテゴリー（小さく）＋金額（右・大きく）」に・上に月の合計とカテゴリーで絞るボタン
+let lCat = null;
+const WD = "日月火水木金土";
 function renderMonthList() {
-  const items = money.items.filter((it) => it.day.startsWith(mMonth));
-  // 明細
-  const el = $("mList"); el.innerHTML = items.length ? "" : '<div class="sub">この月の記録はありません</div>';
+  const all = money.items.filter((it) => it.day.startsWith(mMonth)).sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id);
+  const out = all.filter((it) => it.amount < 0).reduce((a, it) => a - it.amount, 0), inc = all.filter((it) => it.amount > 0).reduce((a, it) => a + it.amount, 0);
+  const cats = CATS.filter((c) => all.some((it) => it.category === c)).concat([...new Set(all.map((it) => it.category))].filter((c) => !CATS.includes(c)));
+  if (lCat && !cats.includes(lCat)) lCat = null;
+  const items = lCat ? all.filter((it) => it.category === lCat) : all;
+  const el = $("mList");
+  el.innerHTML = `<div class="sum" style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">` +
+    `<span>使った <b style="font-size:20px">${yen(out)}</b></span>${inc ? `<span style="color:#4fa08b">入った +${yen(inc)}</span>` : ""}<span class="sub">${all.length}件</span></div>` +
+    (cats.length > 1 ? `<div class="chips" id="lCats" style="margin:8px 0 2px">` + [null, ...cats].map((c) =>
+      `<button data-lc="${c || ""}" class="${(lCat || "") === (c || "") ? "sel" : ""}">${c ? `<span style="color:${lCat === c ? "#fff" : CAT_COLOR[c] || "var(--sub)"}">●</span>${c}` : "ぜんぶ"}</button>`).join("") + "</div>" : "");
+  el.querySelectorAll("[data-lc]").forEach((b) => b.onclick = () => { lCat = b.dataset.lc || null; renderMonthList(); });
+  if (!items.length) { el.insertAdjacentHTML("beforeend", '<div class="sub" style="padding:10px 0">この月の記録はありません</div>'); return; }
+  let curDay = null;
   for (const it of items) {
-    const d = document.createElement("div"); d.className = "row"; d.style.cssText = "border-bottom:1px solid var(--line);padding:4px 0;cursor:pointer";
-    d.innerHTML = `<span class="sub" style="width:38px">${+it.day.slice(5, 7)}/${+it.day.slice(8)}</span><span style="width:60px;font-size:12px"><span style="color:${CAT_COLOR[it.category] || "var(--sub)"}">●</span>${it.category}</span><span class="grow" style="font-size:13px"></span><b style="font-size:14px;color:${it.amount > 0 ? "#4fa08b" : "var(--text)"}">${it.amount > 0 ? "+" : ""}${yen(Math.abs(it.amount))}</b>${it.source === "receipt" ? " 📷" : ""}`;
-    d.querySelector(".grow").textContent = [it.store, it.memo].filter(Boolean).join(" ");
+    if (it.day !== curDay) {
+      curDay = it.day;
+      const dayOut = items.filter((x) => x.day === curDay && x.amount < 0).reduce((a, x) => a - x.amount, 0), w = new Date(curDay + "T00:00:00").getDay();
+      el.insertAdjacentHTML("beforeend", `<div class="row" style="margin-top:12px;padding:4px 2px;border-bottom:2px solid var(--line)">` +
+        `<b class="grow" style="font-size:14px">${+curDay.slice(5, 7)}/${+curDay.slice(8)}<span style="font-weight:400;color:${w === 0 ? "#e76624" : w === 6 ? "#3b8fd9" : "var(--sub)"}">（${WD[w]}）</span></b>` +
+        `<span class="sub">${dayOut ? yen(dayOut) : ""}</span></div>`);
+    }
+    const d = document.createElement("div");
+    d.style.cssText = "display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:9px 2px;cursor:pointer";
+    d.innerHTML = `<span style="width:10px;height:10px;border-radius:50%;flex:none;background:${CAT_COLOR[it.category] || "var(--sub)"}"></span>` +
+      `<div class="grow"><div class="t" style="font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>` +
+      `<div class="sub">${it.category}${it.source === "receipt" ? "・📷 レシート" : ""}</div></div>` +
+      `<b style="font-size:16px;white-space:nowrap;color:${it.amount > 0 ? "#4fa08b" : "var(--text)"}">${it.amount > 0 ? "+" : ""}${yen(Math.abs(it.amount))}</b>`;
+    d.querySelector(".t").textContent = [it.store, it.memo].filter(Boolean).join(" ") || it.category;
     d.onclick = () => editMoney(it);
     el.appendChild(d);
   }
@@ -1032,8 +1058,11 @@ function renderPeriod(key, income) {
   // 合計の下にひとこと（先月・いつもの月と比べて）
   let cmp = "";
   if (!income && !isYear) {
-    const prev = monthTotal(iso(new Date(yy, mm - 2, 1)).slice(0, 7)), avg6 = avgMonths(key, 6);
-    cmp = [prev && `先月 ${yen(prev)}`, avg6 && `いつもの月 ${yen(avg6)}` + (avg6 ? `（${total >= avg6 ? "+" : "−"}${yen(Math.abs(total - avg6))}）` : "")].filter(Boolean).join("　");
+    // 今月は「先月の同じ日まで」と比べる（月の途中で1か月分と比べると、いつも少なく見えるため）
+    const pk = iso(new Date(yy, mm - 2, 1)).slice(0, 7), today = todayIso(), isCur = today.startsWith(key), dd = +today.slice(8);
+    const prev = isCur ? money.items.filter((it) => it.amount < 0 && it.day.startsWith(pk) && +it.day.slice(8) <= dd).reduce((a, it) => a - it.amount, 0) : monthTotal(pk);
+    const avg6 = avgMonths(key, 6);
+    cmp = [prev && `${isCur ? `先月の${dd}日まで` : "先月"} ${yen(prev)}（${total >= prev ? "+" : "−"}${yen(Math.abs(total - prev))}）`, avg6 && `いつもの月 ${yen(avg6)}`].filter(Boolean).join("　");
   } else if (!income && isYear) {
     const cur = todayIso(), lastM = yy === +cur.slice(0, 4) ? +cur.slice(5, 7) : 12;
     let t1 = 0; for (let mo = 1; mo <= lastM; mo++) t1 += monthTotal(`${yy - 1}-${pad(mo)}`);
@@ -1041,10 +1070,16 @@ function renderPeriod(key, income) {
   }
   $("mSum").innerHTML = ""; $("mSum").style.display = "none";
   // 一覧（アプリと同じ: 合計 → カテゴリーごと。押すと中身）
-  const row = (dot, label, v, extra = "") => `<div class="row" style="border-bottom:1px solid var(--line);padding:9px 2px;cursor:pointer" ${extra}>` +
-    `${dot ? `<span style="color:${dot};font-size:14px">●</span>` : ""}<span class="grow" style="font-size:15px">${label}</span><span style="font-size:15px">${yen(v)}</span><span class="sub">›</span></div>`;
-  let h = row(null, "合計", total) + (cmp ? `<div class="sub" style="padding:2px 2px 6px">${cmp}</div>` : "");
-  for (const n of names) {
+  // 2026-12-09 本人「見づらい」→ 多い順・割合（%）と細い棒・0円のカテゴリーは下に1行でまとめる
+  const row = (dot, label, v, extra = "") => `<div style="border-bottom:1px solid var(--line);padding:9px 2px 7px;cursor:pointer" ${extra}><div class="row">` +
+    `${dot ? `<span style="color:${dot};font-size:14px">●</span>` : ""}<span class="grow" style="font-size:15px">${label}</span>` +
+    (dot && total ? `<span class="sub" style="width:38px;text-align:right">${Math.round(v / total * 100)}%</span>` : "") +
+    `<b style="font-size:16px;min-width:76px;text-align:right">${yen(v)}</b><span class="sub">›</span></div>` +
+    (dot && total ? `<div style="height:5px;border-radius:3px;background:var(--track);margin:5px 0 0 22px"><div style="height:5px;border-radius:3px;width:${(v / total * 100).toFixed(1)}%;background:${dot}"></div></div>` : "") + `</div>`;
+  let h = `<div class="row" style="padding:10px 2px 2px"><span class="grow" style="font-size:15px">合計</span><b style="font-size:22px">${yen(total)}</b></div>` +
+    (cmp ? `<div class="sub" style="padding:0 2px 8px;border-bottom:1px solid var(--line)">${cmp}</div>` : "");
+  const zero = names.filter((n) => !by[n]);
+  for (const n of names.filter((n) => by[n]).sort((a, b) => by[b] - by[a])) {
     h += row(colors[n], n, by[n] || 0, `data-cat="${n}"`);
     if (mOpenCat === n) {
       const its = list.filter((it) => it.category === n).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
@@ -1052,6 +1087,7 @@ function renderPeriod(key, income) {
         `<span class="grow" style="font-size:13px">${String([it.store, it.memo].filter(Boolean).join(" ") || "（メモなし）").replace(/</g, "&lt;").slice(0, 40)}</span><span style="font-size:13px">${yen(Math.abs(it.amount))}</span></div>`).join("") : '<div class="sub">なし</div>') + "</div>";
     }
   }
+  if (zero.length && total) h += `<div class="sub" style="padding:8px 2px">0円: ${zero.join("・")}</div>`;
   if (isYear && !income) {  // 年間: 月ごとの棒（1色・今の月だけ濃く）
     const W = 620, H = 150, L = 34, B = 20, vals = Array.from({ length: 12 }, (_, i) => monthTotal(`${yy}-${pad(i + 1)}`)), mx = Math.max(1, ...vals) * 1.15, cw = (W - L) / 12;
     const yv = (v) => 6 + (1 - v / mx) * (H - 6 - B), curKey = todayIso().slice(0, 7);
@@ -1447,7 +1483,8 @@ const S_KIND = { anime: "アニメ", manga: "漫画", game: "ゲーム", movie: 
 const S_WIKI = { game: " ゲーム", movie: " 映画", drama: " ドラマ" };
 const S_TAGS = ["感動", "面白い", "楽しい", "考えさせられる", "キャラ", "作画・音楽"];
 const S_STATUS = { done: "見た・やった", doing: "途中", want: "気になる", drop: "やめた" };
-let sk = null, sKind = "anime", sSub = "add", sFilt = "all", sBusy = false;
+let sk = null, sKind = "anime", sSub = "add", sFilt = "all", sBusy = false, sSort = localStorage.getItem("kibun_s_sort") || "hi";
+const S_SORT = [["hi", "点が高い"], ["lo", "点が低い"], ["day", "見た日"], ["new", "記録順"], ["name", "名前"]];
 const sNew = () => ({ kind: sKind, title: "", src: "manual", src_id: null, cover: null, status: "done", base: null, plus: false,
   tags: [], again: false, memo: "", day: iso(jstNow()), price: "" });
 let sF = sNew();
@@ -1458,7 +1495,7 @@ async function reloadSakuhin() {
 }
 function sGrab() {
   if (!$("sTitle")) return;
-  sF.title = $("sTitle").value; sF.day = $("sDay").value; sF.price = $("sPrice").value; sF.memo = $("sMemo").value;
+  sF.title = $("sTitle").value; sF.day = $("sDay").value; sF.memo = $("sMemo").value;
 }
 async function sSearch() {
   const q = $("sQ").value.trim(); if (!q) return;
@@ -1507,8 +1544,6 @@ function renderSForm() {
     `<div class="chips">${S_TAGS.map((t) => `<button data-tag="${t}" class="${f.tags.includes(t) ? "sel" : ""}">${t}</button>`).join("")}</div>` +
     `<div class="chips" style="margin-top:8px"><button data-again class="${f.again ? "sel" : ""}">🔁 もう一度見たい</button></div>` +
     `<div class="row" style="margin-top:12px"><span class="sub">終わった日</span><input type="date" id="sDay" value="${escH(f.day || "")}"></div>` +
-    `<div class="row" style="margin-top:6px"><span class="sub">買ったお金</span><input id="sPrice" inputmode="numeric" value="${escH(f.price ?? "")}" placeholder="円" style="width:110px">` +
-    `<span class="sub">→ 家計簿に「趣味」で入る</span></div>` +
     `<textarea id="sMemo" placeholder="ひとこと" style="margin-top:8px">${escH(f.memo || "")}</textarea>` +
     `<button class="main" id="sSave" style="margin-top:8px">保存</button>` +
     (f.id ? `<div class="row" style="margin-top:8px"><button class="small" id="sCancel">やめる</button><button class="small" id="sDel">この作品を消す</button></div>` : "");
@@ -1522,7 +1557,7 @@ function renderSForm() {
   $("sSave").onclick = sSave;
   if ($("sCancel")) $("sCancel").onclick = () => { sF = sNew(); renderSakuhin(); };
   if ($("sDel")) $("sDel").onclick = async () => {
-    if (!confirm(`「${sF.title}」を消しますか？（家計簿に入れたお金も消えます）`)) return;
+    if (!confirm(`「${sF.title}」を消しますか？${sF.price ? "（前に家計簿に入れたお金も消えます）" : ""}`)) return;
     try { await rpc("sakuhin_del", { token: token(), item_id: sF.id }); toast("消しました"); sF = sNew(); await reloadSakuhin(); reloadMoney(); show("s:list"); }
     catch (e) { toast("消せませんでした"); }
   };
@@ -1530,12 +1565,13 @@ function renderSForm() {
 async function sSave() {
   sGrab(); const f = sF;
   if (!f.title.trim()) { toast("作品名を入れてください"); return; }
+  // 2026-12-09 本人「作品の買ったお金はいらない」→ 入力欄は消した。前に入れた分は消さずにそのまま送る（家計簿の行も残る）
   const price = parseInt(String(f.price ?? "").replace(/[^\d]/g, ""), 10) || null;
   if (sBusy) return; sBusy = true;
   try {
     await rpc("sakuhin_save", { token: token(), p: { id: f.id || null, kind: f.kind, title: f.title.trim(), src: f.src, src_id: f.src_id,
       cover: f.cover, status: f.status, score: sScore(f), tags: f.tags, again: f.again, memo: f.memo, day: f.day || null, price } });
-    toast(price ? "保存しました（家計簿にも入れました）" : "保存しました");
+    toast("保存しました");
     sF = sNew(); $("sQ").value = ""; $("sHits").innerHTML = "";
     await reloadSakuhin(); if (price || f.id) reloadMoney(); show("s:list");
   } catch (e) { const m = /"message":"([^"]+)"/.exec(e.message); toast(m ? m[1] : "保存できませんでした"); }
@@ -1548,22 +1584,32 @@ function renderSList() {
   const rows = Object.entries(S_KIND).map(([k, v]) => {
     const xs = sk.filter((s) => s.kind === k), done = xs.filter((s) => s.status === "done"), sc = done.filter((s) => s.score);
     const avg = sc.length ? (sc.reduce((a, s) => a + +s.score, 0) / sc.length).toFixed(1) : "－";
-    const yMoney = xs.filter((s) => s.price && (s.day || s.updated_at || "").startsWith(year)).reduce((a, s) => a + s.price, 0);
-    return `<tr><td>${v}</td><td style="text-align:right">${done.length}本</td><td style="text-align:right">平均 ${avg}</td><td style="text-align:right">${year}年 ${yen(yMoney)}</td></tr>`;
+    const yDone = done.filter((s) => (s.day || "").startsWith(year)).length;
+    return `<tr><td>${v}</td><td style="text-align:right">${done.length}本</td><td style="text-align:right">${year}年 ${yDone}本</td><td style="text-align:right">平均 ${avg}</td></tr>`;
   }).join("");
-  $("sSum").innerHTML = `<h2>まとめ</h2><table style="width:100%;font-size:13px;margin-top:6px">${rows}</table>` +
-    `<div class="sub" style="margin-top:4px">お金は「買ったお金」を入れた分（家計簿の「趣味」にも入っています）</div>`;
+  $("sSum").innerHTML = `<h2>まとめ</h2><table style="width:100%;font-size:13px;margin-top:6px">${rows}</table>`;
   const F = [["all", "ぜんぶ"], ["anime", "アニメ"], ["manga", "漫画"], ["game", "ゲーム"], ["movie", "映画"], ["drama", "ドラマ"], ["again", "🔁 もう一度"], ["want", "気になる"]];
   $("sFilter").innerHTML = F.map(([k, v]) => `<button data-sf="${k}" class="${sFilt === k ? "sel" : ""}">${v}</button>`).join("");
   $("sFilter").querySelectorAll("[data-sf]").forEach((b) => b.onclick = () => { sFilt = b.dataset.sf; renderSList(); });
+  // 2026-12-09 本人「一覧は並び直しできるように。評価順とか」
+  $("sSort").innerHTML = S_SORT.map(([k, v]) => `<button data-ss="${k}" class="${sSort === k ? "sel" : ""}">${v}</button>`).join("");
+  $("sSort").querySelectorAll("[data-ss]").forEach((b) => b.onclick = () => { sSort = b.dataset.ss; localStorage.setItem("kibun_s_sort", sSort); renderSList(); });
+  const upd = (a, b) => String(b.updated_at).localeCompare(String(a.updated_at)), sc = (s) => s.score ? +s.score : null;
+  const CMP = {
+    hi: (a, b) => (sc(b) ?? -1) - (sc(a) ?? -1) || upd(a, b),
+    lo: (a, b) => (sc(a) ?? 99) - (sc(b) ?? 99) || upd(a, b),
+    day: (a, b) => String(b.day || "").localeCompare(String(a.day || "")) || upd(a, b),
+    new: upd,
+    name: (a, b) => a.title.localeCompare(b.title, "ja"),
+  };
   const xs = sk.filter((s) => sFilt === "all" || s.kind === sFilt || (sFilt === "again" && s.again) || (sFilt === "want" && s.status === "want"))
-    .sort((a, b) => (+b.score || 0) - (+a.score || 0) || String(b.updated_at).localeCompare(String(a.updated_at)));
+    .sort(CMP[sSort] || CMP.hi);
   $("sItems").innerHTML = xs.length ? "" : '<div class="sub" style="padding:8px">まだありません。「記録」からつけてみてください</div>';
   for (const s of xs) {
     const c = document.createElement("section"); c.className = "card"; c.style.cssText = "display:flex;flex-direction:row;gap:10px;align-items:center;text-align:left;cursor:pointer;margin-top:8px";
     c.innerHTML = (s.cover ? `<img src="${escH(s.cover)}" style="width:44px;height:62px;object-fit:cover;border-radius:8px">` : "") +
       `<div style="flex:1;min-width:0"><b>${escH(s.title)}</b>${s.again ? " 🔁" : ""}` +
-      `<div class="sub">${S_KIND[s.kind]}・${S_STATUS[s.status]}${s.price ? "・" + yen(s.price) : ""}${s.day ? "・" + s.day.slice(0, 7).replace("-", "/") : ""}</div>` +
+      `<div class="sub">${S_KIND[s.kind]}・${S_STATUS[s.status]}${s.day ? "・" + s.day.slice(0, 7).replace("-", "/") : ""}</div>` +
       `<div class="sub">${(s.tags || []).join(" / ")}</div></div>` +
       `<div style="font-size:22px;font-weight:800">${s.score ? +s.score : "－"}</div>`;
     c.onclick = () => { sKind = s.kind; sF = { ...s, base: s.score ? Math.floor(+s.score) : null, plus: s.score ? +s.score % 1 !== 0 : false,
