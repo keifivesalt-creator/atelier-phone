@@ -333,7 +333,7 @@
   </div>
 
   <!-- 2026-12-09 本人「アニメ漫画ゲームの評価アプリ・お金のやつと統合」。評価のしかたはノートPCで決めたもの
-       （総合点1〜5・好きなら+0.5・アニメと漫画は5まで・ゲームは5.5まで／良さのタグ6つ／もう一度見たい）。
+       （総合点1〜5・好きなら+0.5・ゲームだけ5.5まで・ほかは5まで／良さのタグ6つ／もう一度見たい）。
        買ったお金を入れると家計簿に「趣味」で入る。データは Supabase sakuhin（atelier_agent/supabase/step15_sakuhin.sql） -->
   <div id="pageSakuhin" hidden>
     <div id="sAdd">
@@ -358,7 +358,7 @@
   <button data-area="money"><span class="ic">🍯</span>お金</button>
   <button data-area="kokoro" class="sel"><span class="ic">🧸</span>こころ</button>
   <button data-area="jikan"><span class="ic">⏰</span>時間</button>
-  <button data-area="sakuhin"><span class="ic">🎮</span>作品</button>
+  <button data-area="sakuhin"><span class="ic">🎬</span>作品</button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -1441,9 +1441,10 @@ function renderYasumi() {
   });
 }
 
-// ---------- 作品（アニメ・漫画・ゲーム）2026-12-09 ----------
-// 検索: アニメ・漫画は AniList（キー不要）、ゲームと見つからないときは日本語版 Wikipedia。見つからなければ名前を手で書けばよい
-const S_KIND = { anime: "アニメ", manga: "漫画", game: "ゲーム" };
+// ---------- 作品（アニメ・漫画・ゲーム・映画・ドラマ）2026-12-09 ----------
+// 検索: アニメ・漫画は AniList（キー不要）、ゲーム・映画・ドラマと見つからないときは日本語版 Wikipedia（画像つき）。見つからなければ名前を手で書けばよい
+const S_KIND = { anime: "アニメ", manga: "漫画", game: "ゲーム", movie: "映画", drama: "ドラマ" };
+const S_WIKI = { game: " ゲーム", movie: " 映画", drama: " ドラマ" };
 const S_TAGS = ["感動", "面白い", "楽しい", "考えさせられる", "キャラ", "作画・音楽"];
 const S_STATUS = { done: "見た・やった", doing: "途中", want: "気になる", drop: "やめた" };
 let sk = null, sKind = "anime", sSub = "add", sFilt = "all", sBusy = false;
@@ -1464,7 +1465,7 @@ async function sSearch() {
   const box = $("sHits"); box.innerHTML = '<div class="sub">さがし中…</div>';
   try {
     let hits = [];
-    if (sKind !== "game") {
+    if (sKind === "anime" || sKind === "manga") {
       const query = "query($q:String,$t:MediaType){Page(perPage:8){media(search:$q,type:$t){id title{native romaji} coverImage{medium} startDate{year} format}}}";
       const r = await fetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ query, variables: { q, t: sKind === "anime" ? "ANIME" : "MANGA" } }) }).then((r) => r.json());
@@ -1472,11 +1473,13 @@ async function sSearch() {
         sub: [m.startDate && m.startDate.year, m.format].filter(Boolean).join("・"), src: "anilist", src_id: String(m.id),
         cover: m.coverImage && m.coverImage.medium }));
     }
-    if (sKind === "game" || !hits.length) {
-      const u = "https://ja.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=8&srsearch=" +
-        encodeURIComponent(q + (sKind === "game" ? " ゲーム" : ""));
+    if (S_WIKI[sKind] || !hits.length) {
+      const u = "https://ja.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=8&prop=pageimages|description&piprop=thumbnail&pithumbsize=120&format=json&origin=*&gsrsearch=" +
+        encodeURIComponent(q + (S_WIKI[sKind] || ""));
       const r = await fetch(u).then((r) => r.json());
-      hits = hits.concat(((r.query && r.query.search) || []).map((s) => ({ title: s.title, sub: "Wikipedia", src: "wiki", src_id: String(s.pageid), cover: null })));
+      const pg = Object.values((r.query && r.query.pages) || {}).sort((a, b) => a.index - b.index);
+      hits = hits.concat(pg.map((s) => ({ title: s.title, sub: s.description || "Wikipedia", src: "wiki", src_id: String(s.pageid),
+        cover: s.thumbnail ? s.thumbnail.source : null })));
     }
     box.innerHTML = hits.length ? "" : '<div class="sub">見つかりませんでした。下にそのまま名前を書いてもOK</div>';
     for (const h of hits) {
@@ -1550,7 +1553,7 @@ function renderSList() {
   }).join("");
   $("sSum").innerHTML = `<h2>まとめ</h2><table style="width:100%;font-size:13px;margin-top:6px">${rows}</table>` +
     `<div class="sub" style="margin-top:4px">お金は「買ったお金」を入れた分（家計簿の「趣味」にも入っています）</div>`;
-  const F = [["all", "ぜんぶ"], ["anime", "アニメ"], ["manga", "漫画"], ["game", "ゲーム"], ["again", "🔁 もう一度"], ["want", "気になる"]];
+  const F = [["all", "ぜんぶ"], ["anime", "アニメ"], ["manga", "漫画"], ["game", "ゲーム"], ["movie", "映画"], ["drama", "ドラマ"], ["again", "🔁 もう一度"], ["want", "気になる"]];
   $("sFilter").innerHTML = F.map(([k, v]) => `<button data-sf="${k}" class="${sFilt === k ? "sel" : ""}">${v}</button>`).join("");
   $("sFilter").querySelectorAll("[data-sf]").forEach((b) => b.onclick = () => { sFilt = b.dataset.sf; renderSList(); });
   const xs = sk.filter((s) => sFilt === "all" || s.kind === sFilt || (sFilt === "again" && s.again) || (sFilt === "want" && s.status === "want"))
