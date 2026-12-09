@@ -118,6 +118,17 @@
       <div class="sum" id="moodDesc"></div>
     </section>
 
+    <!-- 2026-12-10 本人「日記つける・文字打つのめんどくさいから音声入力」→ 一言(note)を上に出して 🎤 で話して入れる -->
+    <section class="card">
+      <h2>今日のひとこと（日記）</h2>
+      <div class="sub">🎤 を押して話すだけ。もう一度押すと止まる。1行でOK・書かない日もOK。</div>
+      <div class="row" style="align-items:stretch">
+        <textarea id="note" class="grow" placeholder="今日いちばん○○だったこと" style="min-height:64px"></textarea>
+        <button id="micBtn" style="flex:none;width:56px;font-size:24px">🎤</button>
+      </div>
+      <div class="sub" id="micMsg"></div>
+    </section>
+
     <section class="card">
       <h2>睡眠（わかれば）</h2>
       <div class="kv">
@@ -177,7 +188,7 @@
       <h2>できごと・メモ</h2>
       <div class="chips" id="tags"></div>
       <div class="row"><input id="tagNew" class="grow" placeholder="タグを足す（例: 教室）"><button class="small" id="tagAdd">足す</button></div>
-      <textarea id="note" placeholder="一言（なくてもOK）"></textarea>
+      <div class="sub">ひとことは上の「今日のひとこと」へ</div>
     </section>
 
     <button class="main" id="saveDay">保存</button>
@@ -567,7 +578,7 @@ function loadForm(day) {
   // くわしい欄に何か入っている日だけ、最初から開いておく
   const sl = form.sleep;
   $("more").open = !!(form.anxiety != null || form.irritability != null || form.energy != null || form.extra.urge != null
-    || form.extra.urge_note || form.tags.length || form.note || sl.bed || sl.up || sl.latency != null || sl.quality != null
+    || form.extra.urge_note || form.tags.length || sl.bed || sl.up || sl.latency != null || sl.quality != null
     || sl.awake.length);
 }
 $("day").onchange = () => $("day").value && loadForm($("day").value);
@@ -575,6 +586,29 @@ $("prevDay").onclick = () => loadForm(iso(addDays(fromIso($("day").value), -1)))
 // 2026-12-09 本人「日付の右がきいてない」: 朝5時までは前の日あつかいで ▶ が黙って止まっていた → カレンダーの今日まで進める・止まるときは薄く＋ひとこと
 $("nextDay").onclick = () => { const n = iso(addDays(fromIso($("day").value), 1)); if (n <= iso(jstNow())) loadForm(n); else toast("今日より先はまだ書けません"); };
 $("saveQuick").onclick = () => $("saveDay").onclick();
+
+// ---------- ひとことの音声入力（Web Speech API・ja-JP。使えない端末はキーボードのマイクを案内） ----------
+{
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, base = "";
+  const stop = () => { if (rec) { try { rec.stop(); } catch (e) { /* もう止まっている */ } } };
+  $("micBtn").onclick = (ev) => {
+    ev.preventDefault();
+    if (!SR) { $("micMsg").textContent = "この画面では直接の音声入力が使えません。欄を押して、キーボードのマイク🎤で話してください。"; $("note").focus(); return; }
+    if (rec) { stop(); return; }
+    rec = new SR(); rec.lang = "ja-JP"; rec.interimResults = true; rec.continuous = true;
+    base = $("note").value; if (base && !/[\s。、！？]$/.test(base)) base += "。";
+    rec.onresult = (e) => {
+      let fin = "", mid = "";
+      for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript) : (mid += e.results[i][0].transcript));
+      $("note").value = base + fin + mid;
+    };
+    rec.onerror = (e) => { $("micMsg").textContent = e.error === "not-allowed" ? "マイクが許可されていません（設定でこのページのマイクを許可）" : "うまく聞き取れませんでした（" + e.error + "）"; };
+    rec.onend = () => { rec = null; $("micBtn").textContent = "🎤"; $("micBtn").style.background = ""; if (!$("micMsg").textContent.startsWith("うまく") && !$("micMsg").textContent.startsWith("マイク")) $("micMsg").textContent = "止めました。直すところがあれば直して「保存」"; };
+    try { rec.start(); $("micBtn").textContent = "⏹"; $("micBtn").style.background = "var(--down)"; $("micMsg").textContent = "聞いています…話してください"; }
+    catch (e) { rec = null; $("micMsg").textContent = "音声入力を始められませんでした。キーボードのマイク🎤を使ってください。"; }
+  };
+}
 $("saveDay").onclick = async () => {
   const s = form.sleep;
   const clean = (l) => l.filter((r) => r.from && r.to);
