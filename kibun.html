@@ -331,6 +331,26 @@
         命の危険があるときは 119 へ。</div>
     </section>
   </div>
+
+  <!-- 2026-12-09 本人「アニメ漫画ゲームの評価アプリ・お金のやつと統合」。評価のしかたはノートPCで決めたもの
+       （総合点1〜5・好きなら+0.5・アニメと漫画は5まで・ゲームは5.5まで／良さのタグ6つ／もう一度見たい）。
+       買ったお金を入れると家計簿に「趣味」で入る。データは Supabase sakuhin（atelier_agent/supabase/step15_sakuhin.sql） -->
+  <div id="pageSakuhin" hidden>
+    <div id="sAdd">
+      <section class="card">
+        <div class="chips" id="sKind"></div>
+        <div class="row" style="margin-top:8px"><input id="sQ" placeholder="作品名で検索" style="flex:1;min-width:0">
+          <button class="small" id="sSearch">検索</button></div>
+        <div id="sHits" style="margin-top:6px"></div>
+      </section>
+      <section class="card" id="sForm"></section>
+    </div>
+    <div id="sList" hidden>
+      <section class="card" id="sSum"></section>
+      <div class="chips" id="sFilter" style="margin:8px 0"></div>
+      <div id="sItems"></div>
+    </div>
+  </div>
 </main>
 
 <nav class="tabs" id="tabs" hidden>
@@ -338,6 +358,7 @@
   <button data-area="money"><span class="ic">🍯</span>お金</button>
   <button data-area="kokoro" class="sel"><span class="ic">🧸</span>こころ</button>
   <button data-area="jikan"><span class="ic">⏰</span>時間</button>
+  <button data-area="sakuhin"><span class="ic">🎮</span>作品</button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -1420,22 +1441,162 @@ function renderYasumi() {
   });
 }
 
+// ---------- 作品（アニメ・漫画・ゲーム）2026-12-09 ----------
+// 検索: アニメ・漫画は AniList（キー不要）、ゲームと見つからないときは日本語版 Wikipedia。見つからなければ名前を手で書けばよい
+const S_KIND = { anime: "アニメ", manga: "漫画", game: "ゲーム" };
+const S_TAGS = ["感動", "面白い", "楽しい", "考えさせられる", "キャラ", "作画・音楽"];
+const S_STATUS = { done: "見た・やった", doing: "途中", want: "気になる", drop: "やめた" };
+let sk = null, sKind = "anime", sSub = "add", sFilt = "all", sBusy = false;
+const sNew = () => ({ kind: sKind, title: "", src: "manual", src_id: null, cover: null, status: "done", base: null, plus: false,
+  tags: [], again: false, memo: "", day: iso(jstNow()), price: "" });
+let sF = sNew();
+const sScore = (f) => f.base ? Math.min(f.base + (f.plus ? 0.5 : 0), f.kind === "game" ? 5.5 : 5) : null;
+async function reloadSakuhin() {
+  try { sk = await rpc("sakuhin_get", { token: token() }); } catch (e) { if (!sk) sk = { err: e.message }; }
+  if (page === "pageSakuhin") renderSakuhin();
+}
+function sGrab() {
+  if (!$("sTitle")) return;
+  sF.title = $("sTitle").value; sF.day = $("sDay").value; sF.price = $("sPrice").value; sF.memo = $("sMemo").value;
+}
+async function sSearch() {
+  const q = $("sQ").value.trim(); if (!q) return;
+  const box = $("sHits"); box.innerHTML = '<div class="sub">さがし中…</div>';
+  try {
+    let hits = [];
+    if (sKind !== "game") {
+      const query = "query($q:String,$t:MediaType){Page(perPage:8){media(search:$q,type:$t){id title{native romaji} coverImage{medium} startDate{year} format}}}";
+      const r = await fetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query, variables: { q, t: sKind === "anime" ? "ANIME" : "MANGA" } }) }).then((r) => r.json());
+      hits = ((r.data && r.data.Page && r.data.Page.media) || []).map((m) => ({ title: m.title.native || m.title.romaji,
+        sub: [m.startDate && m.startDate.year, m.format].filter(Boolean).join("・"), src: "anilist", src_id: String(m.id),
+        cover: m.coverImage && m.coverImage.medium }));
+    }
+    if (sKind === "game" || !hits.length) {
+      const u = "https://ja.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=8&srsearch=" +
+        encodeURIComponent(q + (sKind === "game" ? " ゲーム" : ""));
+      const r = await fetch(u).then((r) => r.json());
+      hits = hits.concat(((r.query && r.query.search) || []).map((s) => ({ title: s.title, sub: "Wikipedia", src: "wiki", src_id: String(s.pageid), cover: null })));
+    }
+    box.innerHTML = hits.length ? "" : '<div class="sub">見つかりませんでした。下にそのまま名前を書いてもOK</div>';
+    for (const h of hits) {
+      const b = document.createElement("button"); b.className = "small";
+      b.style.cssText = "display:flex;gap:8px;align-items:center;width:100%;text-align:left;margin:3px 0";
+      b.innerHTML = (h.cover ? `<img src="${escH(h.cover)}" style="width:32px;height:44px;object-fit:cover;border-radius:6px">` : "") +
+        `<span><b>${escH(h.title)}</b><br><span class="sub">${escH(h.sub)}</span></span>`;
+      b.onclick = () => { sGrab(); Object.assign(sF, { title: h.title, src: h.src, src_id: h.src_id, cover: h.cover || null }); box.innerHTML = ""; renderSForm(); };
+      box.appendChild(b);
+    }
+  } catch (e) { box.innerHTML = '<div class="err">検索できませんでした（そのまま名前を書いてもOK）</div>'; }
+}
+function renderSForm() {
+  const f = sF, sc = sScore(f), noPlus = f.base === 5 && f.kind !== "game";
+  $("sForm").innerHTML =
+    (f.cover ? `<img src="${escH(f.cover)}" style="float:right;width:56px;border-radius:8px;margin-left:8px">` : "") +
+    `<div class="sub">${S_KIND[f.kind]}${f.id ? "（直す）" : ""}</div>` +
+    `<input id="sTitle" value="${escH(f.title)}" placeholder="作品名" style="width:100%;margin:4px 0">` +
+    `<div class="chips">${Object.entries(S_STATUS).map(([k, v]) => `<button data-st="${k}" class="${f.status === k ? "sel" : ""}">${v}</button>`).join("")}</div>` +
+    `<div style="margin-top:12px"><b>総合点</b> <span style="font-size:24px;font-weight:800;margin-left:6px">${sc ?? "－"}</span>` +
+    `<span class="sub"> ${f.kind === "game" ? "（ゲームは 5.5 まで）" : "（5 まで）"}</span></div>` +
+    `<div class="chips">${[1, 2, 3, 4, 5].map((n) => `<button data-base="${n}" class="${f.base === n ? "sel" : ""}" style="min-width:44px">${n}</button>`).join("")}` +
+    `<button data-plus class="${f.plus && !noPlus ? "sel" : ""}" ${noPlus ? "disabled" : ""}>好き ＋0.5</button></div>` +
+    `<div style="margin-top:12px"><b>良かったところ</b></div>` +
+    `<div class="chips">${S_TAGS.map((t) => `<button data-tag="${t}" class="${f.tags.includes(t) ? "sel" : ""}">${t}</button>`).join("")}</div>` +
+    `<div class="chips" style="margin-top:8px"><button data-again class="${f.again ? "sel" : ""}">🔁 もう一度見たい</button></div>` +
+    `<div class="row" style="margin-top:12px"><span class="sub">終わった日</span><input type="date" id="sDay" value="${escH(f.day || "")}"></div>` +
+    `<div class="row" style="margin-top:6px"><span class="sub">買ったお金</span><input id="sPrice" inputmode="numeric" value="${escH(f.price ?? "")}" placeholder="円" style="width:110px">` +
+    `<span class="sub">→ 家計簿に「趣味」で入る</span></div>` +
+    `<textarea id="sMemo" placeholder="ひとこと" style="margin-top:8px">${escH(f.memo || "")}</textarea>` +
+    `<button class="main" id="sSave" style="margin-top:8px">保存</button>` +
+    (f.id ? `<div class="row" style="margin-top:8px"><button class="small" id="sCancel">やめる</button><button class="small" id="sDel">この作品を消す</button></div>` : "");
+  const re = (fn) => () => { sGrab(); fn(); renderSForm(); };
+  $("sForm").querySelectorAll("[data-st]").forEach((b) => b.onclick = re(() => sF.status = b.dataset.st));
+  $("sForm").querySelectorAll("[data-base]").forEach((b) => b.onclick = re(() => { const n = +b.dataset.base; sF.base = sF.base === n ? null : n; }));
+  $("sForm").querySelector("[data-plus]").onclick = re(() => sF.plus = !sF.plus);
+  $("sForm").querySelectorAll("[data-tag]").forEach((b) => b.onclick = re(() => { const t = b.dataset.tag;
+    sF.tags = sF.tags.includes(t) ? sF.tags.filter((x) => x !== t) : [...sF.tags, t]; }));
+  $("sForm").querySelector("[data-again]").onclick = re(() => sF.again = !sF.again);
+  $("sSave").onclick = sSave;
+  if ($("sCancel")) $("sCancel").onclick = () => { sF = sNew(); renderSakuhin(); };
+  if ($("sDel")) $("sDel").onclick = async () => {
+    if (!confirm(`「${sF.title}」を消しますか？（家計簿に入れたお金も消えます）`)) return;
+    try { await rpc("sakuhin_del", { token: token(), item_id: sF.id }); toast("消しました"); sF = sNew(); await reloadSakuhin(); reloadMoney(); show("s:list"); }
+    catch (e) { toast("消せませんでした"); }
+  };
+}
+async function sSave() {
+  sGrab(); const f = sF;
+  if (!f.title.trim()) { toast("作品名を入れてください"); return; }
+  const price = parseInt(String(f.price ?? "").replace(/[^\d]/g, ""), 10) || null;
+  if (sBusy) return; sBusy = true;
+  try {
+    await rpc("sakuhin_save", { token: token(), p: { id: f.id || null, kind: f.kind, title: f.title.trim(), src: f.src, src_id: f.src_id,
+      cover: f.cover, status: f.status, score: sScore(f), tags: f.tags, again: f.again, memo: f.memo, day: f.day || null, price } });
+    toast(price ? "保存しました（家計簿にも入れました）" : "保存しました");
+    sF = sNew(); $("sQ").value = ""; $("sHits").innerHTML = "";
+    await reloadSakuhin(); if (price || f.id) reloadMoney(); show("s:list");
+  } catch (e) { const m = /"message":"([^"]+)"/.exec(e.message); toast(m ? m[1] : "保存できませんでした"); }
+  sBusy = false;
+}
+function renderSList() {
+  if (!sk) { $("sItems").innerHTML = '<div class="sub">読みこみ中…</div>'; $("sSum").innerHTML = ""; return; }
+  if (sk.err) { $("sItems").innerHTML = `<div class="err">読みこめませんでした: ${escH(sk.err.slice(0, 80))}</div>`; return; }
+  const yen = (n) => "¥" + n.toLocaleString(), year = String(jstNow().getFullYear());
+  const rows = Object.entries(S_KIND).map(([k, v]) => {
+    const xs = sk.filter((s) => s.kind === k), done = xs.filter((s) => s.status === "done"), sc = done.filter((s) => s.score);
+    const avg = sc.length ? (sc.reduce((a, s) => a + +s.score, 0) / sc.length).toFixed(1) : "－";
+    const yMoney = xs.filter((s) => s.price && (s.day || s.updated_at || "").startsWith(year)).reduce((a, s) => a + s.price, 0);
+    return `<tr><td>${v}</td><td style="text-align:right">${done.length}本</td><td style="text-align:right">平均 ${avg}</td><td style="text-align:right">${year}年 ${yen(yMoney)}</td></tr>`;
+  }).join("");
+  $("sSum").innerHTML = `<h2>まとめ</h2><table style="width:100%;font-size:13px;margin-top:6px">${rows}</table>` +
+    `<div class="sub" style="margin-top:4px">お金は「買ったお金」を入れた分（家計簿の「趣味」にも入っています）</div>`;
+  const F = [["all", "ぜんぶ"], ["anime", "アニメ"], ["manga", "漫画"], ["game", "ゲーム"], ["again", "🔁 もう一度"], ["want", "気になる"]];
+  $("sFilter").innerHTML = F.map(([k, v]) => `<button data-sf="${k}" class="${sFilt === k ? "sel" : ""}">${v}</button>`).join("");
+  $("sFilter").querySelectorAll("[data-sf]").forEach((b) => b.onclick = () => { sFilt = b.dataset.sf; renderSList(); });
+  const xs = sk.filter((s) => sFilt === "all" || s.kind === sFilt || (sFilt === "again" && s.again) || (sFilt === "want" && s.status === "want"))
+    .sort((a, b) => (+b.score || 0) - (+a.score || 0) || String(b.updated_at).localeCompare(String(a.updated_at)));
+  $("sItems").innerHTML = xs.length ? "" : '<div class="sub" style="padding:8px">まだありません。「記録」からつけてみてください</div>';
+  for (const s of xs) {
+    const c = document.createElement("section"); c.className = "card"; c.style.cssText = "display:flex;flex-direction:row;gap:10px;align-items:center;text-align:left;cursor:pointer;margin-top:8px";
+    c.innerHTML = (s.cover ? `<img src="${escH(s.cover)}" style="width:44px;height:62px;object-fit:cover;border-radius:8px">` : "") +
+      `<div style="flex:1;min-width:0"><b>${escH(s.title)}</b>${s.again ? " 🔁" : ""}` +
+      `<div class="sub">${S_KIND[s.kind]}・${S_STATUS[s.status]}${s.price ? "・" + yen(s.price) : ""}${s.day ? "・" + s.day.slice(0, 7).replace("-", "/") : ""}</div>` +
+      `<div class="sub">${(s.tags || []).join(" / ")}</div></div>` +
+      `<div style="font-size:22px;font-weight:800">${s.score ? +s.score : "－"}</div>`;
+    c.onclick = () => { sKind = s.kind; sF = { ...s, base: s.score ? Math.floor(+s.score) : null, plus: s.score ? +s.score % 1 !== 0 : false,
+      tags: s.tags || [], price: s.price ?? "", memo: s.memo ?? "", day: s.day ?? "" }; show("s:add"); };
+    $("sItems").appendChild(c);
+  }
+}
+function renderSakuhin() {
+  $("sAdd").hidden = sSub !== "add"; $("sList").hidden = sSub !== "list";
+  $("sKind").innerHTML = Object.entries(S_KIND).map(([k, v]) => `<button data-sk="${k}" class="${sKind === k ? "sel" : ""}">${v}</button>`).join("");
+  $("sKind").querySelectorAll("[data-sk]").forEach((b) => b.onclick = () => { sGrab(); sKind = b.dataset.sk; sF.kind = sKind;
+    if (sF.kind !== "game" && sF.base === 5) sF.plus = false; $("sHits").innerHTML = ""; renderSakuhin(); });
+  if (sSub === "add") renderSForm(); else renderSList();
+}
+$("sSearch").onclick = sSearch;
+$("sQ").addEventListener("keydown", (e) => { if (e.key === "Enter") sSearch(); });
+
 // ---------- 画面の切りかえ ----------
 // 下は「こころ」「お金」の2つ。中身は上の切りかえ（2026-12-06）
 const AREAS = {
   kokoro: { title: "こころ", subs: [["pageDay", "今日"], ["pageNow", "いま"], ["pageGraph", "グラフ"], ["pageWeek", "週1"]] },
   money: { title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
   jikan: { title: "時間", subs: [["pageTime", "時間"]] },
+  sakuhin: { title: "作品", subs: [["s:add", "記録"], ["s:list", "一覧"]] },
 };
-let page = "pageDay", mSub = "home", lastSub = { kokoro: "pageDay", money: "m:home", jikan: "pageTime" };
+let page = "pageDay", mSub = "home", lastSub = { kokoro: "pageDay", money: "m:home", jikan: "pageTime", sakuhin: "s:add" };
 function show(p) {
-  const area = p.startsWith("m:") || p === "pageMoney" ? "money" : p === "pageTime" ? "jikan" : "kokoro";
+  const area = p.startsWith("m:") || p === "pageMoney" ? "money" : p === "pageTime" ? "jikan" : p.startsWith("s:") ? "sakuhin" : "kokoro";
   if (p === "pageMoney") p = "m:" + mSub;
   lastSub[area] = p;
   const moneyFirst = page !== "pageMoney" && area === "money";
   if (area === "money") { mSub = p.slice(2); p = "pageMoney"; }
+  if (area === "sakuhin") { sSub = p.slice(2); p = "pageSakuhin"; }
   page = p;
-  for (const id of ["pageDay", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageTime"]) $(id).hidden = id !== p;
+  for (const id of ["pageDay", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageTime", "pageSakuhin"]) $(id).hidden = id !== p;
+  if (p === "pageSakuhin") { renderSakuhin(); if (!sk || sk.err) reloadSakuhin(); }
   $("title").textContent = AREAS[area].title;
   const seg = $("subtabs"); seg.hidden = AREAS[area].subs.length < 2; seg.innerHTML = "";
   if (p === "pageTime") { renderTime(); renderYasumi(); renderSagyou(); reloadJikan().then(() => page === "pageTime" && renderTime()); reloadYasumi(); reloadSagyou(); }
