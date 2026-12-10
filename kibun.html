@@ -82,7 +82,34 @@
   td, th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
   svg text { fill: var(--sub); font-size: 10px; }
   details summary { cursor: pointer; color: var(--acc); font-size: 13px; }
-  #pageDay, #pageNow, #pageGraph, #pageMoney, #pageTime, #pageWeek { display: flex; flex-direction: column; gap: 12px; }
+  #pageDay, #pageDiaryW, #pageDiary, #pageNow, #pageGraph, #pageMoney, #pageTime, #pageWeek { display: flex; flex-direction: column; gap: 12px; }
+  /* 2026-12-11 本人「UI が動かしてる感がない」→ 押すと沈む・選ぶとポン・画面はスライドで入る・カードはふわっと順に */
+  button { transition: transform .12s ease, background-color .2s, color .2s, box-shadow .12s, opacity .2s;
+           -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  button:active { transform: scale(.93); }
+  button.main:active { transform: translateY(3px); box-shadow: 0 0 0 #a95a37; }
+  button.sel { animation: pop .3s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes pop { 0% { transform: scale(.88); } 60% { transform: scale(1.07); } 100% { transform: scale(1); } }
+  .tabs button .ic { transition: transform .3s cubic-bezier(.3,1.7,.5,1); }
+  .tabs button.sel .ic { transform: translateY(-3px) scale(1.2); }
+  .tabs button.sel { animation: none; }
+  .enter > *, .enter #diaryList > * { animation: cardIn .38s cubic-bezier(.2,.8,.25,1) both; }
+  .enter > *:nth-child(2), .enter #diaryList > *:nth-child(2) { animation-delay: .04s; }
+  .enter > *:nth-child(3), .enter #diaryList > *:nth-child(3) { animation-delay: .08s; }
+  .enter > *:nth-child(4), .enter #diaryList > *:nth-child(4) { animation-delay: .12s; }
+  .enter > *:nth-child(5), .enter #diaryList > *:nth-child(5) { animation-delay: .16s; }
+  .enter > *:nth-child(n+6), .enter #diaryList > *:nth-child(n+6) { animation-delay: .2s; }
+  @keyframes cardIn { from { opacity: 0; transform: translate(var(--dx, 0px), 14px) scale(.98); } to { opacity: 1; transform: none; } }
+  .toast { transform: translate(-50%, 18px) scale(.96); transition: opacity .25s, transform .35s cubic-bezier(.3,1.5,.5,1); }
+  .toast.show { transform: translate(-50%, 0) scale(1); }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
+  input, textarea, select { transition: border-color .2s, box-shadow .2s; }
+  #micBtn.rec { animation: rec 1.1s ease-out infinite; color: #fff; }
+  @keyframes rec { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--down) 60%, transparent); } 100% { box-shadow: 0 0 0 16px transparent; } }
+  #diaryList { display: flex; flex-direction: column; gap: 12px; }
+  #diaryList .card:active { transform: scale(.98); }
+  #diaryList .card { transition: transform .12s; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -118,18 +145,6 @@
       <div class="sum" id="moodDesc"></div>
     </section>
 
-    <!-- 2026-12-10 本人「日記つける・文字打つのめんどくさいから音声入力」→ 一言(note)を上に出して 🎤 で話して入れる -->
-    <section class="card">
-      <h2>今日のひとこと（日記）</h2>
-      <div class="sub">🎤 で話す → もう一度押すと送信 → 1分ほどでこの欄に文字が出ます。直して「保存」。</div>
-      <div class="row" style="align-items:stretch">
-        <textarea id="note" class="grow" placeholder="今日いちばん○○だったこと" style="min-height:96px"></textarea>
-        <button id="micBtn" style="flex:none;width:56px;font-size:24px">🎤</button>
-      </div>
-      <div class="sub" id="micMsg"></div>
-      <!-- 2026-12-10 本人「その場で文字を見て修正したい」→ 欄のすぐ下で保存（下の大きい保存と同じ） -->
-      <div class="row" style="margin-top:6px"><span class="sub grow">すぐ文字にしたいときは、欄を押してキーボードのマイク</span><button class="small" id="saveNote">保存</button></div>
-    </section>
 
     <section class="card">
       <h2>睡眠（わかれば）</h2>
@@ -210,6 +225,30 @@
     <section class="card">
       <h2>きょうの記録</h2>
       <div id="nowList"></div>
+    </section>
+  </div>
+
+  <!-- ===== 日記を書く（2026-12-11 本人「日記は別でやって」→ 下のタブに独立。中身は kibun_day.note のまま） ===== -->
+  <div id="pageDiaryW" hidden>
+    <section class="card">
+      <div class="row">
+        <button class="small" id="dPrev" style="flex-shrink:0;min-width:48px">◀</button>
+        <input type="date" id="dDay" class="grow" style="width:0;min-width:0">
+        <button class="small" id="dNext" style="flex-shrink:0;min-width:48px">▶</button>
+      </div>
+      <div class="sub" id="dInfo"></div>
+    </section>
+    <!-- 2026-12-10 本人「日記つける・文字打つのめんどくさいから音声入力」→ 一言(note)を上に出して 🎤 で話して入れる -->
+    <section class="card">
+      <h2>日記</h2>
+      <div class="sub">🎤 で話す → もう一度押すと送信 → 1分ほどでこの欄に文字が出ます。直して「保存」。</div>
+      <div class="row" style="align-items:stretch">
+        <textarea id="note" class="grow" placeholder="今日いちばん○○だったこと" style="min-height:96px"></textarea>
+        <button id="micBtn" style="flex:none;width:56px;font-size:24px">🎤</button>
+      </div>
+      <div class="sub" id="micMsg"></div>
+      <!-- 2026-12-10 本人「その場で文字を見て修正したい」→ 欄のすぐ下で保存（下の大きい保存と同じ） -->
+      <div class="row" style="margin-top:6px"><span class="sub grow">すぐ文字にしたいときは、欄を押してキーボードのマイク</span><button class="small" id="saveNote">保存</button></div>
     </section>
   </div>
 
@@ -378,6 +417,7 @@
   <!-- 2026-12-07 本人「お金を一番左に」「YouTube・X・イラストの時間のタブ」 -->
   <button data-area="money"><span class="ic">🍯</span>お金</button>
   <button data-area="kokoro" class="sel"><span class="ic">🧸</span>こころ</button>
+  <button data-area="nikki"><span class="ic">📔</span>日記</button>
   <button data-area="jikan"><span class="ic">⏰</span>時間</button>
   <button data-area="sakuhin"><span class="ic">🎬</span>作品</button>
 </nav>
@@ -586,6 +626,8 @@ function loadForm(day) {
   $("urgeNote").value = form.extra.urge_note;
   renderSleep(); renderTags();
   $("note").value = form.note;
+  $("dDay").value = day; $("dDay").max = $("day").max; $("dNext").style.opacity = $("nextDay").style.opacity;
+  $("dInfo").textContent = $("dayInfo").textContent;
   // くわしい欄に何か入っている日だけ、最初から開いておく
   const sl = form.sleep;
   $("more").open = !!(form.anxiety != null || form.irritability != null || form.energy != null || form.extra.urge != null
@@ -593,6 +635,9 @@ function loadForm(day) {
     || sl.awake.length);
 }
 $("day").onchange = () => $("day").value && loadForm($("day").value);
+$("dDay").onchange = () => $("dDay").value && loadForm($("dDay").value);
+$("dPrev").onclick = () => $("prevDay").click();
+$("dNext").onclick = () => $("nextDay").click();
 $("prevDay").onclick = () => loadForm(iso(addDays(fromIso($("day").value), -1)));
 // 2026-12-09 本人「日付の右がきいてない」: 朝5時までは前の日あつかいで ▶ が黙って止まっていた → カレンダーの今日まで進める・止まるときは薄く＋ひとこと
 $("nextDay").onclick = () => { const n = iso(addDays(fromIso($("day").value), 1)); if (n <= iso(jstNow())) loadForm(n); else toast("今日より先はまだ書けません"); };
@@ -607,7 +652,7 @@ $("saveQuick").onclick = () => $("saveDay").onclick();
   const setPending = (a) => { try { localStorage.setItem(PKEY, JSON.stringify(a)); } catch (e) { /* 保存できなくても続ける */ } };
   let mr = null, chunks = [], stream = null, limitT = null, pollT = null, startAt = 0, tickT = null;
   const msg = (t) => { $("micMsg").textContent = t; };
-  const btn = (rec) => { $("micBtn").textContent = rec ? "⏹" : "🎤"; $("micBtn").style.background = rec ? "var(--down)" : ""; };
+  const btn = (rec) => { $("micBtn").classList.toggle("rec", rec); $("micBtn").textContent = rec ? "⏹" : "🎤"; $("micBtn").style.background = rec ? "var(--down)" : ""; };
   const pickMime = () => {
     if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
     for (const m of ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/aac"]) if (MediaRecorder.isTypeSupported(m)) return m;
@@ -1733,7 +1778,7 @@ function renderDiary() {
       `<div style="white-space:pre-wrap;margin-top:6px;line-height:1.6">${body}</div></section>`;
   }
   $("diaryList").innerHTML = html || `<section class="card"><div class="sub">${q ? "見つかりませんでした" : "まだ日記がありません"}</div></section>`;
-  $("diaryList").querySelectorAll("[data-day]").forEach((el) => el.onclick = () => { loadForm(el.dataset.day); show("pageDay"); });
+  $("diaryList").querySelectorAll("[data-day]").forEach((el) => el.onclick = () => { loadForm(el.dataset.day); show("pageDiaryW"); });
 }
 $("diaryQ").oninput = () => renderDiary();
 $("saveNote").onclick = () => $("saveDay").click();
@@ -1741,21 +1786,23 @@ $("saveNote").onclick = () => $("saveDay").click();
 // ---------- 画面の切りかえ ----------
 // 下は「こころ」「お金」の2つ。中身は上の切りかえ（2026-12-06）
 const AREAS = {
-  kokoro: { title: "こころ", subs: [["pageDay", "今日"], ["pageDiary", "日記"], ["pageNow", "いま"], ["pageGraph", "グラフ"], ["pageWeek", "週1"]] },
+  kokoro: { title: "こころ", subs: [["pageDay", "今日"], ["pageNow", "いま"], ["pageGraph", "グラフ"], ["pageWeek", "週1"]] },
   money: { title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
+  nikki: { title: "日記", subs: [["pageDiaryW", "書く"], ["pageDiary", "一覧"]] },
   jikan: { title: "時間", subs: [["pageTime", "時間"]] },
   sakuhin: { title: "作品", subs: [["s:add", "記録"], ["s:list", "一覧"]] },
 };
-let page = "pageDay", mSub = "home", lastSub = { kokoro: "pageDay", money: "m:home", jikan: "pageTime", sakuhin: "s:add" };
+let page = "pageDay", mSub = "home", lastSub = { kokoro: "pageDay", nikki: "pageDiaryW", money: "m:home", jikan: "pageTime", sakuhin: "s:add" };
 function show(p) {
-  const area = p.startsWith("m:") || p === "pageMoney" ? "money" : p === "pageTime" ? "jikan" : p.startsWith("s:") ? "sakuhin" : "kokoro";
+  const area = p.startsWith("m:") || p === "pageMoney" ? "money" : p === "pageTime" ? "jikan" : p.startsWith("s:") ? "sakuhin" : p.startsWith("pageDiary") ? "nikki" : "kokoro";
   if (p === "pageMoney") p = "m:" + mSub;
   lastSub[area] = p;
   const moneyFirst = page !== "pageMoney" && area === "money";
   if (area === "money") { mSub = p.slice(2); p = "pageMoney"; }
   if (area === "sakuhin") { sSub = p.slice(2); p = "pageSakuhin"; }
+  const prevPage = page;
   page = p;
-  for (const id of ["pageDay", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageTime", "pageSakuhin"]) $(id).hidden = id !== p;
+  for (const id of ["pageDay", "pageDiaryW", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageTime", "pageSakuhin"]) $(id).hidden = id !== p;
   if (p === "pageDiary") { renderDiary(); reload().then(() => page === "pageDiary" && renderDiary()).catch(() => {}); }
   if (p === "pageSakuhin") { renderSakuhin(); if (!sk || sk.err) reloadSakuhin(); }
   $("title").textContent = AREAS[area].title;
@@ -1768,9 +1815,30 @@ function show(p) {
   if (p === "pageNow") renderNow();
   if (p === "pageGraph") renderGraph();
   if (p === "pageWeek") renderWeek();
+  enterAnim(p, prevPage);
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => show(lastSub[b.dataset.area]));
+
+// ---------- 動き（2026-12-11 本人「UI が動かしてる感がない」） ----------
+const PAGE_ORDER = Object.values(AREAS).flatMap((a) => a.subs.map(([k]) => k));
+function enterAnim(p, prev) {
+  const el = $(p); if (!el) return;
+  const key = (x) => (x === "pageMoney" ? "m:" + mSub : x === "pageSakuhin" ? "s:" + sSub : x);
+  const a = PAGE_ORDER.indexOf(key(p)), b = PAGE_ORDER.indexOf(key(prev));
+  el.style.setProperty("--dx", a === b || b < 0 ? "0px" : a > b ? "28px" : "-28px");
+  el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter");
+  clearTimeout(el._enterT); el._enterT = setTimeout(() => el.classList.remove("enter"), 800);
+}
+function haptic() {
+  try {
+    if (navigator.vibrate) { navigator.vibrate(8); return; }
+    const l = document.createElement("label"); l.ariaHidden = "true"; l.style.display = "none";
+    const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); l.appendChild(i);
+    document.head.appendChild(l); l.click(); l.remove();
+  } catch (e) { /* 触覚がない端末は何もしない */ }
+}
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("button, #diaryList .card")) haptic(); }, true);
 
 async function reload() {
   all = await rpc("kibun_get", { token: token(), days: 800 });
@@ -1787,7 +1855,7 @@ async function start() {
   loadForm(todayIso());
   const qp = new URLSearchParams(location.search).get("p");
   // 2026-12-09 本人「開いたとき毎回お金のレシートの欄に」
-  show(qp === "now" ? "pageNow" : qp === "day" ? "pageDay" : qp === "time" ? "pageTime" : "m:home");
+  show(qp === "now" ? "pageNow" : qp === "day" ? "pageDay" : qp === "nikki" ? "pageDiaryW" : qp === "time" ? "pageTime" : "m:home");
   reloadMoney().then(() => { if (page === "pageGraph") renderGraph(); });
 }
 $("tokenSave").onclick = () => {
