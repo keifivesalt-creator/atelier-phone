@@ -121,7 +121,7 @@
     <!-- 2026-12-10 本人「日記つける・文字打つのめんどくさいから音声入力」→ 一言(note)を上に出して 🎤 で話して入れる -->
     <section class="card">
       <h2>今日のひとこと（日記）</h2>
-      <div class="sub">🎤 を押して話すだけ。もう一度押すと止まる。1行でOK・書かない日もOK。</div>
+      <div class="sub">🎤 を押して話す → もう一度押すと送信。PC が文字にしてここに足します。</div>
       <div class="row" style="align-items:stretch">
         <textarea id="note" class="grow" placeholder="今日いちばん○○だったこと" style="min-height:64px"></textarea>
         <button id="micBtn" style="flex:none;width:56px;font-size:24px">🎤</button>
@@ -587,27 +587,83 @@ $("prevDay").onclick = () => loadForm(iso(addDays(fromIso($("day").value), -1)))
 $("nextDay").onclick = () => { const n = iso(addDays(fromIso($("day").value), 1)); if (n <= iso(jstNow())) loadForm(n); else toast("今日より先はまだ書けません"); };
 $("saveQuick").onclick = () => $("saveDay").onclick();
 
-// ---------- ひとことの音声入力（Web Speech API・ja-JP。使えない端末はキーボードのマイクを案内） ----------
+// ---------- ひとことの音声入力 ----------
+// 2026-12-10 本人「（ブラウザーの音声認識が）うまくいかない」→ 録音して送る → PC（voice_worker.py・5分ごと）が faster-whisper で文字にして
+// その日のひとことの後ろに足す。終わったらこの画面の欄にも足す。PC が消えているときは、次に PC がついたとき文字になる
 {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, base = "";
-  const stop = () => { if (rec) { try { rec.stop(); } catch (e) { /* もう止まっている */ } } };
-  $("micBtn").onclick = (ev) => {
-    ev.preventDefault();
-    if (!SR) { $("micMsg").textContent = "この画面では直接の音声入力が使えません。欄を押して、キーボードのマイク🎤で話してください。"; $("note").focus(); return; }
-    if (rec) { stop(); return; }
-    rec = new SR(); rec.lang = "ja-JP"; rec.interimResults = true; rec.continuous = true;
-    base = $("note").value; if (base && !/[\s。、！？]$/.test(base)) base += "。";
-    rec.onresult = (e) => {
-      let fin = "", mid = "";
-      for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript) : (mid += e.results[i][0].transcript));
-      $("note").value = base + fin + mid;
-    };
-    rec.onerror = (e) => { $("micMsg").textContent = e.error === "not-allowed" ? "マイクが許可されていません（設定でこのページのマイクを許可）" : "うまく聞き取れませんでした（" + e.error + "）"; };
-    rec.onend = () => { rec = null; $("micBtn").textContent = "🎤"; $("micBtn").style.background = ""; if (!$("micMsg").textContent.startsWith("うまく") && !$("micMsg").textContent.startsWith("マイク")) $("micMsg").textContent = "止めました。直すところがあれば直して「保存」"; };
-    try { rec.start(); $("micBtn").textContent = "⏹"; $("micBtn").style.background = "var(--down)"; $("micMsg").textContent = "聞いています…話してください"; }
-    catch (e) { rec = null; $("micMsg").textContent = "音声入力を始められませんでした。キーボードのマイク🎤を使ってください。"; }
+  const PKEY = "kibun_voice_pending";
+  const getPending = () => { try { return JSON.parse(localStorage.getItem(PKEY) || "[]"); } catch (e) { return []; } };
+  const setPending = (a) => { try { localStorage.setItem(PKEY, JSON.stringify(a)); } catch (e) { /* 保存できなくても続ける */ } };
+  let mr = null, chunks = [], stream = null, limitT = null, pollT = null, startAt = 0, tickT = null;
+  const msg = (t) => { $("micMsg").textContent = t; };
+  const btn = (rec) => { $("micBtn").textContent = rec ? "⏹" : "🎤"; $("micBtn").style.background = rec ? "var(--down)" : ""; };
+  const pickMime = () => {
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
+    for (const m of ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/aac"]) if (MediaRecorder.isTypeSupported(m)) return m;
+    return "";
   };
+  const toB64 = (blob) => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(blob); });
+  async function send(blob, mime, day) {
+    if (blob.size < 2000) { msg("短すぎて送りませんでした。もう一度どうぞ"); return; }
+    msg("送っています…");
+    try {
+      const id = await rpc("kibun_add_voice", { token: token(), day, audio: await toB64(blob), mime });
+      setPending([...getPending(), { id, day }]);
+      msg("送りました。PC が文字にして、この欄に足します（5分くらい・PC がついているとき）");
+      poll(true);
+    } catch (e) { msg("送れませんでした（" + String(e.message || e).slice(0, 80) + "）。もう一度押してください"); }
+  }
+  async function poll(soon) {
+    clearTimeout(pollT);
+    const pend = getPending();
+    if (!pend.length || !token()) return;
+    try {
+      const list = await rpc("kibun_voice_status", { token: token() });
+      const left = [];
+      for (const p of pend) {
+        const v = (list || []).find((x) => x.id === p.id);
+        if (!v || v.status === "new") { if (v) left.push(p); continue; }
+        if (v.status === "done" && v.text) {
+          if (p.day === $("day").value && !$("note").value.includes(v.text)) {
+            const old = $("note").value.trim();
+            $("note").value = old + (old && !/[。！？\n]$/.test(old) ? "。" : "") + v.text;
+          }
+          if (form && p.day === $("day").value) form.note = $("note").value;
+          msg("文字になりました（保存ずみ）。直したいところがあれば直して「保存」");
+          toast("🎤 ひとことに足しました");
+        } else if (v.status === "error") msg("文字にできませんでした（" + (v.error || "") + "）");
+      }
+      setPending(left);
+      if (left.length) pollT = setTimeout(poll, soon ? 20000 : 30000);
+    } catch (e) { pollT = setTimeout(poll, 60000); }
+  }
+  const stopRec = () => { if (mr && mr.state !== "inactive") mr.stop(); };
+  $("micBtn").onclick = async (ev) => {
+    ev.preventDefault();
+    if (mr) { stopRec(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      msg("この画面では録音できません。欄を押して、キーボードのマイク🎤で話してください。"); $("note").focus(); return;
+    }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { msg("マイクが使えません（設定でこのページのマイクを許可してください）"); return; }
+    const mime = pickMime(), day = $("day").value;
+    try { mr = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 64000 }) : new MediaRecorder(stream); }
+    catch (e) { mr = new MediaRecorder(stream); }
+    chunks = [];
+    mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = () => {
+      const type = mr.mimeType || mime || "audio/mp4";
+      stream.getTracks().forEach((t) => t.stop());
+      clearTimeout(limitT); clearInterval(tickT); mr = null; btn(false);
+      send(new Blob(chunks, { type }), type, day);
+    };
+    mr.start(1000); startAt = Date.now(); btn(true);
+    const tick = () => { const s = Math.floor((Date.now() - startAt) / 1000); msg(`録音中 ${Math.floor(s / 60)}:${pad(s % 60)}（もう一度押すと止めて送ります）`); };
+    tick(); tickT = setInterval(tick, 1000);
+    limitT = setTimeout(stopRec, 10 * 60 * 1000); // 10分で自動で止めて送る
+  };
+  poll(false);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(true); });
 }
 $("saveDay").onclick = async () => {
   const s = form.sleep;
