@@ -121,12 +121,14 @@
     <!-- 2026-12-10 本人「日記つける・文字打つのめんどくさいから音声入力」→ 一言(note)を上に出して 🎤 で話して入れる -->
     <section class="card">
       <h2>今日のひとこと（日記）</h2>
-      <div class="sub">🎤 を押して話す → もう一度押すと送信。PC が文字にしてここに足します。</div>
+      <div class="sub">🎤 で話す → もう一度押すと送信 → 1分ほどでこの欄に文字が出ます。直して「保存」。</div>
       <div class="row" style="align-items:stretch">
-        <textarea id="note" class="grow" placeholder="今日いちばん○○だったこと" style="min-height:64px"></textarea>
+        <textarea id="note" class="grow" placeholder="今日いちばん○○だったこと" style="min-height:96px"></textarea>
         <button id="micBtn" style="flex:none;width:56px;font-size:24px">🎤</button>
       </div>
       <div class="sub" id="micMsg"></div>
+      <!-- 2026-12-10 本人「その場で文字を見て修正したい」→ 欄のすぐ下で保存（下の大きい保存と同じ） -->
+      <div class="row" style="margin-top:6px"><span class="sub grow">すぐ文字にしたいときは、欄を押してキーボードのマイク</span><button class="small" id="saveNote">保存</button></div>
     </section>
 
     <section class="card">
@@ -209,6 +211,15 @@
       <h2>きょうの記録</h2>
       <div id="nowList"></div>
     </section>
+  </div>
+
+  <!-- ===== 日記の一覧（2026-12-10 本人「日記は一覧で見れるように」） ===== -->
+  <div id="pageDiary" hidden>
+    <section class="card">
+      <input id="diaryQ" placeholder="🔍 ことばでさがす">
+      <div class="sub" id="diaryInfo" style="margin-top:6px"></div>
+    </section>
+    <div id="diaryList"></div>
   </div>
 
   <!-- ===== グラフ ===== -->
@@ -609,7 +620,7 @@ $("saveQuick").onclick = () => $("saveDay").onclick();
     try {
       const id = await rpc("kibun_add_voice", { token: token(), day, audio: await toB64(blob), mime });
       setPending([...getPending(), { id, day }]);
-      msg("送りました。PC が文字にして、この欄に足します（5分くらい・PC がついているとき）");
+      msg("⏳ 文字にしています…（1分くらい・PC がついているとき）");
       poll(true);
     } catch (e) { msg("送れませんでした（" + String(e.message || e).slice(0, 80) + "）。もう一度押してください"); }
   }
@@ -629,7 +640,8 @@ $("saveQuick").onclick = () => $("saveDay").onclick();
             $("note").value = old + (old && !/[。！？\n]$/.test(old) ? "。" : "") + v.text;
           }
           if (form && p.day === $("day").value) form.note = $("note").value;
-          msg("文字になりました（保存ずみ）。直したいところがあれば直して「保存」");
+          msg("✅ 文字になりました（保存ずみ）。まちがいは欄で直して「保存」");
+          const n = all && all.days.find((x) => x.day === p.day); if (n) n.note = $("note").value; else if (all) all.days.push({ day: p.day, note: $("note").value });
           toast("🎤 ひとことに足しました");
         } else if (v.status === "error") msg("文字にできませんでした（" + (v.error || "") + "）");
       }
@@ -1703,10 +1715,33 @@ function renderSakuhin() {
 $("sSearch").onclick = sSearch;
 $("sQ").addEventListener("keydown", (e) => { if (e.key === "Enter") sSearch(); });
 
+// ---------- 日記の一覧（2026-12-10） ----------
+// kibun_day.note がある日を新しい順に。月ごとに見出し。押すとその日の「今日」を開いて直せる
+function renderDiary() {
+  const q = $("diaryQ").value.trim();
+  const days = all.days.filter((d) => (d.note || "").trim() && (!q || d.note.includes(q))).sort((a, b) => (a.day < b.day ? 1 : -1));
+  $("diaryInfo").textContent = q ? `「${q}」 ${days.length}日` : `${days.length}日分　押すと開いて直せます`;
+  let html = "", ym = "";
+  for (const d of days) {
+    const dd = fromIso(d.day);
+    const m = `${dd.getFullYear()}年${dd.getMonth() + 1}月`;
+    if (m !== ym) { ym = m; html += `<h2 style="margin:14px 4px 6px;font-size:14px">${m}</h2>`; }
+    const mood = d.mood != null ? `<span class="sub">気分 ${d.mood > 0 ? "+" : ""}${d.mood}</span>` : "";
+    let body = escH(d.note);
+    if (q) body = body.split(escH(q)).join(`<mark>${escH(q)}</mark>`);
+    html += `<section class="card" data-day="${d.day}" style="cursor:pointer"><div class="row"><b class="grow">${dd.getMonth() + 1}/${dd.getDate()}（${WEEK[dd.getDay()]}）</b>${mood}</div>` +
+      `<div style="white-space:pre-wrap;margin-top:6px;line-height:1.6">${body}</div></section>`;
+  }
+  $("diaryList").innerHTML = html || `<section class="card"><div class="sub">${q ? "見つかりませんでした" : "まだ日記がありません"}</div></section>`;
+  $("diaryList").querySelectorAll("[data-day]").forEach((el) => el.onclick = () => { loadForm(el.dataset.day); show("pageDay"); });
+}
+$("diaryQ").oninput = () => renderDiary();
+$("saveNote").onclick = () => $("saveDay").click();
+
 // ---------- 画面の切りかえ ----------
 // 下は「こころ」「お金」の2つ。中身は上の切りかえ（2026-12-06）
 const AREAS = {
-  kokoro: { title: "こころ", subs: [["pageDay", "今日"], ["pageNow", "いま"], ["pageGraph", "グラフ"], ["pageWeek", "週1"]] },
+  kokoro: { title: "こころ", subs: [["pageDay", "今日"], ["pageDiary", "日記"], ["pageNow", "いま"], ["pageGraph", "グラフ"], ["pageWeek", "週1"]] },
   money: { title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
   jikan: { title: "時間", subs: [["pageTime", "時間"]] },
   sakuhin: { title: "作品", subs: [["s:add", "記録"], ["s:list", "一覧"]] },
@@ -1720,7 +1755,8 @@ function show(p) {
   if (area === "money") { mSub = p.slice(2); p = "pageMoney"; }
   if (area === "sakuhin") { sSub = p.slice(2); p = "pageSakuhin"; }
   page = p;
-  for (const id of ["pageDay", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageTime", "pageSakuhin"]) $(id).hidden = id !== p;
+  for (const id of ["pageDay", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageTime", "pageSakuhin"]) $(id).hidden = id !== p;
+  if (p === "pageDiary") { renderDiary(); reload().then(() => page === "pageDiary" && renderDiary()).catch(() => {}); }
   if (p === "pageSakuhin") { renderSakuhin(); if (!sk || sk.err) reloadSakuhin(); }
   $("title").textContent = AREAS[area].title;
   const seg = $("subtabs"); seg.hidden = AREAS[area].subs.length < 2; seg.innerHTML = "";
