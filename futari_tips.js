@@ -7,6 +7,7 @@
     ["ask", "🤝 そのとき相手にしてほしいこと"],
     ["ng", "🙅 そのときはしないでほしいこと"],
   ];
+  const SHORT = { self: "🌿 自分で効く", ask: "🤝 してほしい", ng: "🙅 しないでほしい" };
   const STARTERS = {
     self: ["散歩", "お風呂", "寝る", "甘いもの", "音楽", "ゲーム", "1人で泣く", "推しを見る"],
     ask: ["話を聞いてほしい", "ハグ", "そばにいるだけ", "1人にしてほしい", "甘いものを買ってきて", "あとで話そうと言ってほしい"],
@@ -52,7 +53,7 @@
       const mineBodies = new Set(data.tips.filter((t) => t.who === me && t.kind === kind).map((t) => t.body));
       el.innerHTML = person(me, opt.me, true) + person(other, opt.other, false) +
         `<h3>➕ ${esc(opt.me)}の分を足す</h3><div class="ks">` +
-        KINDS.map(([k, kl]) => `<button data-kind="${k}" class="${k === kind ? "on" : ""}">${kl.split(" ")[0]} ${kl.split(" ")[1].replace("そのとき", "").replace("こと", "")}</button>`).join("") +
+        KINDS.map(([k, kl]) => `<button data-kind="${k}" class="${k === kind ? "on" : ""}">${SHORT[k]}</button>`).join("") +
         `</div><div class="tl st">` + STARTERS[kind].filter((s) => !mineBodies.has(s)).map((s) => `<button data-st="${esc(s)}">＋${esc(s)}</button>`).join("") +
         `</div><div class="add"><input placeholder="自分のことばで（例：コンビニのアイス）" maxlength="200"><button>足す</button></div>` +
         `<div class="sub">ここに書いたものだけ相手にも見えます（毎日の記録の中身は見えません）。消せるのは自分の分だけ。</div>`;
