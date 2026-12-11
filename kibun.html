@@ -139,11 +139,7 @@
       <div class="row"><b class="grow">💡 ふたりの元気になるメモ</b><span class="sub">お互い見えます</span></div>
       <div id="tips"></div>
     </section>
-    <!-- 2026-12-11 彼女さん「改善案を入れれるメモの場所欲しい」: futari_tips.js mountIken / step22_iken.sql -->
-    <section class="card" id="ikenCard" hidden>
-      <div class="row"><b class="grow">📮 いけん箱</b><span class="sub">なおしたら ✅</span></div>
-      <div id="iken"></div>
-    </section>
+    <!-- いけん箱は 2026-12-11 本人「俺には見えなくていい」で消した（うさぎのページだけ） -->
     <section class="card">
       <div class="row">
         <button class="small" id="prevDay" style="flex-shrink:0;position:relative;z-index:1;min-width:48px">◀</button>
@@ -1987,6 +1983,6 @@ setInterval(loadFutari, 5 * 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadFutari(); });
 </script>
 <script src="futari_tips.js"></script>
-<script>mountTips($("tips"), { onLoad: (ok) => { if (ok) $("tipsCard").hidden = false; } }); mountIken($("iken"), { onLoad: (ok) => { if (ok) $("ikenCard").hidden = false; } });</script>
+<script>mountTips($("tips"), { onLoad: (ok) => { if (ok) $("tipsCard").hidden = false; } });</script>
 </body>
 </html>
