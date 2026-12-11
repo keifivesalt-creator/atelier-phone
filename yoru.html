@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="夜の絵">
+<meta name="theme-color" content="#1d1814">
+<link rel="apple-touch-icon" href="kibun_icon.png">
+<title>🌙 夜の絵</title>
+<!-- 2026-12-11 スマホから PC の絵づくりを頼む。データは Supabase（step19_yoru.sql の yoru_req）。
+     PC の tools/yoru_gen/yoru_phone.py が 5分ごとに見て作る。日本語→タグは PC の中（ja2tags.py） -->
+<style>
+  html, body { -webkit-text-size-adjust: 100%; }
+  :root { --bg: #fbf3ea; --card: #fffaf4; --line: #efdcc9; --text: #4f3b2e; --sub: #8f7663; --acc: #6b6fd0; --chip: #f6e6d6; --shadow: 0 3px 0 #efdcc9; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1d1814; --card: #29221c; --line: #3e342b; --text: #f1e6dc; --sub: #b8a594; --chip: #352c24; --acc: #8f93f0; --shadow: 0 3px 0 #120e0b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+         padding: max(12px, env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom)); }
+  main { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  h1 { margin: 0; font-size: 20px; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow);
+          display: flex; flex-direction: column; gap: 8px; }
+  .sub { color: var(--sub); font-size: 12px; }
+  .body { font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  button, select, input, textarea { font: inherit; color: var(--text); }
+  button { background: var(--chip); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+  button.on, button.main { background: var(--acc); color: #fff; border-color: var(--acc); }
+  button.main { font-size: 16px; font-weight: 700; padding: 10px; }
+  textarea, input { width: 100%; background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; font-size: 16px; }
+  textarea { min-height: 120px; }
+  .chip { display: inline-block; background: var(--chip); border-radius: 10px; padding: 2px 8px; font-size: 12px; }
+  #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: #333; color: #fff; padding: 8px 14px;
+           border-radius: 10px; opacity: 0; transition: opacity .3s; pointer-events: none; font-size: 14px; }
+  #toast.show { opacity: .92; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><h1>🌙 夜の絵</h1><a class="sub" href="index.html">← もどる</a></div>
+  <div id="needToken" class="card" style="display:none">
+    <b>合言葉</b><input id="tokenInput" type="password" autocomplete="off" placeholder="合言葉（アトリエのページと同じ）">
+    <button id="tokenSave">保存して開く</button>
+  </div>
+  <div class="card">
+    <textarea id="odai" placeholder="日本語でそのまま書けばOK&#10;例）海辺で振り返って笑う女の人、白いワンピース、夕方&#10;「おまかせ 5 雨の日のカフェ」→ 違う場面を5つ"></textarea>
+    <div class="bar">
+      <span class="sub">枚数</span><input id="count" type="number" min="1" max="200" value="4" style="width:80px">
+      <button id="mNow" class="on">今すぐ</button><button id="mNight">夜（寝る前に押す と一緒）</button>
+    </div>
+    <button id="send" class="main">頼む</button>
+    <div class="sub">PC が5分ごとに見て作ります（PC の電源が入っているとき）。日本語は PC の中でタグに変えます。<br>
+      空の行で区切ると別々の絵として頼めます。できた絵は PC の yoru_gen\出力 に入ります。</div>
+  </div>
+  <div class="bar"><b>頼んだもの</b><button id="reload">更新</button></div>
+  <div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
+</main>
+<div id="toast"></div>
+<script>
+const SUPABASE_URL = "https://raolgxkcevpxgosoiuvb.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_BOpNY_JzqQLtWUzg6R7UkA_15G0BG0t";
+const TOKEN_KEY = "atelier_phone_token";
+const $ = (id) => document.getElementById(id);
+function storage(fn, fb = null) { try { return fn(); } catch { return fb; } }
+(function () {
+  const m = location.hash.match(/[#&]t=([A-Za-z0-9_\-]+)/);
+  if (m) { storage(() => localStorage.setItem(TOKEN_KEY, m[1])); history.replaceState(null, "", location.pathname); }
+})();
+const token = () => storage(() => localStorage.getItem(TOKEN_KEY));
+async function rpc(name, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, { method: "POST",
+    headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const t = await res.text();
+  if (!res.ok) { const e = new Error(t); e.invalid = /invalid token/.test(t); throw e; }
+  return t ? JSON.parse(t) : null;
+}
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let mode = storage(() => localStorage.getItem("yoru_mode")) || "今すぐ";
+function setMode(m) { mode = m; storage(() => localStorage.setItem("yoru_mode", m)); $("mNow").classList.toggle("on", m === "今すぐ"); $("mNight").classList.toggle("on", m === "夜"); }
+$("mNow").onclick = () => setMode("今すぐ");
+$("mNight").onclick = () => setMode("夜");
+setMode(mode);
+const draft = storage(() => localStorage.getItem("yoru_draft")); if (draft) $("odai").value = draft;
+$("odai").oninput = () => storage(() => localStorage.setItem("yoru_draft", $("odai").value));
+
+const ICON = { "待ち": "⏳", "作成中": "🎨", "完了": "✅", "飛ばした": "⏭", "失敗": "⚠️" };
+function fmt(t) { if (!t) return ""; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }
+function render(reqs) {
+  $("list").innerHTML = reqs.length ? "" : '<div class="sub">まだありません</div>';
+  for (const r of reqs) {
+    const el = document.createElement("div"); el.className = "card";
+    el.innerHTML = `<div class="bar"><span class="chip">${ICON[r.status] || ""} ${esc(r.status)}</span><span class="chip">${esc(r.mode)}</span>
+      <span class="chip">${r.count}枚</span><span class="sub">${fmt(r.at)}${r.done_at ? " → " + fmt(r.done_at) : ""}</span></div>
+      <div class="body">${esc(r.odai)}</div>
+      <div class="bar"><button class="again">もう一度頼む</button>${r.status === "待ち" ? '<button class="del">取り消す</button>' : ""}</div>`;
+    el.querySelector(".again").onclick = () => { $("odai").value = r.odai; $("count").value = r.count; window.scrollTo(0, 0); toast("上に入れました"); };
+    const d = el.querySelector(".del");
+    if (d) d.onclick = async () => { try { await rpc("yoru_del", { token: token(), req_id: r.id }); load(); } catch { toast("取り消せませんでした"); } };
+    $("list").appendChild(el);
+  }
+}
+async function load() {
+  if (!token()) { $("needToken").style.display = ""; return; }
+  try { const d = await rpc("yoru_list", { token: token() }); render(d.reqs || []); }
+  catch (e) { if (e.invalid) $("needToken").style.display = ""; else toast("読めませんでした"); }
+}
+$("send").onclick = async () => {
+  const text = $("odai").value.trim();
+  if (!text) { toast("中身を書いてください"); return; }
+  const parts = text.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+  const count = Math.max(1, Math.min(200, +$("count").value || 4));
+  try {
+    for (const p of parts) await rpc("yoru_add", { token: token(), odai: p, count, mode });
+    $("odai").value = ""; storage(() => localStorage.removeItem("yoru_draft"));
+    toast(mode === "今すぐ" ? `${parts.length}件 頼みました（5分以内に開始）` : `${parts.length}件 夜の分に入れました`);
+    load();
+  } catch (e) { toast(e.invalid ? "合言葉がちがいます" : "頼めませんでした"); }
+};
+$("reload").onclick = load;
+$("tokenSave").onclick = () => { const v = $("tokenInput").value.trim(); if (v) { storage(() => localStorage.setItem(TOKEN_KEY, v)); $("needToken").style.display = "none"; load(); } };
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
