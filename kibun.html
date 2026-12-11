@@ -134,6 +134,12 @@
       <div class="row"><b class="grow">🐻🐰 ふたりの記録</b><span class="sub">つけたかだけ</span></div>
       <div id="futari" style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center"></div>
     </section>
+    <!-- 2026-12-12 本人「こころのやつはおれも彼女みたいにストレス解消見れるように…お互い見れるようにしよ」: futari_hassan.js / step27 -->
+    <button class="main" id="hassanBtn">🎈 ストレス発散</button>
+    <section class="card" id="hsCard" hidden>
+      <div class="row"><b class="grow">🎈 ふたりのストレス発散</b><span class="sub">お互い見えます</span></div>
+      <div id="hsLog"></div>
+    </section>
     <!-- 2026-12-11 本人「ストレス解消方法とかお互い見れる状態に」: futari_tips.js / step21_tips.sql -->
     <section class="card" id="tipsCard" hidden>
       <div class="row"><b class="grow">💡 ふたりの元気になるメモ</b><span class="sub">お互い見えます</span></div>
@@ -1982,6 +1988,9 @@ setInterval(loadFutari, 5 * 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadFutari(); });
 </script>
 <script src="futari_tips.js"></script>
-<script>mountTips($("tips"), { onLoad: (ok) => { if (ok) $("tipsCard").hidden = false; } });</script>
+<script src="futari_hassan.js"></script>
+<script>mountTips($("tips"), { onLoad: (ok) => { if (ok) $("tipsCard").hidden = false; } });
+mountHassanLog($("hsLog"), { onLoad: (ok) => { $("hsCard").hidden = !ok; } });
+$("hassanBtn").onclick = () => startHassan();</script>
 </body>
 </html>

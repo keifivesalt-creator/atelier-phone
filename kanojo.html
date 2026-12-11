@@ -126,6 +126,12 @@
     <div class="sub">つけたかだけ見えるよ（中身はひみつ）</div>
   </div>
 
+  <!-- 2026-12-12 本人「その辺は一緒にしてお互い見れるように」: ストレス発散の記録をくまと見せ合う（futari_hassan.js / step27） -->
+  <div class="card" id="hsCard" hidden>
+    <h2>🎈 ふたりのストレス発散</h2>
+    <div id="hsLog"></div>
+  </div>
+
   <!-- 2026-12-11 本人「ストレス解消方法とかお互い見れる状態に」: futari_tips.js / step21_tips.sql -->
   <div class="card">
     <h2>💡 ふたりの元気になるメモ</h2>
@@ -496,79 +502,14 @@ function calmAfter() {
   const save = async () => { try { await rpc("kanojo_add_calm", { token: token(), kind: calmState.kind, before: calmState.before, after: +$("after").value }); } catch { /* 記録できなくても続ける */ } };
   $("fin").onclick = async () => { await save(); const d = calmState.before - +$("after").value;
     calmClose(); toast(d > 0 ? `${d}下がったね、えらい 🐰` : "やってみただけでえらい 🐰"); loadFutari(); };
-  $("again").onclick = async () => { await save(); calmState.mode === "hassan" ? hassanStart() : calmStart(); };
+  $("again").onclick = async () => { await save(); calmStart(); };
 }
 $("calmBtn").onclick = calmStart;
 
-// ---------- ストレス発散モード（2026-12-11）。記録は kanojo_add_calm に kind「発散:〜」で入れる ----------
-const HASSAN = [
-  ["5分", [["筋肉", "💪 ぎゅっ→ふわっ（筋弛緩法）"], ["書く", "📝 モヤモヤを書いて捨てる"], ["歌う", "🎵 1曲、大きな声で歌う・踊る"]]],
-  ["15分〜", [["歩く", "🚶 外を早歩き 15分"], ["お風呂", "🛁 お風呂・シャワーでゆっくり"], ["笑う", "😂 笑える動画・好きなもの"], ["話す", "📞 だれかに話す・ぐちる"]]],
-];
-const HASSAN_TXT = {
-  "歌う": ["🎵 1曲、思いきり", "好きな曲を1曲かけて、大きめの声で歌う・体を動かす。<br>声を出すと、たまった力が抜けるよ"],
-  "お風呂": ["🛁 お風呂でゆっくり", "38〜40℃くらいのぬるめに10〜15分。<br>スマホは置いて、あったかさだけ感じてね"],
-  "笑う": ["😂 笑う", "好きな芸人・動物・推しの動画を10〜15分。<br>笑うとストレスホルモンが下がるよ。<br>だらだら見続けないように、終わったら戻ってきてね"],
-  "話す": ["📞 だれかに話す", "友だち・家族・くまに「ちょっとぐち聞いて」。<br>アドバイスはいらないよ、って先に言うと話しやすいよ"],
-};
-async function hassanStart() {
-  calmState = { mode: "hassan" };
-  let mine = [];
-  try { const d = await rpc("futari_tips", { token: token() }); mine = (d.tips || d || []).filter((t) => t.who === "kanojo" && t.kind === "self").map((t) => t.body); } catch { /* なくてもOK */ }
-  const esc = (x) => String(x).replace(/[&<>"]/g, "");
-  calmShow(`<h1>🎈 ストレス発散</h1>
-    ${scaleHtml("before", "いまのモヤモヤは？")}
-    ${HASSAN.map(([t, list]) => `<div class="big">⏱ ${t}</div>` + list.map(([k, l]) => `<button class="calm" data-h="${k}">${l}</button>`).join("")).join("")}
-    ${mine.length ? `<div class="big">🌿 うさぎのやり方</div>` + mine.map((m) => `<button class="calm" data-h="自分" data-m="${esc(m)}">${esc(m)}</button>`).join("") : ""}
-    <button id="cx">とじる</button>`);
-  bindScale("before");
-  document.querySelectorAll("#calmInner [data-h]").forEach((b) => b.onclick = () => {
-    calmState.before = +$("before").value; const k = b.dataset.h; calmState.kind = "発散:" + k;
-    if (H_STEPS[k]) H_STEPS[k](); else hassanSimple(k, b.dataset.m); });
-  $("cx").onclick = calmClose;
-}
-function hassanSimple(k, m) {
-  const [t, body] = k === "自分" ? ["🌿 " + m, "いつものやり方で。終わったら戻ってきてね"] : HASSAN_TXT[k];
-  calmShow(`<h1>${t.replace(/[<>]/g, "")}</h1><div class="big">${body}</div><button class="calm" id="done">やった</button><button id="cx">やめる</button>`);
-  $("done").onclick = calmAfter; $("cx").onclick = calmClose;
-}
-function timerStep(title, msg, sec) {
-  calmShow(`<h1>${title}</h1><div class="big">${msg}</div>
-    <div class="ring" id="ring" style="transform:scale(1);font-size:22px">${Math.floor(sec / 60)}:00</div>
-    <button class="calm" id="go">スタート</button><button id="done">おわった</button>`);
-  $("go").onclick = () => { let r = sec; $("go").style.display = "none";
-    calmState.timer = setInterval(() => { r--; $("ring").textContent = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`;
-      if (r <= 0) { clearInterval(calmState.timer); $("ring").textContent = "おつかれさま"; calmState.to = setTimeout(calmAfter, 1200); } }, 1000); };
-  $("done").onclick = calmAfter;
-}
-const H_STEPS = {
-  // 漸進的筋弛緩法（PMR）: 5秒力を入れて、10秒ぬく
-  "筋肉": () => {
-    const PARTS = ["両手をグーにぎゅっ", "肩を耳までぎゅっと上げる", "顔のパーツを真ん中にぎゅっ", "おなかにぎゅっと力", "足の指を丸めて脚ぜんぶにぎゅっ"];
-    calmShow(`<h1>💪 ぎゅっ → ふわっ</h1><div class="big" id="pmrPart" style="text-align:center">力を入れて、ストンとぬくのを5か所</div>
-      <div class="ring" id="ring">はじめる</div><div class="sub" id="pmrN" style="text-align:center"></div>`);
-    let i = 0; const ring = $("ring");
-    const next = () => {
-      if (i >= PARTS.length) { calmAfter(); return; }
-      $("pmrPart").textContent = PARTS[i]; $("pmrN").textContent = `${i + 1} / ${PARTS.length}`;
-      ring.style.transition = "transform 5s ease-in"; ring.style.transform = "scale(1)"; ring.textContent = "ぎゅーっ（5秒）";
-      calmState.to = setTimeout(() => { ring.style.transition = "transform 1s ease-out"; ring.style.transform = "scale(.55)"; ring.textContent = "ふわっ…（10秒）";
-        i++; calmState.to = setTimeout(next, 10000); }, 5000);
-    };
-    calmState.to = setTimeout(next, 800);
-  },
-  // 筆記開示（expressive writing）: 書くだけで保存しない
-  "書く": () => {
-    calmShow(`<h1>📝 書いて、捨てる</h1>
-      <div class="big">ムカついたこと・いやだったこと、なんでも。<br>きれいに書かなくていいよ。<b>どこにも保存されない</b>からね</div>
-      <textarea id="dump" style="min-height:180px" placeholder="ここに全部ぶちまける"></textarea>
-      <button class="calm" id="tear">🗑 ビリビリにして捨てる</button>`);
-    $("tear").onclick = () => { const t = $("dump"); t.style.transition = "transform .7s, opacity .7s"; t.style.transform = "scale(.2) rotate(25deg)"; t.style.opacity = "0";
-      calmState.to = setTimeout(() => { t.value = ""; calmAfter(); }, 800); };
-  },
-  "歩く": () => timerStep("🚶 早歩き 15分", "少し息がはずむくらいで。外の景色を見ながらね。<br>運動はいちばん効くストレス発散だよ", 900),
-};
-$("hassanBtn").onclick = hassanStart;
+// ---------- ストレス発散モード（2026-12-11）→ 2026-12-12 くまと共通の futari_hassan.js に移した（お互いの記録が見える）。
+//   うさぎ側は今までどおり kanojo_add_calm にも kind「発散:〜」で入れる（ふたりの記録の「つけた」に入るように）
+$("hassanBtn").onclick = () => startHassan({ onSave: (kind, before, after) =>
+  rpc("kanojo_add_calm", { token: token(), kind: ("発散:" + kind).slice(0, 30), before, after }).then(loadFutari) });
 
 load();
 
@@ -624,6 +565,7 @@ renderCb();
 setInterval(loadFutari, 5 * 60000);
 </script>
 <script src="futari_tips.js"></script>
-<script>mountTips($("tips")); mountIken($("iken"));</script>
+<script src="futari_hassan.js"></script>
+<script>mountTips($("tips")); mountIken($("iken")); mountHassanLog($("hsLog"), { onLoad: (ok) => { $("hsCard").hidden = !ok; } });</script>
 </body>
 </html>
