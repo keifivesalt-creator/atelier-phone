@@ -127,6 +127,32 @@
     <div id="tips"><span class="sub">読み込み中…</span></div>
   </div>
 
+  <!-- 2026-12-11 本人「認知行動療法的なのってどうなったの？必要じゃないの？」→ 思考記録（コラム法）をかんたんにしたもの。メモはこのスマホの中だけ（localStorage kanojo_cbt） -->
+  <div class="card">
+    <h2>📝 モヤモヤほどきメモ</h2>
+    <div class="sub">落ちついてるときに、モヤモヤした出来事を1つ。考え方のクセに気づくと、同じことで落ちにくくなるよ（認知行動療法のやり方）。<b>メモはこのスマホの中だけ</b>で、くまにも見えないよ</div>
+    <button id="cbOpen">✏️ 書く</button>
+    <div id="cbtForm" style="display:none;flex-direction:column;gap:10px">
+      <span class="lbl">① 何があった？</span>
+      <textarea id="cb1" placeholder="例：LINEの返事が半日こなかった"></textarea>
+      <span class="lbl">② そのときの気持ちと強さ</span>
+      <input id="cbFeel" placeholder="例：不安・悲しい・イライラ">
+      <div class="bar"><input type="range" id="cbP1" min="0" max="100" step="10" value="70" style="flex:1"><b id="cbP1v" style="width:3em">70</b></div>
+      <span class="lbl">③ 頭に浮かんだ考え</span>
+      <textarea id="cb2" placeholder="例：きらわれたのかも。わたしが何かしたんだ"></textarea>
+      <span class="lbl">④ 近い考え方のクセは？（いくつでも）</span>
+      <div class="bar" id="cbZ"></div>
+      <div class="sub" id="cbZmsg"></div>
+      <span class="lbl">⑤ ほかの見方（友だちが同じことで悩んでたら、なんて言う？）</span>
+      <textarea id="cb3" placeholder="例：仕事中かも。前も夜にまとめて返してくれたし"></textarea>
+      <span class="lbl">⑥ いまの気持ちの強さ</span>
+      <div class="bar"><input type="range" id="cbP2" min="0" max="100" step="10" value="70" style="flex:1"><b id="cbP2v" style="width:3em">70</b></div>
+      <button class="main" id="cbSave">保存</button>
+    </div>
+    <div id="cbList" style="display:flex;flex-direction:column;gap:8px"></div>
+    <details><summary>📖 考え方のクセ図鑑</summary><div id="cbZukan" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"></div></details>
+  </div>
+
   <div class="card">
     <h2>📈 この4週間</h2>
     <div id="graph"></div>
@@ -530,6 +556,56 @@ const H_STEPS = {
 $("hassanBtn").onclick = hassanStart;
 
 load();
+
+// ---------- 📝 モヤモヤほどきメモ（CBT 思考記録・2026-12-11） ----------
+const CBZ = [
+  ["ぜんぶダメ", "白か黒かで考えて、少しでもダメだと全部ダメだと思う", "1回ミスした → 「わたし仕事できない」", "0点か100点じゃなくて「何点？」で考える。できたことも1つ探す"],
+  ["いつもこう", "1回のことを「いつも」「ぜったい」に広げる", "1回ドタキャンされた → 「いつも大事にされない」", "「いつも」を「今回は」に言いかえる。ちがった時を思い出す"],
+  ["悪いとこだけ見る", "いいことがあっても、悪い1つだけが頭に残る", "ほめられた日なのに、注意された1言だけ考えてる", "今日よかったことを3つ書き出す"],
+  ["いいことを打ち消す", "いいことを「たまたま」「お世辞」と打ち消す", "「かわいい」と言われても「気をつかっただけ」", "そのまま「ありがとう」で受け取ってみる"],
+  ["心の読みすぎ", "相手の気持ちを、聞かずに決めつける", "返事がそっけない → 「怒ってる」", "ほかの理由を3つ考える。気になるなら聞いてみる"],
+  ["先読みしすぎ", "まだ起きてないのに、悪い結果を決めつける", "「どうせ明日もうまくいかない」", "「ほんとにそうなる確率は何％？」と考える"],
+  ["大げさにする", "悪いことを大きく、いいことを小さく見る", "ちょっとした言い合い → 「もう終わりだ」", "1年後のわたしから見たら、どのくらいの大きさ？"],
+  ["気分で決める", "そう感じるから、それが事実だと思う", "不安だから「きっと悪いことが起きる」", "「気持ち」と「事実」を分けて書く"],
+  ["〜すべき", "「〜しなきゃ」「〜すべき」で自分や人を追いこむ", "「毎日ちゃんとしなきゃ」「彼ならわかるべき」", "「〜できたらいいな」に言いかえる"],
+  ["レッテル貼り", "自分や人に「ダメな人」と名前を貼る", "「わたしってめんどくさい女」", "人じゃなくて、起きたことだけを言葉にする"],
+  ["自分のせい", "自分のせいとは限らないことまで、自分のせいにする", "彼の機嫌が悪い → 「わたしのせい」", "ほかの原因を3つ挙げて、自分の分は何割か考える"],
+];
+const CB_KEY = "kanojo_cbt", cbPick = new Set();
+const cbLoad = () => { try { return JSON.parse(localStorage.getItem(CB_KEY) || "[]"); } catch (e) { return []; } };
+const cbEsc = (x) => String(x || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+$("cbZukan").innerHTML = CBZ.map((z) => `<div style="border-top:2px solid var(--line);padding-top:8px;font-size:14px;line-height:1.6">
+  <b>${z[0]}</b>：${z[1]}<div class="sub">たとえば：${z[2]}</div><div>🌱 ${z[3]}</div></div>`).join("");
+$("cbZ").innerHTML = CBZ.map((z, i) => `<button data-i="${i}">${z[0]}</button>`).join("");
+$("cbZ").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const i = +b.dataset.i;
+  cbPick.has(i) ? cbPick.delete(i) : cbPick.add(i); b.classList.toggle("on");
+  $("cbZmsg").innerHTML = [...cbPick].map((k) => `🌱 <b>${CBZ[k][0]}</b>：${CBZ[k][3]}`).join("<br>"); };
+for (const k of ["cbP1", "cbP2"]) $(k).oninput = () => $(k + "v").textContent = $(k).value;
+$("cbOpen").onclick = () => { const f = $("cbtForm"), open = f.style.display === "none"; f.style.display = open ? "flex" : "none"; $("cbOpen").textContent = open ? "とじる" : "✏️ 書く"; };
+function renderCb() {
+  const a = cbLoad();
+  $("cbList").innerHTML = a.slice(0, 20).map((m, k) => `<details style="border-top:2px solid var(--line);padding-top:6px">
+    <summary style="font-size:14px;font-weight:400">${cbEsc(m.t)}　${cbEsc((m.a || "").slice(0, 18))}　<b>${m.p1}→${m.p2}</b></summary>
+    <div style="font-size:14px;line-height:1.7;margin-top:6px">① ${cbEsc(m.a)}<br>② ${cbEsc(m.f)} ${m.p1}<br>③ ${cbEsc(m.b)}<br>
+    ④ ${(m.z || []).map((i) => CBZ[i] ? CBZ[i][0] : "").join("・")}<br>⑤ <b>${cbEsc(m.c)}</b><br>⑥ ${m.p2}
+    <br><a href="#" data-del="${k}" style="color:var(--sub)">消す</a></div></details>`).join("");
+  $("cbList").querySelectorAll("[data-del]").forEach((el) => el.onclick = (e) => { e.preventDefault();
+    const all = cbLoad(); all.splice(+el.dataset.del, 1); localStorage.setItem(CB_KEY, JSON.stringify(all)); renderCb(); });
+}
+$("cbSave").onclick = () => {
+  const a = $("cb1").value.trim(), b = $("cb2").value.trim(), c = $("cb3").value.trim();
+  if (!a && !b && !c) { toast("どれか1つ書いてね"); return; }
+  const d = new Date(), t = `${d.getMonth() + 1}/${d.getDate()}`;
+  const p1 = +$("cbP1").value, p2 = +$("cbP2").value;
+  const all = cbLoad(); all.unshift({ t, a, f: $("cbFeel").value.trim(), p1, b, z: [...cbPick], c, p2 });
+  localStorage.setItem(CB_KEY, JSON.stringify(all));
+  ["cb1", "cb2", "cb3", "cbFeel"].forEach((id) => $(id).value = ""); cbPick.clear(); $("cbZmsg").innerHTML = "";
+  $("cbZ").querySelectorAll("button").forEach((x) => x.classList.remove("on"));
+  for (const k of ["cbP1", "cbP2"]) { $(k).value = 70; $(k + "v").textContent = "70"; }
+  renderCb(); $("cbOpen").click();
+  toast(p2 < p1 ? `${p1} → ${p2} に下がったね 🌱` : "保存したよ。書けただけでえらい");
+};
+renderCb();
 setInterval(loadFutari, 5 * 60000);
 </script>
 <script src="futari_tips.js"></script>

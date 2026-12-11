@@ -279,7 +279,7 @@
         <button class="small" data-range="14">2週</button><button class="small sel" data-range="30">1か月</button>
         <button class="small" data-range="90">3か月</button></div>
       <div id="chart"></div>
-      <div class="sub">棒＝1日の気分（−4〜+4）／● その時の気分／線＝睡眠時間（右の目盛り）</div>
+      <div class="sub">棒＝1日の気分（−3〜+3）／● その時の気分／線＝睡眠時間（右の目盛り）</div>
       <div id="chartMoney"></div>
       <div class="sub">下の棒＝その日に使ったお金（家計簿）</div>
     </section>
@@ -496,16 +496,15 @@ function jstOf(ts) { const d = new Date(ts); return new Date(d.getTime() + (9 * 
 
 // ---------- 物差し ----------
 // NIMH Life Chart Method（LCM）の考え方: 段階は「気分の強さ」ではなく「生活・仕事への影響」で決める
+// 2026-12-11 本人「どっちかにして（3がよさそう）」→ うさぎのページと同じ −3〜+3 に統一（軽い/中くらい/重い の3段。旧 ±2・±3 → ±2、±4 → ±3）
 const MOODS = [
-  [4, "+4 重い", "上がりすぎて生活が回らない（ほぼ眠らない・大きなトラブル・大きな出費）"],
-  [3, "+3", "上がりすぎて、やることや人づきあいに大きく影響した"],
-  [2, "+2", "上がり気味で、少し影響（寝る時間が減る・手を広げすぎ・しゃべりすぎ）"],
+  [3, "+3 重い", "上がりすぎて生活が回らない（ほぼ眠らない・大きなトラブル・大きな出費）"],
+  [2, "+2", "上がりすぎて影響が出た（寝る時間が減る・手を広げすぎ・しゃべりすぎ・人づきあいに影響）"],
   [1, "+1 軽い", "いつもより上向き。でも生活はいつもどおり"],
   [0, "0", "ふつう。波なし"],
   [-1, "−1 軽い", "落ちていた。でも、やること（作画・家事など）はほぼいつもどおりできた"],
-  [-2, "−2", "落ちていて、やることをこなすのに努力が要った／少し減った"],
-  [-3, "−3", "かなりしんどく、やることの多くができなかった"],
-  [-4, "−4 重い", "ほとんど何もできなかった（寝込む・動けない）"],
+  [-2, "−2", "落ちていて、やることに努力が要った／できないことが多かった"],
+  [-3, "−3 重い", "ほとんど何もできなかった（寝込む・動けない）"],
 ];
 const moodColor = (v) => v > 0 ? "var(--up)" : v < 0 ? "var(--down)" : "var(--zero)";
 const SCALE4 = ["なし", "少し", "かなり", "とても強い"];
@@ -530,7 +529,7 @@ function buttons(el, items, get, set) {
   }
 }
 function renderMoods() {
-  // 2026-11-30 本人「記録することが多すぎて難しい」→ 1行の数字ボタン（−4〜+4）＋選んだ段の説明だけ出す
+  // 2026-11-30 本人「記録することが多すぎて難しい」→ 1行の数字ボタン（−3〜+3）＋選んだ段の説明だけ出す
   const el = $("moods"); el.innerHTML = "";
   for (const [v, head] of MOODS.slice().reverse()) {
     const b = document.createElement("button");
@@ -801,11 +800,11 @@ function renderGraph() {
   const end = fromIso(todayIso()), start = addDays(end, -(range - 1));
   const W = 620, H = 260, L = 26, R = 30, T = 10, B = 26;
   const cw = (W - L - R) / range;
-  const y = (v) => T + (4 - v) / 8 * (H - T - B);
+  const y = (v) => T + (3 - v) / 6 * (H - T - B);
   const ys = (h) => T + (1 - h / 12) * (H - T - B);   // 睡眠 0〜12時間
   const byDay = Object.fromEntries(all.days.map((d) => [d.day, d]));
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
-  for (let v = -4; v <= 4; v++) svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v === 0 ? 1.5 : .5}"/><text x="2" y="${y(v) + 3}">${v > 0 ? "+" + v : v}</text>`;
+  for (let v = -3; v <= 3; v++) svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v === 0 ? 1.5 : .5}"/><text x="2" y="${y(v) + 3}">${v > 0 ? "+" + v : v}</text>`;
   for (const h of [0, 4, 8, 12]) svg += `<text x="${W - R + 4}" y="${ys(h) + 3}">${h}h</text>`;
   let line = [];
   for (let i = 0; i < range; i++) {
