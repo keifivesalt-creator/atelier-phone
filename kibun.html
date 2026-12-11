@@ -1974,6 +1974,11 @@ async function loadFutari() {
       return `<span>${name} ${set.has(today) ? "✅" : "…"}</span><div>${list.map((d) =>
         `<span style="${dot(set.has(d), col)}">${WEEK[fromIso(d).getDay()]}</span>`).join("")}</div>`; };
     $("futari").innerHTML = row("🐻 くま", s.kare, "#c9a27e") + row("🐰 うさぎ", s.kanojo, "#ff8fab");
+    // うさぎが「知らせる」をONにしたときだけ届く（step23 kanojo_share）
+    const ph = s.kanojo_phase;
+    if (ph === "pre" || ph === "period") $("futari").innerHTML += `<div style="grid-column:1/-1;margin-top:6px;padding:8px 10px;border-radius:12px;background:#fff0f4;color:#b0466a;font-size:13px;line-height:1.6">` +
+      (ph === "pre" ? "🌙 うさぎは いま生理前の週（予想）。イライラ・落ちこみはホルモンのせい → いつもよりやさしめに、大事な話は少し先に。💡メモの「してほしい」も見てね"
+        : "🩸 うさぎは いま生理中。温かい飲みもの・家事を代わる・そっとしておく、が助かるかも") + "</div>";
     $("futariCard").hidden = false;
   } catch (e) { /* まだ SQL がない・通信できないときは出さない */ }
 }

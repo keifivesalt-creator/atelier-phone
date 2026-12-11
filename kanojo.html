@@ -77,6 +77,13 @@
 
   <button class="calm" id="calmBtn">🫧 いま、しんどい</button>
 
+  <div class="card" id="phaseCard" hidden>
+    <h2 id="phaseTitle"></h2>
+    <div id="phaseTips" style="font-size:14px;line-height:1.7"></div>
+    <label class="sub" style="display:flex;gap:8px;align-items:center;margin-top:8px">
+      <input type="checkbox" id="shareChk" style="width:auto;margin:0"> 🐻 くまに「生理前の週・生理中」だけ知らせる（ほかは見えない）</label>
+  </div>
+
   <div class="card" id="dayCard">
     <div class="bar"><h2 id="dayTitle">きょう</h2>
       <button id="dToday" class="on">きょう</button><button id="dYest">きのう</button></div>
@@ -93,8 +100,11 @@
     <div class="lbl">からだ</div>
     <div class="bar">
       <button id="period">🩸 生理中</button>
-      <button id="meal">🍙 ごはん抜いた</button>
     </div>
+
+    <!-- 2026-12-11 本人「気分の上下が抑えられる方法を」: 生活リズム（IPSRT）・運動・たのしいこと・カルシウム（PMS） -->
+    <div class="lbl">🌱 ゆれにくくなる習慣 <span class="sub">できたのだけ押す</span></div>
+    <div class="bar" id="habits"></div>
 
     <div class="lbl">なにがあった？</div>
     <div class="bar" id="tags"></div>
@@ -197,11 +207,14 @@ const TAGS = ["仕事・学校", "人間関係", "けんか", "さみしい", "�
 let days = {}, calm = [], cur = null, dayKey = todayIso();
 
 // alcohol / caffeine は項目をなくした（2026-12-11 彼女さん「いらない」）。保存形式はそのまま false / 0 で送る
-function blank() { return { mood: null, swing: null, sleep_h: null, period: false, caffeine: 0, alcohol: false, skipped_meal: false, tags: [], note: "" }; }
+function blank() { return { mood: null, swing: null, sleep_h: null, period: false, caffeine: 0, alcohol: false, skipped_meal: false, habits: [], tags: [], note: "" }; }
+// ゆれにくくなる習慣（2026-12-11）。ca は生理前の週・生理中だけ出す
+const HABITS = [["wake", "⏰ いつもの時間に起きた"], ["sun", "☀️ 朝の光をあびた"], ["meal", "🍙 3食たべた"],
+  ["move", "🚶 20分うごいた"], ["fun", "💗 たのしいこと1つ"], ["ca", "🥛 カルシウム（乳製品など）"]];
 function setDay(k) {
   dayKey = k;
   const d = days[k];
-  cur = d ? { ...blank(), ...d, sleep_h: d.sleep_h == null ? null : +d.sleep_h, tags: d.tags || [], note: d.note || "" } : blank();
+  cur = d ? { ...blank(), ...d, sleep_h: d.sleep_h == null ? null : +d.sleep_h, tags: d.tags || [], habits: d.habits || [], note: d.note || "" } : blank();
   // 生理は前の日が生理中ならそのまま続ける（押しなおしの手間をへらす）
   if (!d) { const prev = days[iso(addDays(fromIso(k), -1))]; if (prev && prev.period) cur.period = true; }
   const dt = fromIso(k);
@@ -218,7 +231,11 @@ function draw() {
     const b = document.createElement("button"); b.textContent = l; b.classList.toggle("on", cur.swing === v);
     b.onclick = () => { cur.swing = v; draw(); }; $("swing").appendChild(b); }
   $("sleepV").textContent = cur.sleep_h == null ? "–" : `${cur.sleep_h}時間`;
-  $("period").classList.toggle("on", cur.period); $("meal").classList.toggle("on", cur.skipped_meal);
+  $("period").classList.toggle("on", cur.period);
+  const showCa = cur.period || cur.habits.includes("ca") || phaseOf(dayKey).kind === "pre";
+  $("habits").innerHTML = ""; for (const [id, l] of HABITS) { if (id === "ca" && !showCa) continue;
+    const b = document.createElement("button"); b.textContent = l; b.classList.toggle("on", cur.habits.includes(id));
+    b.onclick = () => { cur.habits = cur.habits.includes(id) ? cur.habits.filter((x) => x !== id) : [...cur.habits, id]; draw(); }; $("habits").appendChild(b); }
   $("tags").innerHTML = ""; for (const t of TAGS) {
     const b = document.createElement("button"); b.textContent = t; b.classList.toggle("on", cur.tags.includes(t));
     b.onclick = () => { cur.tags = cur.tags.includes(t) ? cur.tags.filter((x) => x !== t) : [...cur.tags, t]; draw(); }; $("tags").appendChild(b); }
@@ -226,12 +243,11 @@ function draw() {
 $("sMinus").onclick = () => { cur.sleep_h = Math.max(0, (cur.sleep_h ?? 7) - 0.5); draw(); };
 $("sPlus").onclick = () => { cur.sleep_h = Math.min(16, (cur.sleep_h ?? 6.5) + 0.5); draw(); };
 $("period").onclick = () => { cur.period = !cur.period; draw(); };
-$("meal").onclick = () => { cur.skipped_meal = !cur.skipped_meal; draw(); };
 $("dToday").onclick = () => setDay(todayIso());
 $("dYest").onclick = () => setDay(iso(addDays(fromIso(todayIso()), -1)));
 $("save").onclick = async () => {
   if (cur.mood == null && cur.swing == null) { toast("きぶんか、ゆれを選んでね"); return; }
-  const p = { ...cur, day: dayKey, note: $("note").value.trim() };
+  const p = { ...cur, day: dayKey, note: $("note").value.trim(), skipped_meal: cur.habits.length ? !cur.habits.includes("meal") : false };
   try { await rpc("kanojo_save_day", { token: token(), p }); toast("保存したよ 🐰"); await load(); }
   catch (e) { toast(e.invalid ? "合言葉がちがうみたい" : "保存できなかった…"); }
 };
@@ -248,6 +264,7 @@ async function loadFutari() {
         `<div class="dot ${cls} ${set.has(d) ? "ok" : ""}">${WEEK[fromIso(d).getDay()]}</div>`).join("")}</div>`;
     };
     $("futari").innerHTML = row("🐰", s.kanojo, "") + row("🐻", s.kare, "k");
+    shareOn = !!s.share;
   } catch (e) { $("futari").innerHTML = '<span class="sub">読めなかった</span>'; }
 }
 
@@ -286,8 +303,68 @@ function pattern() {
   const out = [];
   if (pre.length >= 3 && other.length >= 5) out.push(avg(pre) - avg(other) >= 0.7 ? "生理前にゆれが大きいみたい。婦人科で相談してもいいかも" : "生理前とそれ以外、ゆれは同じくらい");
   if (sleepLow.length >= 3 && sleepOk.length >= 3) out.push(avg(sleepLow) - avg(sleepOk) >= 0.5 ? "寝不足の日はゆれが大きいみたい" : "睡眠とゆれの関係はまだ見えない");
+  const hiS = [], loS = [];
+  for (const k of keys) { const d = days[k]; if (d.swing == null || !Array.isArray(d.habits)) continue; (d.habits.length >= 4 ? hiS : loS).push(d.swing); }
+  if (hiS.length >= 3 && loS.length >= 3) out.push(`習慣4つ以上の日のゆれ ${avg(hiS).toFixed(1)}／3つ以下の日 ${avg(loS).toFixed(1)}` +
+    (avg(loS) - avg(hiS) >= 0.4 ? "。習慣が効いてるみたい 🌱" : ""));
   $("pattern").textContent = out.length ? out.join("。") : "2〜3週間つけると、ここにヒントが出るよ";
 }
+
+// ---------- 生理周期の予想（2026-12-11）。始まった日の間隔の中央値（21〜40日以外は28日） ----------
+let shareOn = false;
+function cycleInfo() {
+  const keys = Object.keys(days).sort(), starts = [];
+  for (const k of keys) if (days[k].period && !(days[iso(addDays(fromIso(k), -1))] || {}).period) starts.push(k);
+  const gaps = []; for (let i = 1; i < starts.length; i++) { const g = Math.round((fromIso(starts[i]) - fromIso(starts[i - 1])) / 86400000); if (g >= 21 && g <= 40) gaps.push(g); }
+  gaps.sort((a, b) => a - b);
+  const len = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 28;
+  return { last: starts[starts.length - 1] || null, len, known: gaps.length };
+}
+function phaseOf(k) {
+  const d = days[k];
+  if ((d && d.period) || (cur && k === dayKey && cur.period)) return { kind: "period" };
+  const c = cycleInfo(); if (!c.last) return { kind: "none" };
+  let next = addDays(fromIso(c.last), c.len); const kd = fromIso(k);
+  while ((kd - next) / 86400000 > 7) next = addDays(next, c.len);   // 7日以上すぎたら次の周期へ
+  const diff = Math.round((next - kd) / 86400000);
+  return { kind: diff <= 7 ? "pre" : "normal", next, diff, c };
+}
+const md = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
+function phaseCard() {
+  const t = todayIso(), ph = phaseOf(t);
+  let title, tips;
+  if (ph.kind === "period") {
+    title = "🩸 生理中";
+    tips = ["からだを温める・痛み止めはがまんしないで使ってOK", "鉄分（肉・魚・卵・ほうれん草）", "ゆれてもホルモンのせい。予定は少なめでいいよ"];
+  } else if (ph.kind === "pre") {
+    title = `🌙 生理前の週（予想 ${md(ph.next)}ごろ${ph.diff < 0 ? "・少しおくれてる" : ""}）`;
+    tips = ["イライラ・落ちこみはホルモンのせい。自分を責めなくてOK", "大事な予定・話し合いはこの週をさけられるならさける",
+      "いつもより30分早く寝る・起きる時間はそろえる", "🥛 カルシウム（牛乳・ヨーグルト・チーズ・小魚）", "軽く歩く・甘いもの/カフェインはちょっと控えめ", "しんどいときは上の 🫧 いま、しんどい"];
+  } else if (ph.kind === "normal") {
+    title = `🌙 次の生理は ${md(ph.next)}ごろ（予想）`;
+    tips = [ph.c.known ? `周期 ${ph.c.len}日で計算` : "まだ1回分なので28日で計算。つけるほど正確になるよ", "生理前の週になったらここでお知らせするね"];
+  } else {
+    title = "🌙 生理の予想";
+    tips = ["「🩸 生理中」をつけると、次の生理と生理前の週を予想するよ"];
+  }
+  $("phaseTitle").textContent = title;
+  $("phaseTips").innerHTML = tips.map((x) => `・${x}`).join("<br>");
+  $("shareChk").checked = shareOn;
+  $("phaseCard").hidden = false;
+  if (shareOn) pushShare();
+}
+async function pushShare() {
+  const t = todayIso(), ph = phaseOf(t);
+  const phase = ph.kind === "pre" || ph.kind === "period" ? ph.kind : null;
+  const until = ph.kind === "pre" ? iso(ph.next < addDays(fromIso(t), 2) ? addDays(fromIso(t), 2) : ph.next)
+    : ph.kind === "period" ? iso(addDays(fromIso(t), 2)) : null;
+  try { await rpc("kanojo_set_share", { token: token(), share: shareOn, phase: shareOn ? phase : null, phase_until: shareOn ? until : null }); return true; }
+  catch (e) { return false; }
+}
+$("shareChk").onchange = async () => {
+  shareOn = $("shareChk").checked;
+  toast(await pushShare() ? (shareOn ? "くまに知らせるようにしたよ 🐻" : "知らせないようにしたよ") : "保存できなかった…");
+};
 
 // ---------- 相談の目安・病院で見せるまとめ ----------
 function stats(nDays) {
@@ -341,7 +418,7 @@ async function load() {
   try {
     const d = await rpc("kanojo_get", { token: token(), days: 120 });
     days = {}; for (const r of d.days || []) days[r.day] = r; calm = d.calm || [];
-    setDay(dayKey); graph(); soudanHint(); loadFutari();
+    setDay(dayKey); graph(); soudanHint(); await loadFutari(); phaseCard();
   } catch (e) { if (e.invalid) $("needToken").style.display = ""; else toast("読めなかった…"); }
 }
 $("tokenSave").onclick = () => { const v = $("tokenInput").value.trim(); if (v) { storage(() => localStorage.setItem(TOKEN_KEY, v)); $("needToken").style.display = "none"; load(); } };
