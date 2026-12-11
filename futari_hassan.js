@@ -51,12 +51,18 @@
 
   async function start() {
     stop(); S = {};
-    let me = null, mine = [];
-    try { const d = await rpc("futari_tips", { token: token() }); me = d.me; mine = (d.tips || []).filter((t) => t.who === me && t.kind === "self").map((t) => t.body); } catch (e) { /* なくてもOK */ }
+    // 2026-12-12: ふたりの元気になるメモの「🎈 つらい時にやること」「🌿 落ち着く」を、じぶんの分と相手の分（まねしてみる）で出す
+    let me = null, mine = [], theirs = [], other = null;
+    try { const d = await rpc("futari_tips", { token: token() }); me = d.me; other = me === "kare" ? "kanojo" : "kare";
+      const pick = (w) => [...new Set((d.tips || []).filter((t) => t.who === w && (t.kind === "hassan" || t.kind === "self")).sort((a, b) => (a.kind === "hassan" ? 0 : 1) - (b.kind === "hassan" ? 0 : 1)).map((t) => t.body))];
+      mine = pick(me); theirs = pick(other).filter((m) => !mine.includes(m)); } catch (e) { /* なくてもOK */ }
+    const btns = (list) => list.map((m) => `<button class="go" data-h="自分" data-m="${esc(m)}">${esc(m)}</button>`).join("");
     show(`<h1>🎈 ストレス発散</h1>
       ${scale("hsBefore", "いまのモヤモヤは？")}
+      ${mine.length ? `<div class="big">${NAME[me].split(" ")[0]} じぶんのリスト</div>` + btns(mine) : ""}
+      ${theirs.length ? `<div class="big">${NAME[other]} のやり方（まねしてみる）</div>` + btns(theirs) : ""}
+      <div class="big" style="margin-top:6px">${mine.length || theirs.length ? "ほかにも" : ""}</div>
       ${MENU.map(([t, list]) => `<div class="big">⏱ ${t}</div>` + list.map(([k, l]) => `<button class="go" data-h="${k}">${l}</button>`).join("")).join("")}
-      ${mine.length ? `<div class="big">🌿 じぶんのやり方</div>` + mine.map((m) => `<button class="go" data-h="自分" data-m="${esc(m)}">${esc(m)}</button>`).join("") : ""}
       <button id="hsX">とじる</button>`);
     bind("hsBefore");
     ov.querySelectorAll("[data-h]").forEach((b) => b.onclick = () => {

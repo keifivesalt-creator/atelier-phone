@@ -166,8 +166,7 @@
     <section class="card" id="tipsCard" hidden>
       <div class="row"><b class="grow">💡 ふたりの元気になるメモ</b><span class="sub">お互い見えます</span></div>
       <div id="tips"></div>
-      <!-- 2026-12-12 本人「ストレス発散は2人の元気になるメモのところに置いて」: futari_hassan.js / step27 -->
-      <button class="main" id="hassanBtn" style="margin-top:10px">🎈 ストレス発散</button>
+      <!-- 2026-12-12 本人「ストレス発散をお互い見えるように…落ち着く・してほしいと一緒のやつ」: 🎈 はメモの中（futari_tips.js の onHassan / step30） -->
       <div id="hsCard" hidden>
         <div class="row" style="margin-top:10px"><b class="grow">🎈 ふたりのストレス発散</b><span class="sub">お互い見えます</span></div>
         <div id="hsLog"></div>
@@ -2096,8 +2095,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) load
 </script>
 <script src="futari_tips.js"></script>
 <script src="futari_hassan.js"></script>
-<script>mountTips($("tips"), { onLoad: (ok) => { if (ok) $("tipsCard").hidden = false; } });
-mountHassanLog($("hsLog"), { onLoad: (ok) => { $("hsCard").hidden = !ok; } });
-$("hassanBtn").onclick = () => startHassan();</script>
+<script>mountTips($("tips"), { onHassan: () => startHassan(), onLoad: (ok) => { if (ok) $("tipsCard").hidden = false; } });
+mountHassanLog($("hsLog"), { onLoad: (ok) => { $("hsCard").hidden = !ok; } });</script>
 </body>
 </html>
