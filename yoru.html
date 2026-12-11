@@ -37,6 +37,11 @@
   #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: #333; color: #fff; padding: 8px 14px;
            border-radius: 10px; opacity: 0; transition: opacity .3s; pointer-events: none; font-size: 14px; }
   #toast.show { opacity: .92; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .grid img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; background: var(--chip); }
+  #big { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; align-items: center; justify-content: center; z-index: 9; }
+  #big img { max-width: 100%; max-height: 100%; }
+  #big .nav { position: absolute; top: 50%; color: #fff; font-size: 34px; padding: 20px 10px; transform: translateY(-50%); user-select: none; }
 </style>
 </head>
 <body>
@@ -54,20 +59,26 @@
     </div>
     <button id="send" class="main">頼む</button>
     <div class="sub">PC が1分ごとに見て作ります（PC の電源が入っているとき）。日本語は PC の中でタグに変えます。<br>
-      空の行で区切ると別々の絵として頼めます。できた絵は PC の yoru_gen\出力 に入ります。</div>
+      空の行で区切ると別々の絵として頼めます。できた絵は PC の yoru_gen\出力 に入り、下の「できた絵」でも見られます。</div>
   </div>
   <div class="card">
     <b>📖 漫画のコマ</b>
     <div class="bar"><span class="sub">作品</span><input id="mgName" placeholder="26_1101（ひな形 でも可）" style="flex:1">
       <span class="sub">ページ</span><input id="mgPages" placeholder="22 23" inputmode="numeric" style="width:110px"></div>
+    <input id="mgNote" placeholder="ひとこと（なくてOK）例）もっと寄りで／2人目を大きく">
     <button id="mgSend" class="main">コマを作る</button>
-    <div class="sub">作品フォルダの manga_pipeline（plot.md と assets.json）でページを作ります。1コマ4アングル。
-      夜の絵が動いていないときに始まり、できたら PC の manga_pipeline\output に pNN_一覧.png が入ります。</div>
+    <div class="sub">PC の Claude が そのページの .clip のセリフを読み、manga_settei の設定（キャラ・服）を見て、
+      コマ分けと枚数を決めて作ります（ゆるめ）。夜の絵が動いていないときに始まり、できた一覧は下の「できた絵」に出ます。</div>
+  </div>
+  <div class="card">
+    <div class="bar"><b>🖼 できた絵</b><button id="imgReload">更新</button><span class="sub">7日で消えます</span></div>
+    <div id="imgs" style="display:flex;flex-direction:column;gap:10px"><div class="sub">読みこみ中…</div></div>
   </div>
   <div class="bar"><b>頼んだもの</b><button id="reload">更新</button></div>
   <div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
 </main>
 <div id="toast"></div>
+<div id="big"><img id="bigImg" alt=""><span id="bigPrev" class="nav" style="left:0">‹</span><span id="bigNext" class="nav" style="right:0">›</span></div>
 <script>
 const SUPABASE_URL = "https://raolgxkcevpxgosoiuvb.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_BOpNY_JzqQLtWUzg6R7UkA_15G0BG0t";
@@ -107,7 +118,7 @@ function render(reqs) {
       ${r.mode === "漫画" ? "" : `<span class="chip">${r.count}枚</span>`}<span class="sub">${fmt(r.at)}${r.done_at ? " → " + fmt(r.done_at) : ""}</span></div>
       <div class="body">${r.mode === "漫画" ? "📖 " : ""}${esc(r.odai)}</div>${r.result ? `<div class="sub">${esc(r.result)}</div>` : ""}
       <div class="bar"><button class="again">もう一度頼む</button>${r.status === "待ち" ? '<button class="del">取り消す</button>' : ""}</div>`;
-    el.querySelector(".again").onclick = () => { if (r.mode === "漫画") { const w = r.odai.split(/\s+/); $("mgName").value = w[0]; $("mgPages").value = w.slice(1).join(" "); window.scrollTo(0, 0); toast("漫画の欄に入れました"); return; } $("odai").value = r.odai; $("count").value = r.count; window.scrollTo(0, 0); toast("上に入れました"); };
+    el.querySelector(".again").onclick = () => { if (r.mode === "漫画") { const w = r.odai.split(/\s+/); $("mgName").value = w[0]; $("mgPages").value = w.slice(1).filter((x) => /^[pP]?\d+$/.test(x)).join(" "); $("mgNote").value = w.slice(1).filter((x) => !/^[pP]?\d+$/.test(x)).join(" "); window.scrollTo(0, 0); toast("漫画の欄に入れました"); return; } $("odai").value = r.odai; $("count").value = r.count; window.scrollTo(0, 0); toast("上に入れました"); };
     const d = el.querySelector(".del");
     if (d) d.onclick = async () => { try { await rpc("yoru_del", { token: token(), req_id: r.id }); load(); } catch { toast("取り消せませんでした"); } };
     $("list").appendChild(el);
@@ -135,12 +146,43 @@ $("mgSend").onclick = async () => {
   const name = $("mgName").value.trim(), pages = ($("mgPages").value.match(/\d+/g) || []).filter((n) => +n >= 1 && +n <= 99);
   if (!name || !pages.length) { toast("作品とページ番号を入れてください"); return; }
   try {
-    await rpc("yoru_add", { token: token(), odai: `${name} ${pages.join(" ")}`, count: 1, mode: "漫画" });
-    storage(() => localStorage.setItem("yoru_manga_name", name)); $("mgPages").value = "";
+    const note = $("mgNote").value.trim().replace(/\s+/g, " ");
+    await rpc("yoru_add", { token: token(), odai: `${name} ${pages.join(" ")}${note ? " " + note : ""}`, count: 1, mode: "漫画" });
+    storage(() => localStorage.setItem("yoru_manga_name", name)); $("mgPages").value = ""; $("mgNote").value = "";
     toast(`${pages.length}ページ 頼みました`); load();
   } catch (e) { toast(e.invalid ? "合言葉がちがいます" : "頼めませんでした"); }
 };
 $("reload").onclick = load;
+// できた絵（2026-12-12）: PC が非公開バケットに上げた縮小 JPEG。URL は7日だけ使える署名付き
+let bigList = [], bigAt = 0;
+function showBig(i) { bigAt = (i + bigList.length) % bigList.length; $("bigImg").src = bigList[bigAt]; $("big").style.display = "flex"; }
+async function loadImgs() {
+  if (!token()) return;
+  let gs;
+  try { gs = await rpc("yoru_imgs", { token: token() }) || []; } catch { $("imgs").innerHTML = '<div class="sub">読めませんでした</div>'; return; }
+  $("imgs").innerHTML = gs.length ? "" : '<div class="sub">まだありません</div>';
+  gs.forEach((g, gi) => {
+    const box = document.createElement("div");
+    const urls = g.items.map((x) => x.url);
+    box.innerHTML = `<div class="bar"><button class="open">${esc(g.grp)}（${g.items.length}枚）</button></div><div class="grid" style="display:none"></div>`;
+    const grid = box.querySelector(".grid");
+    box.querySelector(".open").onclick = () => {
+      const on = grid.style.display === "none";
+      grid.style.display = on ? "" : "none";
+      if (on && !grid.childElementCount) urls.forEach((u, i) => {
+        const im = document.createElement("img"); im.loading = "lazy"; im.src = u;
+        im.onclick = () => { bigList = urls; showBig(i); }; grid.appendChild(im);
+      });
+    };
+    $("imgs").appendChild(box);
+    if (gi === 0) box.querySelector(".open").click();
+  });
+}
+$("imgReload").onclick = loadImgs;
+$("big").onclick = (e) => { if (e.target.classList.contains("nav")) return; $("big").style.display = "none"; };
+$("bigPrev").onclick = () => showBig(bigAt - 1);
+$("bigNext").onclick = () => showBig(bigAt + 1);
+loadImgs();
 $("tokenSave").onclick = () => { const v = $("tokenInput").value.trim(); if (v) { storage(() => localStorage.setItem(TOKEN_KEY, v)); $("needToken").style.display = "none"; load(); } };
 load();
 setInterval(load, 60000);

@@ -1,6 +1,6 @@
 // ふたりのストレス発散（2026-12-12 本人「こころのやつはおれも彼女みたいにストレス解消見れるようにしといて、その辺は一緒にしてお互い見れるようにしよ」）
 // もとは kanojo.html の中にあった「🎈 ストレス発散」（2026-12-11）。kanojo.html と kibun.html の両方でこのファイルを使う。
-// 記録は step27_futari_hassan.sql の futari_hassan_add。お互いの記録は mountHassanLog で見える（各自「相手に見せない」にできる）。
+// 記録は step27_futari_hassan.sql の futari_hassan_add。お互いの記録は mountHassanLog で見える（2026-12-12 本人「チェックはいらない、お互い見れる方がいい」→ いつも見える）。
 // ページ側の rpc() / token() / toast() と、色の CSS 変数（--bg --card --line --text --sub --acc）を使う。
 (function () {
   const NAME = { kare: "🐻 くま", kanojo: "🐰 うさぎ" };
@@ -152,11 +152,8 @@
           <span>${esc(label(i.kind))}<div class="d">${when(i.at)}</div></span>
           <span class="v">${i.before ?? "?"} → ${i.after ?? "?"}</span></div>`).join("") : `<div class="sub">まだ記録なし</div>`) +
         (items.length > 8 ? `<button class="more">${all ? "少なくする" : `ぜんぶ見る（${items.length}件）`}</button>` : "") +
-        `<label class="sm"><input type="checkbox" ${d.share ? "checked" : ""}> じぶんの発散を${NAME[other]}にも見せる（「書いて捨てる」の中身は見えない）</label>`;
+        `<div class="sub">ふたりとも見えます（「書いて捨てる」の中身は保存しません）</div>`;
       const m = el.querySelector(".more"); if (m) m.onclick = () => { all = !all; load(); };
-      el.querySelector(".sm input").onchange = async (e) => {
-        try { await rpc("futari_hassan_share", { token: token(), share: e.target.checked }); toast(e.target.checked ? "見せるようにしました" : "これからの分は見せません"); }
-        catch (er) { toast("変えられませんでした"); e.target.checked = !e.target.checked; } };
     }
     logs.push(load); load();
   };
