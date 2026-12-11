@@ -116,7 +116,7 @@
 <body>
 <script>/* 2026-12-09 本人「拡大縮小いらない」: ピンチ・ダブルタップで拡大しない */ document.addEventListener("gesturestart", (e) => e.preventDefault()); document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });</script>
 <main>
-  <div class="row"><span class="bear" aria-hidden="true"><i class="e1"></i><i class="e2"></i><i class="f"></i><i class="m"></i><i class="y1"></i><i class="y2"></i><i class="n"></i><i class="c1"></i><i class="c2"></i></span><h1 class="grow" id="title">こころ</h1><span class="sub" id="status"></span><button class="small" id="syncBtn" title="同期" style="margin-left:6px">🔄 同期</button><a class="small" href="yoru.html" title="夜の絵" style="margin-left:6px;text-decoration:none;padding:4px 8px;border-radius:8px;border:1px solid #ccc;color:inherit">🌙</a></div>
+  <div class="row"><span class="bear" aria-hidden="true"><i class="e1"></i><i class="e2"></i><i class="f"></i><i class="m"></i><i class="y1"></i><i class="y2"></i><i class="n"></i><i class="c1"></i><i class="c2"></i></span><h1 class="grow" id="title">こころ</h1><span class="sub" id="status"></span><button class="small" id="syncBtn" title="同期" style="margin-left:6px">🔄 同期</button><button class="small" id="yoruBtn" title="夜の絵" style="margin-left:6px" onclick="location.href='yoru.html'">🌙 夜の絵</button></div>
   <div class="seg" id="subtabs" hidden></div>
 
   <section id="login" class="card" hidden>
@@ -373,6 +373,28 @@
   </div>
 
   <!-- ===== 週1チェック ===== -->
+  <!-- 2026-12-11 本人「認知行動療法のやつ、記録つけてるスマホの方に」→ kokoro.html の 3行メモ＋歪み図鑑をここに入れた。メモはこの端末の中だけ（localStorage kokoro_memos） -->
+  <div id="pageCbt" hidden>
+    <section class="card">
+      <h2>3行メモ（考え方のクセをほどく）</h2>
+      <div class="sub">しんどいとき・手が止まったときに 3行だけ。メモはこのスマホの中だけに保存されます。</div>
+      <b class="sub">① 何があった？</b>
+      <textarea id="cbt1" rows="2" placeholder="例：ネームが3日進んでない"></textarea>
+      <b class="sub">② 浮かんだ考え</b>
+      <textarea id="cbt2" rows="2" placeholder="例：もう締切に間に合わない。自分は描くのが遅い"></textarea>
+      <b class="sub">どの歪み？（いくつでも）</b>
+      <div class="row" id="cbtChips" style="gap:6px"></div>
+      <b class="sub">③ 言い換え</b>
+      <textarea id="cbt3" rows="2" placeholder="例：止まったのは修論の週だったから。1日1ページなら間に合う"></textarea>
+      <button class="main" id="cbtSave">保存</button>
+    </section>
+    <div id="cbtList" style="display:flex;flex-direction:column;gap:10px"></div>
+    <section class="card">
+      <h2>📖 考え方の歪み図鑑</h2>
+      <div class="sub">もとにしたXの投稿: <a href="https://x.com/Kinocolate_11" target="_blank" rel="noopener" style="color:inherit">@Kinocolate_11 さんの「認知の歪み」一覧</a></div>
+    </section>
+    <div id="cbtZukan" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
   <div id="pageWeek" hidden>
     <section class="card">
       <h2>週1チェック</h2>
@@ -1783,10 +1805,63 @@ function renderDiary() {
 $("diaryQ").oninput = () => renderDiary();
 $("saveNote").onclick = () => $("saveDay").click();
 
+const CBT_Z = [
+  ["全か無か思考", "白か黒かで考え、少しでも欠けると全部ダメだと思う。",
+   "1コマ崩れただけで「この原稿は失敗作だ」", "0点か100点ではなく「何点か」で言う。良かった所も1つ挙げる。"],
+  ["一般化しすぎ", "1回の出来事を「いつも」「絶対」に広げる。",
+   "1本売れなかった → 「自分の本はいつも売れない」", "「いつも」を「今回は」に言い換える。例外を探す。"],
+  ["心のフィルター", "悪い所だけが目に入り、良い所が見えなくなる。",
+   "感想10件のうち1件の否定的なものばかり思い出す", "良い反応も同じ数だけ書き出して並べる。"],
+  ["マイナス化思考", "良いことがあっても「たまたま」「大したことない」と打ち消す。",
+   "褒められても「お世辞だろ」", "「ありがとう」で受け取って終わりにする。"],
+  ["結論の飛躍（心の読みすぎ・先読み）", "根拠がないのに、人の気持ちや未来を悪い方に決めつける。",
+   "「教授はどうせ通さない」「次の本は絶対コケる」", "根拠と反対の根拠を1つずつ書く。確かめられることは確かめる。"],
+  ["拡大解釈・過小評価", "失敗は大きく、自分の長所や成功は小さく見積もる。",
+   "誤字1つで「もう終わりだ」／完成させたことは「当たり前」", "友だちが同じことをしたら何と言うか考える。"],
+  ["感情的決めつけ", "「そう感じる」から「そうなんだ」と結論づける。",
+   "不安だから → 「きっと間に合わない」", "「感じていること」と「事実」を分けて書く。"],
+  ["すべき思考", "「〜すべき」「〜しなければ」で自分や人を追い詰める。",
+   "「毎日描くべきなのに描けなかった」", "「〜できたらいいな」「〜したい」に言い換える。"],
+  ["レッテル貼り", "出来事ではなく、自分や人に「ダメな人」などの名前を貼る。",
+   "「自分は才能がない人間だ」", "人ではなく、起きた出来事そのものを言葉にする（「今日はデッサンが崩れた」）。"],
+  ["自分のせいにしすぎ", "自分のせいとは限らないことまで、自分の責任だと思う。",
+   "イベントで人が少なかった → 「自分の絵のせい」", "ほかの原因を3つ挙げて、自分の分は何割か見積もる。"],
+];
+// ---------- 3行メモ・歪み図鑑（2026-12-11） ----------
+const CBT_KEY = "kokoro_memos";
+const cbtPick = new Set();
+const cbtLoad = () => { try { return JSON.parse(localStorage.getItem(CBT_KEY) || "[]"); } catch (e) { return []; } };
+const cbtEsc = (x) => String(x || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+$("cbtZukan").innerHTML = CBT_Z.map((z, i) => `<section class="card">
+  <h2><span style="color:var(--acc)">${String(i + 1).padStart(2, "0")}</span>　${z[0]}</h2>
+  <div style="font-size:14px;line-height:1.6">${z[1]}</div>
+  <div class="sub" style="background:var(--track);border-radius:12px;padding:8px 10px;line-height:1.6">たとえば：${z[2]}</div>
+  <div style="font-size:13.5px;line-height:1.6"><b style="color:var(--acc)">ほどき方</b>　${z[3]}</div></section>`).join("");
+$("cbtChips").innerHTML = CBT_Z.map((z, i) => `<button class="small" data-i="${i}">${z[0]}</button>`).join("");
+$("cbtChips").onclick = (e) => { const b = e.target.closest("button"); if (!b) return;
+  const i = +b.dataset.i; cbtPick.has(i) ? cbtPick.delete(i) : cbtPick.add(i); b.classList.toggle("sel"); };
+function renderCbt() {
+  const a = cbtLoad();
+  $("cbtList").innerHTML = a.map((m, k) => `<section class="card" style="font-size:14px;line-height:1.6">
+    <div class="sub" style="display:flex;justify-content:space-between;gap:8px"><span>${cbtEsc(m.t)}　${(m.z || []).map((i) => CBT_Z[i] ? CBT_Z[i][0] : "").join("・")}</span>
+    <a href="#" data-del="${k}" style="color:inherit">消す</a></div>
+    <div>① ${cbtEsc(m.a)}</div><div>② ${cbtEsc(m.b)}</div><div>③ ${cbtEsc(m.c)}</div></section>`).join("");
+  $("cbtList").querySelectorAll("[data-del]").forEach((el) => el.onclick = (e) => { e.preventDefault();
+    const all = cbtLoad(); all.splice(+el.dataset.del, 1); localStorage.setItem(CBT_KEY, JSON.stringify(all)); renderCbt(); });
+}
+$("cbtSave").onclick = () => {
+  const a = $("cbt1").value.trim(), b = $("cbt2").value.trim(), c = $("cbt3").value.trim();
+  if (!a && !b && !c) return;
+  const d = new Date(), t = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const all = cbtLoad(); all.unshift({ t, a, b, c, z: [...cbtPick] }); localStorage.setItem(CBT_KEY, JSON.stringify(all));
+  ["cbt1", "cbt2", "cbt3"].forEach((id) => $(id).value = ""); cbtPick.clear();
+  $("cbtChips").querySelectorAll("button").forEach((x) => x.classList.remove("sel")); renderCbt(); toast("保存しました");
+};
+
 // ---------- 画面の切りかえ ----------
 // 下は「こころ」「お金」の2つ。中身は上の切りかえ（2026-12-06）
 const AREAS = {
-  kokoro: { title: "こころ", subs: [["pageDay", "今日"], ["pageNow", "いま"], ["pageGraph", "グラフ"], ["pageWeek", "週1"]] },
+  kokoro: { title: "こころ", subs: [["pageDay", "今日"], ["pageNow", "いま"], ["pageGraph", "グラフ"], ["pageWeek", "週1"], ["pageCbt", "考え方"]] },
   money: { title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
   nikki: { title: "日記", subs: [["pageDiaryW", "書く"], ["pageDiary", "一覧"]] },
   jikan: { title: "時間", subs: [["pageTime", "時間"]] },
@@ -1802,7 +1877,7 @@ function show(p) {
   if (area === "sakuhin") { sSub = p.slice(2); p = "pageSakuhin"; }
   const prevPage = page;
   page = p;
-  for (const id of ["pageDay", "pageDiaryW", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageTime", "pageSakuhin"]) $(id).hidden = id !== p;
+  for (const id of ["pageDay", "pageDiaryW", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageCbt", "pageTime", "pageSakuhin"]) $(id).hidden = id !== p;
   if (p === "pageDiary") { renderDiary(); reload().then(() => page === "pageDiary" && renderDiary()).catch(() => {}); }
   if (p === "pageSakuhin") { renderSakuhin(); if (!sk || sk.err) reloadSakuhin(); }
   $("title").textContent = AREAS[area].title;
@@ -1815,6 +1890,7 @@ function show(p) {
   if (p === "pageNow") renderNow();
   if (p === "pageGraph") renderGraph();
   if (p === "pageWeek") renderWeek();
+  if (p === "pageCbt") renderCbt();
   enterAnim(p, prevPage);
   window.scrollTo(0, 0);
 }
@@ -1855,7 +1931,7 @@ async function start() {
   loadForm(todayIso());
   const qp = new URLSearchParams(location.search).get("p");
   // 2026-12-09 本人「開いたとき毎回お金のレシートの欄に」
-  show(qp === "now" ? "pageNow" : qp === "day" ? "pageDay" : qp === "nikki" ? "pageDiaryW" : qp === "time" ? "pageTime" : "m:home");
+  show(qp === "now" ? "pageNow" : qp === "day" ? "pageDay" : qp === "nikki" ? "pageDiaryW" : qp === "time" ? "pageTime" : qp === "cbt" ? "pageCbt" : "m:home");
   reloadMoney().then(() => { if (page === "pageGraph") renderGraph(); });
 }
 $("tokenSave").onclick = () => {
