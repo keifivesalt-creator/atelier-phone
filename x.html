@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="採用窓口">
+<meta name="theme-color" content="#fbf3ea">
+<link rel="apple-touch-icon" href="kibun_icon.png">
+<title>X 採用窓口</title>
+<!-- 2026-12-11 本人「Muse・Claude関連、特に作画関連で効率化できそうなことは調べまくって。おれが数字で評価していくから学習していって」
+     データは Supabase（step18_xwatch.sql の x_*）。PC の tools/x_watch/x_watch.py が集める・学習する -->
+<style>
+  html, body { -webkit-text-size-adjust: 100%; }
+  :root { --bg: #fbf3ea; --card: #fffaf4; --line: #efdcc9; --text: #4f3b2e; --sub: #8f7663; --acc: #d0784f; --chip: #f6e6d6; --shadow: 0 3px 0 #efdcc9; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1d1814; --card: #29221c; --line: #3e342b; --text: #f1e6dc; --sub: #b8a594; --chip: #352c24; --acc: #e8926b; --shadow: 0 3px 0 #120e0b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+         padding: max(12px, env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom)); }
+  main { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  h1 { margin: 0; font-size: 20px; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow);
+          display: flex; flex-direction: column; gap: 7px; }
+  .card.hl { outline: 3px solid var(--acc); }
+  .card h2 { margin: 0; font-size: 15px; line-height: 1.4; }
+  .sub { color: var(--sub); font-size: 12px; }
+  .body { font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+  .lbl { font-weight: 700; font-size: 12px; color: var(--acc); }
+  button, select, input, textarea { font: inherit; color: var(--text); }
+  button { background: var(--chip); border: 1.5px solid var(--line); border-radius: 12px; padding: 6px 10px; font-size: 13px; }
+  button.on { background: var(--acc); color: #fff; border-color: var(--acc); }
+  .score button { min-width: 42px; font-size: 16px; font-weight: 700; }
+  textarea, input { width: 100%; background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 7px; font-size: 14px; }
+  .chip { display: inline-block; background: var(--chip); border-radius: 10px; padding: 2px 8px; font-size: 12px; margin: 2px; }
+  a { color: var(--acc); }
+  details summary { cursor: pointer; color: var(--sub); font-size: 13px; }
+  #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: #333; color: #fff; padding: 8px 14px;
+           border-radius: 10px; opacity: 0; transition: opacity .3s; pointer-events: none; font-size: 14px; }
+  #toast.show { opacity: .92; }
+  .qa { border-left: 3px solid var(--line); padding-left: 8px; font-size: 13px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><h1>X 採用窓口</h1><span class="sub" id="meta"></span></div>
+  <div id="needToken" class="card" style="display:none">
+    <h2>合言葉</h2><input id="tokenInput" type="password" autocomplete="off" placeholder="合言葉（アトリエのページと同じ）">
+    <button id="tokenSave">保存して開く</button>
+  </div>
+  <div class="bar" id="filters"></div>
+  <div class="bar" id="topics"></div>
+  <div class="bar">
+    <button id="runNow">いますぐ検索</button>
+    <button id="reload">更新</button>
+    <button id="showConf">設定・学習</button>
+  </div>
+  <div id="conf" class="card" style="display:none"></div>
+  <div id="list" style="display:flex;flex-direction:column;gap:12px"></div>
+</main>
+<div id="toast"></div>
+<script>
+const SUPABASE_URL = "https://raolgxkcevpxgosoiuvb.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_BOpNY_JzqQLtWUzg6R7UkA_15G0BG0t";
+const TOKEN_KEY = "atelier_phone_token";
+const $ = (id) => document.getElementById(id);
+function storage(fn, fb = null) { try { return fn(); } catch { return fb; } }
+(function () {
+  const m = location.hash.match(/[#&]t=([A-Za-z0-9_\-]+)/);
+  if (m) { storage(() => localStorage.setItem(TOKEN_KEY, m[1])); history.replaceState(null, "", location.pathname); }
+})();
+const token = () => storage(() => localStorage.getItem(TOKEN_KEY));
+async function rpc(name, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, { method: "POST",
+    headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const t = await res.text();
+  if (!res.ok) { const e = new Error(t); e.invalid = /invalid token/.test(t); throw e; }
+  return t ? JSON.parse(t) : null;
+}
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2000); }
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const STATUSES = ["全て", "未読", "読了", "検討", "採用", "未採点"];
+const TOPICS = { all: "全分野", ero_ai: "AI作画", sakuga: "作画", claude: "Claude", muse: "Muse", agent: "エージェント", other: "その他" };
+let data = { cards: [], consult: [], conf: {} };
+let filter = storage(() => localStorage.getItem("x_filter")) || "未読";
+let topic = "all";
+let shown = null;     // 絞り込みのときに見えていたカード id（状態が変わっても消さない）
+let focusId = null;
+
+function renderFilters() {
+  $("filters").innerHTML = STATUSES.map((s) => `<button data-f="${s}" class="${s === filter ? "on" : ""}">${s}${count(s)}</button>`).join("");
+  $("filters").querySelectorAll("button").forEach((b) => b.onclick = () => { filter = b.dataset.f; storage(() => localStorage.setItem("x_filter", filter)); shown = null; focusId = null; render(); });
+  $("topics").innerHTML = Object.entries(TOPICS).map(([k, v]) => `<button data-t="${k}" class="${k === topic ? "on" : ""}">${v}</button>`).join("");
+  $("topics").querySelectorAll("button").forEach((b) => b.onclick = () => { topic = b.dataset.t; shown = null; focusId = null; render(); });
+}
+function match(c, s) { return s === "全て" || (s === "未採点" ? c.score == null : c.status === s); }
+function count(s) { const n = data.cards.filter((c) => match(c, s)).length; return s === "全て" ? "" : `(${n})`; }
+
+function render() {
+  renderFilters();
+  let cards = data.cards;
+  if (focusId != null) cards = cards.filter((c) => c.id === focusId || (c.related || []).includes(focusId));
+  else {
+    if (!shown) shown = new Set(cards.filter((c) => match(c, filter) && (topic === "all" || c.topic === topic)).map((c) => c.id));
+    cards = cards.filter((c) => shown.has(c.id));
+  }
+  const cf = data.conf || {};
+  $("meta").textContent = cf.last_result ? `最終: ${cf.last_result}` : "";
+  $("list").innerHTML = cards.length ? cards.map(cardHtml).join("") : `<div class="card sub">該当なし</div>`;
+  cards.forEach(bindCard);
+  if (focusId != null) { const el = document.querySelector(`[data-id="${focusId}"]`); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+}
+
+function cardHtml(c) {
+  const qs = data.consult.filter((q) => q.card_id === c.id);
+  const d = c.posted_at ? new Date(c.posted_at).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  return `<div class="card ${c.id === focusId ? "hl" : ""}" data-id="${c.id}">
+  <div class="sub">#${c.id}・${esc(TOPICS[c.topic] || c.topic)}・${d}・♥${c.likes ?? "?"}・🔖${c.bookmarks ?? "?"}・予想${c.ai_score ?? "-"}</div>
+  <h2>${esc(c.title)}</h2>
+  <div class="body">${esc(c.content)}</div>
+  <div><span class="lbl">メリット</span><div class="body">${esc(c.merit)}</div></div>
+  <div><span class="lbl">デメリット</span><div class="body">${esc(c.demerit)}</div></div>
+  <div class="sub"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.author_name || c.author)} @${esc(c.author)} のポスト</a></div>
+  ${(c.related || []).length ? `<div>${c.related.map((r) => `<span class="chip rel" data-r="${r}">関連 #${r}</span>`).join("")}</div>` : ""}
+  <div class="bar score">${[1, 2, 3, 4, 5].map((n) => `<button data-s="${n}" class="${c.score === n ? "on" : ""}">${n}</button>`).join("")}</div>
+  <input class="cm" placeholder="ひとこと（なぜその点か。学習に使う）" value="${esc(c.comment)}">
+  <div class="bar st">${["未読", "読了", "検討", "採用"].map((s) => `<button data-st="${s}" class="${c.status === s ? "on" : ""}">${s}</button>`).join("")}</div>
+  ${c.plan ? `<details open><summary>導入案（Claude）</summary><div class="body">${esc(c.plan)}</div></details>` : (c.status === "採用" ? `<div class="sub">導入案を作っています（10分以内）</div>` : "")}
+  <details><summary>相談${qs.length ? `（${qs.length}）` : ""}</summary>
+    ${qs.map((q) => `<div class="qa"><b>Q</b> ${esc(q.question)}\n<b>A</b> ${q.answer ? esc(q.answer) : "（返事待ち・10分以内）"}</div>`).join("")}
+    <textarea class="ask" rows="2" placeholder="このカードについて質問"></textarea><button class="askBtn">送る</button>
+  </details>
+  <details><summary>編集</summary>
+    <input class="e-title" value="${esc(c.title)}"><textarea class="e-content" rows="4">${esc(c.content)}</textarea>
+    <textarea class="e-merit" rows="2">${esc(c.merit)}</textarea><textarea class="e-demerit" rows="2">${esc(c.demerit)}</textarea>
+    <input class="e-url" value="${esc(c.url)}"><button class="saveEdit">保存</button>
+  </details>
+</div>`;
+}
+
+function bindCard(c) {
+  const el = document.querySelector(`[data-id="${c.id}"]`);
+  el.querySelectorAll(".score button").forEach((b) => b.onclick = async () => {
+    const s = +b.dataset.s;
+    try { await rpc("x_rate", { token: token(), card_id: c.id, score: s, comment: el.querySelector(".cm").value.trim() || null });
+      c.score = s; c.comment = el.querySelector(".cm").value.trim(); if (c.status === "未読") c.status = "読了"; toast(`#${c.id} に ${s} 点`); render(); }
+    catch (e) { toast("保存できませんでした"); }
+  });
+  el.querySelector(".cm").onchange = async (ev) => {
+    if (c.score == null) { toast("点数も押してください"); return; }
+    try { await rpc("x_rate", { token: token(), card_id: c.id, score: c.score, comment: ev.target.value.trim() || null }); c.comment = ev.target.value.trim(); toast("コメント保存"); } catch (e) { toast("保存できませんでした"); }
+  };
+  el.querySelectorAll(".st button").forEach((b) => b.onclick = async () => {
+    try { await rpc("x_set_status", { token: token(), card_id: c.id, status: b.dataset.st }); c.status = b.dataset.st; toast(`#${c.id} → ${c.status}`); render(); }
+    catch (e) { toast("変えられませんでした"); }
+  });
+  el.querySelectorAll(".rel").forEach((ch) => ch.onclick = () => { focusId = +ch.dataset.r; render(); });
+  el.querySelector(".askBtn").onclick = async () => {
+    const q = el.querySelector(".ask").value.trim(); if (!q) return;
+    try { await rpc("x_ask", { token: token(), card_id: c.id, question: q }); toast("送りました（10分以内に返事）"); await load(); } catch (e) { toast("送れませんでした"); }
+  };
+  el.querySelector(".saveEdit").onclick = async () => {
+    const p = { title: el.querySelector(".e-title").value, content: el.querySelector(".e-content").value, merit: el.querySelector(".e-merit").value,
+                demerit: el.querySelector(".e-demerit").value, url: el.querySelector(".e-url").value };
+    try { await rpc("x_edit", { token: token(), card_id: c.id, p }); Object.assign(c, p); toast("保存しました"); render(); } catch (e) { toast("保存できませんでした"); }
+  };
+}
+
+function renderConf() {
+  const c = data.conf || {};
+  $("conf").innerHTML = `<h2>設定</h2>
+    <div class="bar">いいね <input id="cLikes" type="number" style="width:80px" value="${c.likes_min ?? 20}">
+    ブクマ <input id="cBm" type="number" style="width:70px" value="${c.bookmarks_min ?? 5}">
+    開始 <input id="cHour" type="number" style="width:60px" value="${c.start_hour ?? 7}">時 <button id="cSave">保存</button></div>
+    <div class="sub">分野ごとの倍率は学習で自動調整（作画・エロは低め＝拾いやすい）</div>
+    <h2>学習した好み</h2><div class="body">${esc(c.profile || "（まだ。点数を付けると10分以内に学習します）")}</div>`;
+  $("cSave").onclick = async () => {
+    try { await rpc("x_set_conf", { token: token(), p: { likes_min: +$("cLikes").value, bookmarks_min: +$("cBm").value, start_hour: +$("cHour").value } }); toast("保存しました"); await load(); }
+    catch (e) { toast("保存できませんでした"); }
+  };
+}
+
+async function load() {
+  if (!token()) { $("needToken").style.display = ""; return; }
+  try { data = await rpc("x_list", { token: token(), days: 90 }); shown = null; render(); if ($("conf").style.display !== "none") renderConf(); }
+  catch (e) { if (e.invalid) { $("needToken").style.display = ""; } toast("読めませんでした"); }
+}
+$("tokenSave").onclick = () => { const v = $("tokenInput").value.trim(); if (v) { storage(() => localStorage.setItem(TOKEN_KEY, v)); $("needToken").style.display = "none"; load(); } };
+$("reload").onclick = load;
+$("runNow").onclick = async () => { try { await rpc("x_request_run", { token: token() }); toast("頼みました（10分以内に開始、数分かかります）"); } catch (e) { toast("頼めませんでした"); } };
+$("showConf").onclick = () => { const el = $("conf"); el.style.display = el.style.display === "none" ? "" : "none"; if (el.style.display === "") renderConf(); };
+load();
+</script>
+</body>
+</html>
