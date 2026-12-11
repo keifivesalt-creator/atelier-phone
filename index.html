@@ -10,6 +10,8 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>アトリエ・エージェント</title>
+<script>/* 2026-12-12 アプリ（kibun.html）の中に埋めこむとき: ?embed=1&part=today|work */
+(function(){const q=new URLSearchParams(location.search);if(q.get("embed")==="1"){document.documentElement.classList.add("embed");document.documentElement.dataset.part=q.get("part")||"";}})();</script>
 <style>
   /* アトリエ・エージェントのホーム画面（home.py）と同じ色 */
   :root { --bg: #fff8fb; --card: #ffffff; --line: #f0dbe4; --text: #4a3a44; --sub: #8a7a84;
@@ -62,6 +64,9 @@
   .login { display: flex; flex-direction: column; gap: 10px; }
   .login input { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
   .err { color: var(--urgent); font-size: 13px; white-space: pre-wrap; }
+  .embed body { padding: 4px 2px 120px; }
+  .embed .noembed { display: none !important; }
+  [data-part="today"] [data-p="work"], [data-part="work"] [data-p="today"] { display: none !important; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -76,12 +81,12 @@
   </section>
 
   <div id="app" hidden>
-    <div class="top">
+    <div class="top" data-p="today">
       <div class="grow">
-        <h1>アトリエ・エージェント</h1>
-        <div class="sub"><a href="x.html" style="color:inherit">📰 X 採用窓口（Muse・Claude・作画の効率化）</a></div>
-        <div class="sub"><a href="yoru.html" style="color:inherit">🌙 夜の絵（日本語で頼むと PC が作る）</a></div>
-<div class="sub"><a href="kokoro.html" style="color:inherit">🌿 考え方の歪み図鑑・3行メモ</a></div>
+        <h1 class="noembed">アトリエ・エージェント</h1>
+        <div class="sub noembed"><a href="x.html" style="color:inherit">📰 X 採用窓口（Muse・Claude・作画の効率化）</a></div>
+        <div class="sub noembed"><a href="yoru.html" style="color:inherit">🌙 夜の絵（日本語で頼むと PC が作る）</a></div>
+<div class="sub noembed"><a href="kokoro.html" style="color:inherit">🌿 考え方の歪み図鑑・3行メモ</a></div>
         <div class="sub" id="stamp"></div>
         <div class="sub" id="date"></div>
         <div class="clock" id="clock"></div>
@@ -89,32 +94,32 @@
       <img class="face" id="face" alt="">
     </div>
 
-    <section class="card">
+    <section data-p="today" class="card">
       <h2 id="koTitle">♡ なかよし度</h2>
       <div class="bar"><i id="koBar"></i></div>
       <div class="sub" id="koSub"></div>
     </section>
 
-    <section class="card todo">
+    <section data-p="today" class="card todo">
       <h2>今日のやること</h2>
       <div id="todoManga"></div>
       <div id="todoRenshuu"></div>
     </section>
 
-    <section class="card">
+    <section data-p="today" class="card">
       <h2>締め切りまで</h2>
       <div class="sub" id="dlWhen"></div>
       <div class="count" id="dlCount"></div>
       <div id="dlRest" style="font-size:13px"></div>
     </section>
 
-    <section class="card">
+    <section data-p="today" class="card">
       <h2>今日の記録</h2>
       <div class="grid" id="stats"></div>
       <div class="bar" style="height:14px"><i id="goalBar"></i><span id="goalText"></span></div>
     </section>
 
-    <section class="card">
+    <section data-p="work" class="card">
       <h2>① エロ漫画（作品）</h2>
       <div class="big" id="work"></div>
       <div class="sub" id="workDetail"></div>
@@ -122,7 +127,7 @@
       <div class="sub" id="workTimes"></div>
     </section>
 
-    <section class="card renshuu">
+    <section data-p="work" class="card renshuu">
       <h2>② 毎日の練習（演出大事典）</h2>
       <div class="row">
         <div class="grow">
@@ -139,7 +144,7 @@
       <div class="sub" id="modeSub"></div>
     </section>
 
-    <section class="card">
+    <section data-p="work" class="card">
       <h2>1週間の描いた時間</h2>
       <svg id="chart" viewBox="0 0 340 170" width="100%" role="img" aria-label="1週間の描いた時間"></svg>
     </section>

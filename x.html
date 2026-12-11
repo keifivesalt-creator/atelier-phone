@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#fbf3ea">
 <link rel="apple-touch-icon" href="kibun_icon.png">
 <title>X 採用窓口</title>
+<script>/* 2026-12-12 アプリの中に埋めこむとき（?embed=1） */ if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("embed");</script>
 <!-- 2026-12-11 本人「Muse・Claude関連、特に作画関連で効率化できそうなことは調べまくって。おれが数字で評価していくから学習していって」
      データは Supabase（step18_xwatch.sql の x_*）。PC の tools/x_watch/x_watch.py が集める・学習する -->
 <style>
@@ -42,6 +43,8 @@
            border-radius: 10px; opacity: 0; transition: opacity .3s; pointer-events: none; font-size: 14px; }
   #toast.show { opacity: .92; }
   .qa { border-left: 3px solid var(--line); padding-left: 8px; font-size: 13px; white-space: pre-wrap; }
+  .embed body { padding: 4px 2px 120px; }
+  .embed h1 { display: none; }
 </style>
 </head>
 <body>

@@ -67,7 +67,12 @@
   .bear .c1, .bear .c2 { top: 22px; width: 6px; height: 4px; background: #f3a7a0; opacity: .8; } .bear .c1 { left: 6px; } .bear .c2 { right: 6px; }
   .tabs button .ic { display: block; font-size: 20px; line-height: 1.1; }
   /* 上の切りかえ（2026-12-06 本人「メンタル4つ・お金1つは変」→ 下は こころ／お金 の2つ、中身は上で切りかえ） */
-  .seg { display: flex; background: var(--bg); padding: 3px 0; gap: 6px; position: sticky; top: 0; z-index: 4; }
+  .seg { display: flex; background: var(--bg); padding: 3px 0; gap: 6px; position: sticky; top: 0; z-index: 4;
+         overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .seg::-webkit-scrollbar { display: none; }
+  .seg button { flex: none; }
+  /* 2026-12-12 1つのアプリに: アトリエ（index）・絵づくり（yoru）・X窓口（x）を中に埋めこむ */
+  .frame { display: block; width: 100%; border: 0; background: transparent; }
   .seg button { border: 1.5px solid var(--line); background: var(--card); min-height: 34px; padding: 4px 14px; font-size: 13px; color: var(--sub); border-radius: 18px; }
   .seg button.sel { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 800; }
   .toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -82,7 +87,7 @@
   td, th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
   svg text { fill: var(--sub); font-size: 10px; }
   details summary { cursor: pointer; color: var(--acc); font-size: 13px; }
-  #pageDay, #pageDiaryW, #pageDiary, #pageNow, #pageGraph, #pageMoney, #pageTime, #pageWeek { display: flex; flex-direction: column; gap: 12px; }
+  #pageToday, #pageDay, #pageDiaryW, #pageDiary, #pageNow, #pageGraph, #pageMoney, #pageTime, #pageWeek { display: flex; flex-direction: column; gap: 12px; }
   /* 2026-12-11 本人「UI が動かしてる感がない」→ 押すと沈む・選ぶとポン・画面はスライドで入る・カードはふわっと順に */
   button { transition: transform .12s ease, background-color .2s, color .2s, box-shadow .12s, opacity .2s;
            -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
@@ -116,7 +121,7 @@
 <body>
 <script>/* 2026-12-09 本人「拡大縮小いらない」: ピンチ・ダブルタップで拡大しない */ document.addEventListener("gesturestart", (e) => e.preventDefault()); document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });</script>
 <main>
-  <div class="row"><span class="bear" aria-hidden="true"><i class="e1"></i><i class="e2"></i><i class="f"></i><i class="m"></i><i class="y1"></i><i class="y2"></i><i class="n"></i><i class="c1"></i><i class="c2"></i></span><h1 class="grow" id="title">こころ</h1><span class="sub" id="status"></span><button class="small" id="syncBtn" title="同期" style="margin-left:6px">🔄 同期</button><button class="small" id="yoruBtn" title="夜の絵" style="margin-left:6px" onclick="location.href='yoru.html'">🌙 夜の絵</button></div>
+  <div class="row"><span class="bear" aria-hidden="true"><i class="e1"></i><i class="e2"></i><i class="f"></i><i class="m"></i><i class="y1"></i><i class="y2"></i><i class="n"></i><i class="c1"></i><i class="c2"></i></span><h1 class="grow" id="title">こころ</h1><span class="sub" id="status"></span><button class="small" id="syncBtn" title="同期" style="margin-left:6px">🔄 同期</button></div>
   <div class="seg" id="subtabs" hidden></div>
 
   <section id="login" class="card" hidden>
@@ -126,6 +131,16 @@
     <button id="tokenSave" class="main">保存して開く</button>
     <div id="loginErr" class="err"></div>
   </section>
+
+  <!-- ===== 🏠 今日（2026-12-12 1つのアプリに。中身はアトリエのページ index.html?part=today） ===== -->
+  <div id="pageToday" hidden>
+    <button class="main" id="goKibun">🧸 今日の気分をつける</button>
+    <iframe class="frame" data-src="index.html?embed=1&part=today" title="今日"></iframe>
+  </div>
+  <!-- ===== ✏️ 描く ===== -->
+  <div id="pageWork" hidden><iframe class="frame" data-src="index.html?embed=1&part=work" title="進み具合"></iframe></div>
+  <div id="pageYoru" hidden><iframe class="frame" data-src="yoru.html?embed=1" title="絵づくり"></iframe></div>
+  <div id="pageX" hidden><iframe class="frame" data-src="x.html?embed=1" title="X窓口"></iframe></div>
 
   <!-- ===== 今日（1日1回） ===== -->
   <div id="pageDay" hidden>
@@ -453,12 +468,12 @@
 </main>
 
 <nav class="tabs" id="tabs" hidden>
-  <!-- 2026-12-07 本人「お金を一番左に」「YouTube・X・イラストの時間のタブ」 -->
+  <!-- 2026-12-12 本人「スマホだと1つのアプリに全部入れたい」→ 今日／描く／こころ／お金／記録 の5つ（前は 2026-12-07「お金を一番左に」） -->
+  <button data-area="kyou"><span class="ic">🏠</span>今日</button>
+  <button data-area="kaku"><span class="ic">✏️</span>描く</button>
+  <button data-area="kokoro"><span class="ic">🧸</span>こころ</button>
   <button data-area="money"><span class="ic">🍯</span>お金</button>
-  <button data-area="kokoro" class="sel"><span class="ic">🧸</span>こころ</button>
-  <button data-area="nikki"><span class="ic">📔</span>日記</button>
-  <button data-area="jikan"><span class="ic">⏰</span>時間</button>
-  <button data-area="sakuhin"><span class="ic">🎬</span>作品</button>
+  <button data-area="kiroku"><span class="ic">⏰</span>記録</button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -1367,6 +1382,7 @@ function renderTips() {
 // 同期ボタン（2026-12-06 本人「同期ボタンとかつけて」）: 気分もお金も読み直して今の画面を描き直す
 $("syncBtn").onclick = async () => {
   const b = $("syncBtn"); b.disabled = true; b.textContent = "🔄 …";
+  if (FRAMES.includes(page)) { const f = $(page).querySelector("iframe"); try { f.contentWindow.location.reload(); } catch (e) { f.src = f.dataset.src; } }
   try {
     await Promise.all([reload(), reloadMoney(), reloadJikan(), reloadSagyou()]);
     if (page === "pageTime") renderTime(); else if (page === "pageMoney") renderMoney(); else if (page === "pageNow") renderNow(); else if (page === "pageGraph") renderGraph(); else if (page === "pageWeek") renderWeek();
@@ -1876,24 +1892,40 @@ $("cbtSave").onclick = () => {
 
 // ---------- 画面の切りかえ ----------
 // 下は「こころ」「お金」の2つ。中身は上の切りかえ（2026-12-06）
+// 2026-12-12 1つのアプリに: 下は 今日／描く／こころ／お金／記録 の5つ
 const AREAS = {
-  kokoro: { title: "こころ", subs: [["pageDay", "今日"], ["pageNow", "いま"], ["pageGraph", "グラフ"], ["pageWeek", "週1"], ["pageCbt", "考え方"]] },
+  kyou: { title: "今日", subs: [["pageToday", "今日"]] },
+  kaku: { title: "描く", subs: [["pageWork", "進み具合"], ["pageYoru", "絵づくり"], ["pageX", "X窓口"]] },
+  kokoro: { title: "こころ", subs: [["pageDay", "気分"], ["pageNow", "いま"], ["pageDiaryW", "日記"], ["pageDiary", "一覧"], ["pageGraph", "グラフ"], ["pageWeek", "週1"], ["pageCbt", "考え方"]] },
   money: { title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
-  nikki: { title: "日記", subs: [["pageDiaryW", "書く"], ["pageDiary", "一覧"]] },
-  jikan: { title: "時間", subs: [["pageTime", "時間"]] },
-  sakuhin: { title: "作品", subs: [["s:add", "記録"], ["s:list", "一覧"]] },
+  kiroku: { title: "記録", subs: [["pageTime", "時間"], ["s:add", "作品 記録"], ["s:list", "作品 一覧"]] },
 };
-let page = "pageDay", mSub = "home", lastSub = { kokoro: "pageDay", nikki: "pageDiaryW", money: "m:home", jikan: "pageTime", sakuhin: "s:add" };
+const FRAMES = ["pageToday", "pageWork", "pageYoru", "pageX"];
+let page = "pageDay", mSub = "home", lastSub = { kyou: "pageToday", kaku: "pageWork", kokoro: "pageDay", money: "m:home", kiroku: "pageTime" };
+function areaOf(p) {
+  if (p === "pageMoney") return "money";
+  if (p === "pageSakuhin") return "kiroku";
+  for (const [a, v] of Object.entries(AREAS)) if (v.subs.some(([k]) => k === p)) return a;
+  return "kokoro";
+}
+// 埋めこんだページ: 初めて開いたときに読む。高さは画面の下まで（中で縦にスクロール）
+function fitFrame(p) {
+  const f = $(p) && $(p).querySelector("iframe"); if (!f) return;
+  if (!f.src) f.src = f.dataset.src;
+  requestAnimationFrame(() => { f.style.height = Math.max(300, window.innerHeight - f.getBoundingClientRect().top) + "px"; });
+}
+window.addEventListener("resize", () => { if (FRAMES.includes(page)) fitFrame(page); });
 function show(p) {
-  const area = p.startsWith("m:") || p === "pageMoney" ? "money" : p === "pageTime" ? "jikan" : p.startsWith("s:") ? "sakuhin" : p.startsWith("pageDiary") ? "nikki" : "kokoro";
+  const area = areaOf(p);
   if (p === "pageMoney") p = "m:" + mSub;
+  if (p === "pageSakuhin") p = "s:" + sSub;
   lastSub[area] = p;
   const moneyFirst = page !== "pageMoney" && area === "money";
   if (area === "money") { mSub = p.slice(2); p = "pageMoney"; }
-  if (area === "sakuhin") { sSub = p.slice(2); p = "pageSakuhin"; }
+  if (p.startsWith("s:")) { sSub = p.slice(2); p = "pageSakuhin"; }
   const prevPage = page;
   page = p;
-  for (const id of ["pageDay", "pageDiaryW", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageCbt", "pageTime", "pageSakuhin"]) $(id).hidden = id !== p;
+  for (const id of ["pageDay", "pageDiaryW", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageCbt", "pageTime", "pageSakuhin", ...FRAMES]) $(id).hidden = id !== p;
   if (p === "pageDiary") { renderDiary(); reload().then(() => page === "pageDiary" && renderDiary()).catch(() => {}); }
   if (p === "pageSakuhin") { renderSakuhin(); if (!sk || sk.err) reloadSakuhin(); }
   $("title").textContent = AREAS[area].title;
@@ -1901,6 +1933,7 @@ function show(p) {
   if (p === "pageTime") { renderTime(); renderYasumi(); renderSagyou(); reloadJikan().then(() => page === "pageTime" && renderTime()); reloadYasumi(); reloadSagyou(); }
   for (const [k, label] of AREAS[area].subs) { const b = document.createElement("button"); b.textContent = label;
     if (k === lastSub[area]) b.className = "sel"; b.onclick = () => show(k); seg.appendChild(b); }
+  const selB = seg.querySelector(".sel"); if (selB) selB.scrollIntoView({ block: "nearest", inline: "center" });
   if (p === "pageMoney") { renderMoney(); if (moneyFirst) reloadMoney().then(() => page === "pageMoney" && renderMoney()); }
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("sel", b.dataset.area === area));
   if (p === "pageNow") renderNow();
@@ -1909,7 +1942,9 @@ function show(p) {
   if (p === "pageCbt") renderCbt();
   enterAnim(p, prevPage);
   window.scrollTo(0, 0);
+  if (FRAMES.includes(p)) fitFrame(p);
 }
+$("goKibun").onclick = () => show("pageDay");
 document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => show(lastSub[b.dataset.area]));
 
 // ---------- 動き（2026-12-11 本人「UI が動かしてる感がない」） ----------
@@ -1946,8 +1981,9 @@ async function start() {
   $("login").hidden = true; $("tabs").hidden = false;
   loadForm(todayIso());
   const qp = new URLSearchParams(location.search).get("p");
-  // 2026-12-09 本人「開いたとき毎回お金のレシートの欄に」
-  show(qp === "now" ? "pageNow" : qp === "day" ? "pageDay" : qp === "nikki" ? "pageDiaryW" : qp === "time" ? "pageTime" : qp === "cbt" ? "pageCbt" : "m:home");
+  // 2026-12-09 本人「開いたとき毎回お金のレシートの欄に」→ 2026-12-12 1つのアプリにして「今日」から（?p=money でレシート）
+  show(qp === "now" ? "pageNow" : qp === "day" ? "pageDay" : qp === "nikki" ? "pageDiaryW" : qp === "time" ? "pageTime" : qp === "cbt" ? "pageCbt"
+    : qp === "money" ? "m:home" : qp === "yoru" ? "pageYoru" : qp === "x" ? "pageX" : qp === "work" ? "pageWork" : "pageToday");
   reloadMoney().then(() => { if (page === "pageGraph") renderGraph(); });
 }
 $("tokenSave").onclick = () => {
@@ -1959,7 +1995,7 @@ start();
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
-  if (hiddenAt && Date.now() - hiddenAt > 600000 && !$("tabs").hidden) show("m:home");
+  if (hiddenAt && Date.now() - hiddenAt > 600000 && !$("tabs").hidden) show("pageToday");
 });
 
 // ---------- ふたりの記録（2026-12-11。つけたかどうかだけ。futari_status は日付しか返さない） ----------

@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="夜の絵">
+<meta name="apple-mobile-web-app-title" content="絵づくり">
 <meta name="theme-color" content="#1d1814">
 <link rel="apple-touch-icon" href="kibun_icon.png">
-<title>🌙 夜の絵</title>
+<title>🎨 絵づくり</title>
+<script>/* 2026-12-12 アプリ（kibun.html の「描く」タブ）の中に埋めこむとき: ?embed=1 */ if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("embed");</script>
 <!-- 2026-12-11 スマホから PC の絵づくりを頼む。データは Supabase（step19_yoru.sql の yoru_req）。
-     PC の tools/yoru_gen/yoru_phone.py が 1分ごとに見て作る。日本語→タグは PC の中（ja2tags.py） -->
+     PC の tools/yoru_gen/yoru_phone.py が 1分ごとに見て作る。日本語→タグは PC の中（ja2tags.py）
+     2026-12-12 「頼む／できたもの」の2つに整理。漫画の絵は yoru_img.req_id で頼みに結びつく（step29） -->
 <style>
   html, body { -webkit-text-size-adjust: 100%; }
   :root { --bg: #fbf3ea; --card: #fffaf4; --line: #efdcc9; --text: #4f3b2e; --sub: #8f7663; --acc: #6b6fd0; --chip: #f6e6d6; --shadow: 0 3px 0 #efdcc9; }
@@ -20,6 +22,8 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
          padding: max(12px, env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom)); }
+  .embed body { padding: 4px 2px 120px; }
+  .embed .noembed { display: none !important; }
   main { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
   h1 { margin: 0; font-size: 20px; }
   .bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -29,56 +33,89 @@
   .body { font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
   button, select, input, textarea { font: inherit; color: var(--text); }
   button { background: var(--chip); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+  button:active { transform: scale(.95); }
   button.on, button.main { background: var(--acc); color: #fff; border-color: var(--acc); }
-  button.main { font-size: 16px; font-weight: 700; padding: 10px; }
-  textarea, input { width: 100%; background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; font-size: 16px; }
+  button.main { font-size: 16px; font-weight: 700; padding: 11px; }
+  textarea, input, select { width: 100%; background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; font-size: 16px; }
   textarea { min-height: 120px; }
   .chip { display: inline-block; background: var(--chip); border-radius: 10px; padding: 2px 8px; font-size: 12px; }
-  #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: #333; color: #fff; padding: 8px 14px;
-           border-radius: 10px; opacity: 0; transition: opacity .3s; pointer-events: none; font-size: 14px; }
-  #toast.show { opacity: .92; }
+  /* 上の切りかえ（頼む／できたもの）と、中の小さい切りかえ */
+  .tabs2 { display: flex; gap: 6px; position: sticky; top: 0; z-index: 4; background: var(--bg); padding: 2px 0 4px; }
+  .tabs2 button { flex: 1; border-radius: 18px; font-weight: 700; min-height: 40px; }
+  .seg { display: flex; background: var(--chip); border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: none; background: none; border-radius: 9px; padding: 7px 4px; }
+  .seg button.on { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .help { font-size: 12px; color: var(--sub); line-height: 1.6; }
+  .help summary { cursor: pointer; color: var(--acc); list-style: none; }
+  .help summary::-webkit-details-marker { display: none; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > .grow { flex: 1; min-width: 0; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-  .grid img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; background: var(--chip); }
-  #big { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; align-items: center; justify-content: center; z-index: 9; }
-  #big img { max-width: 100%; max-height: 100%; }
+  .grid img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 8px; background: var(--chip); }
+  .more { grid-column: 1 / -1; }
+  #toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: #333; color: #fff; padding: 8px 14px;
+           border-radius: 10px; opacity: 0; transition: opacity .3s; pointer-events: none; font-size: 14px; z-index: 20; }
+  #toast.show { opacity: .92; }
+  #big { position: fixed; inset: 0; background: rgba(0,0,0,.94); display: none; align-items: center; justify-content: center; z-index: 30; touch-action: pan-y; }
+  #big img { max-width: 100%; max-height: 100%; transition: transform .2s; }
   #big .nav { position: absolute; top: 50%; color: #fff; font-size: 34px; padding: 20px 10px; transform: translateY(-50%); user-select: none; }
+  #big .cnt { position: absolute; top: 14px; left: 0; right: 0; text-align: center; color: #ddd; font-size: 13px; }
+  #big .x { position: absolute; top: 6px; right: 12px; color: #fff; font-size: 28px; padding: 4px 10px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
-  <div class="bar"><h1>🌙 夜の絵</h1><a class="sub" href="kibun.html">← もどる</a></div>
-  <div id="needToken" class="card" style="display:none">
+  <div class="bar noembed"><h1>🎨 絵づくり</h1><a class="sub" href="kibun.html">← アプリへ</a></div>
+  <div id="needToken" class="card" hidden>
     <b>合言葉</b><input id="tokenInput" type="password" autocomplete="off" placeholder="合言葉（アトリエのページと同じ）">
     <button id="tokenSave">保存して開く</button>
   </div>
-  <div class="card">
-    <textarea id="odai" placeholder="日本語でそのまま書けばOK&#10;例）海辺で振り返って笑う女の人、白いワンピース、夕方&#10;「おまかせ 5 雨の日のカフェ」→ 違う場面を5つ&#10;「@名前」→ PCの固定セット（人物・服・場所）が入る"></textarea>
-    <div class="bar">
-      <span class="sub">枚数</span><input id="count" type="number" min="1" max="200" value="4" style="width:80px">
-      <button id="mNow" class="on">今すぐ</button><button id="mNight">夜（寝る前に押す と一緒）</button>
+  <div class="tabs2"><button id="tAsk" class="on">✏️ 頼む</button><button id="tDone">🖼 できたもの <span id="doneBadge"></span></button></div>
+
+  <!-- ===== 頼む ===== -->
+  <div id="pAsk" style="display:flex;flex-direction:column;gap:12px">
+    <div class="seg"><button id="kOne" class="on">🖼 1枚絵</button><button id="kManga">📖 漫画</button></div>
+
+    <div class="card" id="fOne">
+      <textarea id="odai" placeholder="日本語でそのまま書けばOK&#10;例）海辺で振り返って笑う女の人、白いワンピース、夕方"></textarea>
+      <div class="row"><span class="sub">枚数</span><input id="count" type="number" min="1" max="200" value="4" style="width:80px">
+        <div class="seg grow"><button id="mNow" class="on">今すぐ</button><button id="mNight">寝てる間に</button></div></div>
+      <button id="send" class="main">頼む</button>
+      <details class="help"><summary>ⓘ 書き方・しくみ</summary>
+        PC が1分ごとに見て作ります（PC の電源が入っているとき）。日本語は PC の中でタグに変えます。<br>
+        ・空の行で区切ると別々の絵として頼めます<br>
+        ・「おまかせ 5 雨の日のカフェ」→ 違う場面を5つ<br>
+        ・「@名前」→ PC の固定セット（人物・服・場所）が入る<br>
+        ・「寝てる間に」は「寝る前に押す」と一緒に作ります。できた絵は「できたもの」と PC の yoru_gen\出力 に入ります。
+      </details>
     </div>
-    <button id="send" class="main">頼む</button>
-    <div class="sub">PC が1分ごとに見て作ります（PC の電源が入っているとき）。日本語は PC の中でタグに変えます。<br>
-      空の行で区切ると別々の絵として頼めます。できた絵は PC の yoru_gen\出力 に入り、下の「できた絵」でも見られます。</div>
+
+    <div class="card" id="fManga" hidden>
+      <div class="row"><span class="sub" style="flex:none">作品</span><select id="mgSel" class="grow"></select></div>
+      <input id="mgNew" placeholder="作品のフォルダ名（例 26_1101、ひな形）" hidden>
+      <div class="row"><span class="sub" style="flex:none">ページ</span><input id="mgPages" class="grow" placeholder="22 23" inputmode="numeric"></div>
+      <input id="mgNote" placeholder="ひとこと（なくてOK）例）もっと寄りで／2人目を大きく">
+      <button id="mgSend" class="main">コマを作る</button>
+      <details class="help"><summary>ⓘ しくみ</summary>
+        PC の Claude が そのページの .clip のセリフを読み、manga_settei の設定（キャラ・服）を見て、
+        コマ分けと枚数を決めて作ります（ゆるめ）。1枚絵が動いていないときに始まり、できた絵は「できたもの」に出ます。
+      </details>
+    </div>
+    <div class="sub" id="waitInfo"></div>
   </div>
-  <div class="card">
-    <b>📖 漫画のコマ</b>
-    <div class="bar"><span class="sub">作品</span><input id="mgName" placeholder="26_1101（ひな形 でも可）" style="flex:1">
-      <span class="sub">ページ</span><input id="mgPages" placeholder="22 23" inputmode="numeric" style="width:110px"></div>
-    <input id="mgNote" placeholder="ひとこと（なくてOK）例）もっと寄りで／2人目を大きく">
-    <button id="mgSend" class="main">コマを作る</button>
-    <div class="sub">PC の Claude が そのページの .clip のセリフを読み、manga_settei の設定（キャラ・服）を見て、
-      コマ分けと枚数を決めて作ります（ゆるめ）。夜の絵が動いていないときに始まり、できた一覧は下の「できた絵」に出ます。</div>
+
+  <!-- ===== できたもの ===== -->
+  <div id="pDone" hidden style="display:flex;flex-direction:column;gap:12px">
+    <div class="row"><div class="seg grow" id="filt"><button data-f="all" class="on">全部</button><button data-f="one">1枚絵</button><button data-f="manga">漫画</button></div>
+      <button id="reload" style="flex:none">🔄</button></div>
+    <div class="sub">絵は7日で消えます（PC には残ります）</div>
+    <div id="list" style="display:flex;flex-direction:column;gap:12px"><div class="sub">読みこみ中…</div></div>
   </div>
-  <div class="card">
-    <div class="bar"><b>🖼 できた絵</b><button id="imgReload">更新</button><span class="sub">7日で消えます</span></div>
-    <div id="imgs" style="display:flex;flex-direction:column;gap:10px"><div class="sub">読みこみ中…</div></div>
-  </div>
-  <div class="bar"><b>頼んだもの</b><button id="reload">更新</button></div>
-  <div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
 </main>
 <div id="toast"></div>
-<div id="big"><img id="bigImg" alt=""><span id="bigPrev" class="nav" style="left:0">‹</span><span id="bigNext" class="nav" style="right:0">›</span></div>
+<div id="big"><img id="bigImg" alt=""><div class="cnt" id="bigCnt"></div><span class="x" id="bigX">×</span>
+  <span id="bigPrev" class="nav" style="left:0">‹</span><span id="bigNext" class="nav" style="right:0">›</span></div>
 <script>
 const SUPABASE_URL = "https://raolgxkcevpxgosoiuvb.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_BOpNY_JzqQLtWUzg6R7UkA_15G0BG0t";
@@ -87,7 +124,7 @@ const $ = (id) => document.getElementById(id);
 function storage(fn, fb = null) { try { return fn(); } catch { return fb; } }
 (function () {
   const m = location.hash.match(/[#&]t=([A-Za-z0-9_\-]+)/);
-  if (m) { storage(() => localStorage.setItem(TOKEN_KEY, m[1])); history.replaceState(null, "", location.pathname); }
+  if (m) { storage(() => localStorage.setItem(TOKEN_KEY, m[1])); history.replaceState(null, "", location.pathname + location.search); }
 })();
 const token = () => storage(() => localStorage.getItem(TOKEN_KEY));
 async function rpc(name, body) {
@@ -99,36 +136,52 @@ async function rpc(name, body) {
 }
 function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ls = (k, v) => v === undefined ? storage(() => localStorage.getItem(k)) : storage(() => localStorage.setItem(k, v));
 
-let mode = storage(() => localStorage.getItem("yoru_mode")) || "今すぐ";
-function setMode(m) { mode = m; storage(() => localStorage.setItem("yoru_mode", m)); $("mNow").classList.toggle("on", m === "今すぐ"); $("mNight").classList.toggle("on", m === "夜"); }
+// ---------- 上の切りかえ ----------
+function tab(t) {
+  ls("yoru_tab", t);
+  $("tAsk").classList.toggle("on", t === "ask"); $("tDone").classList.toggle("on", t === "done");
+  $("pAsk").hidden = t !== "ask"; $("pDone").hidden = t !== "done";
+  if (t === "done") render();
+  window.scrollTo(0, 0);
+}
+$("tAsk").onclick = () => tab("ask");
+$("tDone").onclick = () => tab("done");
+
+// ---------- 頼む: 1枚絵／漫画 ----------
+function kind(k) {
+  ls("yoru_kind", k);
+  $("kOne").classList.toggle("on", k === "one"); $("kManga").classList.toggle("on", k === "manga");
+  $("fOne").hidden = k !== "one"; $("fManga").hidden = k !== "manga";
+}
+$("kOne").onclick = () => kind("one");
+$("kManga").onclick = () => kind("manga");
+
+let mode = ls("yoru_mode") || "今すぐ";
+function setMode(m) { mode = m; ls("yoru_mode", m); $("mNow").classList.toggle("on", m === "今すぐ"); $("mNight").classList.toggle("on", m === "夜"); }
 $("mNow").onclick = () => setMode("今すぐ");
 $("mNight").onclick = () => setMode("夜");
 setMode(mode);
-const draft = storage(() => localStorage.getItem("yoru_draft")); if (draft) $("odai").value = draft;
-$("odai").oninput = () => storage(() => localStorage.setItem("yoru_draft", $("odai").value));
+const draft = ls("yoru_draft"); if (draft) $("odai").value = draft;
+$("odai").oninput = () => ls("yoru_draft", $("odai").value);
 
-const ICON = { "待ち": "⏳", "作成中": "🎨", "完了": "✅", "飛ばした": "⏭", "失敗": "⚠️" };
-function fmt(t) { if (!t) return ""; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }
-function render(reqs) {
-  $("list").innerHTML = reqs.length ? "" : '<div class="sub">まだありません</div>';
-  for (const r of reqs) {
-    const el = document.createElement("div"); el.className = "card";
-    el.innerHTML = `<div class="bar"><span class="chip">${ICON[r.status] || ""} ${esc(r.status)}</span><span class="chip">${esc(r.mode)}</span>
-      ${r.mode === "漫画" ? "" : `<span class="chip">${r.count}枚</span>`}<span class="sub">${fmt(r.at)}${r.done_at ? " → " + fmt(r.done_at) : ""}</span></div>
-      <div class="body">${r.mode === "漫画" ? "📖 " : ""}${esc(r.odai)}</div>${r.result ? `<div class="sub">${esc(r.result)}</div>` : ""}
-      <div class="bar"><button class="again">もう一度頼む</button>${r.status === "待ち" ? '<button class="del">取り消す</button>' : ""}</div>`;
-    el.querySelector(".again").onclick = () => { if (r.mode === "漫画") { const w = r.odai.split(/\s+/); $("mgName").value = w[0]; $("mgPages").value = w.slice(1).filter((x) => /^[pP]?\d+$/.test(x)).join(" "); $("mgNote").value = w.slice(1).filter((x) => !/^[pP]?\d+$/.test(x)).join(" "); window.scrollTo(0, 0); toast("漫画の欄に入れました"); return; } $("odai").value = r.odai; $("count").value = r.count; window.scrollTo(0, 0); toast("上に入れました"); };
-    const d = el.querySelector(".del");
-    if (d) d.onclick = async () => { try { await rpc("yoru_del", { token: token(), req_id: r.id }); load(); } catch { toast("取り消せませんでした"); } };
-    $("list").appendChild(el);
-  }
+// 作品のリスト（使った作品を覚える。最後に使ったものが一番上）
+const NEW = "__new__";
+function works() { try { return JSON.parse(ls("yoru_works") || "[]"); } catch { return []; } }
+function fillWorks(sel) {
+  let w = works(); const last = ls("yoru_manga_name") || "26_1101";
+  if (!w.includes(last)) w.unshift(last);
+  if (!w.includes("ひな形")) w.push("ひな形");
+  $("mgSel").innerHTML = w.map((x) => `<option>${esc(x)}</option>`).join("") + `<option value="${NEW}">＋ ほかの作品…</option>`;
+  $("mgSel").value = sel || last; $("mgNew").hidden = $("mgSel").value !== NEW;
 }
-async function load() {
-  if (!token()) { $("needToken").style.display = ""; return; }
-  try { const d = await rpc("yoru_list", { token: token() }); render(d.reqs || []); }
-  catch (e) { if (e.invalid) $("needToken").style.display = ""; else toast("読めませんでした"); }
+$("mgSel").onchange = () => { $("mgNew").hidden = $("mgSel").value !== NEW; if (!$("mgNew").hidden) $("mgNew").focus(); };
+function rememberWork(name) {
+  const w = works().filter((x) => x !== name); w.unshift(name);
+  ls("yoru_works", JSON.stringify(w.slice(0, 8))); ls("yoru_manga_name", name);
 }
+
 $("send").onclick = async () => {
   const text = $("odai").value.trim();
   if (!text) { toast("中身を書いてください"); return; }
@@ -137,55 +190,125 @@ $("send").onclick = async () => {
   try {
     for (const p of parts) await rpc("yoru_add", { token: token(), odai: p, count, mode });
     $("odai").value = ""; storage(() => localStorage.removeItem("yoru_draft"));
-    toast(mode === "今すぐ" ? `${parts.length}件 頼みました（5分以内に開始）` : `${parts.length}件 夜の分に入れました`);
+    toast(mode === "今すぐ" ? `${parts.length}件 頼みました（5分以内に開始）` : `${parts.length}件 寝てる間の分に入れました`);
     load();
   } catch (e) { toast(e.invalid ? "合言葉がちがいます" : "頼めませんでした"); }
 };
-$("mgName").value = storage(() => localStorage.getItem("yoru_manga_name")) || "26_1101";
 $("mgSend").onclick = async () => {
-  const name = $("mgName").value.trim(), pages = ($("mgPages").value.match(/\d+/g) || []).filter((n) => +n >= 1 && +n <= 99);
+  const name = ($("mgSel").value === NEW ? $("mgNew").value : $("mgSel").value).trim();
+  const pages = ($("mgPages").value.match(/\d+/g) || []).filter((n) => +n >= 1 && +n <= 99);
   if (!name || !pages.length) { toast("作品とページ番号を入れてください"); return; }
   try {
     const note = $("mgNote").value.trim().replace(/\s+/g, " ");
     await rpc("yoru_add", { token: token(), odai: `${name} ${pages.join(" ")}${note ? " " + note : ""}`, count: 1, mode: "漫画" });
-    storage(() => localStorage.setItem("yoru_manga_name", name)); $("mgPages").value = ""; $("mgNote").value = "";
+    rememberWork(name); fillWorks(name); $("mgNew").value = ""; $("mgPages").value = ""; $("mgNote").value = "";
     toast(`${pages.length}ページ 頼みました`); load();
   } catch (e) { toast(e.invalid ? "合言葉がちがいます" : "頼めませんでした"); }
 };
-$("reload").onclick = load;
-// できた絵（2026-12-12）: PC が非公開バケットに上げた縮小 JPEG。URL は7日だけ使える署名付き
-let bigList = [], bigAt = 0;
-function showBig(i) { bigAt = (i + bigList.length) % bigList.length; $("bigImg").src = bigList[bigAt]; $("big").style.display = "flex"; }
-async function loadImgs() {
-  if (!token()) return;
-  let gs;
-  try { gs = await rpc("yoru_imgs", { token: token() }) || []; } catch { $("imgs").innerHTML = '<div class="sub">読めませんでした</div>'; return; }
-  $("imgs").innerHTML = gs.length ? "" : '<div class="sub">まだありません</div>';
-  gs.forEach((g, gi) => {
-    const box = document.createElement("div");
-    const urls = g.items.map((x) => x.url);
-    box.innerHTML = `<div class="bar"><button class="open">${esc(g.grp)}（${g.items.length}枚）</button></div><div class="grid" style="display:none"></div>`;
-    const grid = box.querySelector(".grid");
-    box.querySelector(".open").onclick = () => {
-      const on = grid.style.display === "none";
-      grid.style.display = on ? "" : "none";
-      if (on && !grid.childElementCount) urls.forEach((u, i) => {
-        const im = document.createElement("img"); im.loading = "lazy"; im.src = u;
-        im.onclick = () => { bigList = urls; showBig(i); }; grid.appendChild(im);
-      });
-    };
-    $("imgs").appendChild(box);
-    if (gi === 0) box.querySelector(".open").click();
-  });
+
+// ---------- できたもの ----------
+// 頼み（yoru_list）と できた絵（yoru_imgs）を1つの並びに。漫画の絵は req_id で頼みのカードに入る。
+// 1枚絵（夜の絵）は PC が「夜の絵 MM/DD HH:MM」のまとまりで上げるので、まとまりごとに1枚のカード。
+const ICON = { "待ち": "⏳", "作成中": "🎨", "完了": "✅", "飛ばした": "⏭", "失敗": "⚠️" };
+function fmt(t) { if (!t) return ""; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }
+let reqs = [], groups = [], filt = "all", loaded = false;
+document.querySelectorAll("#filt button").forEach((b) => b.onclick = () => {
+  filt = b.dataset.f; document.querySelectorAll("#filt button").forEach((x) => x.classList.toggle("on", x === b)); render();
+});
+
+function thumbs(urls) {
+  const grid = document.createElement("div"); grid.className = "grid";
+  const n = urls.length, first = 6;
+  const add = (from, to) => { for (let i = from; i < to; i++) {
+    const im = document.createElement("img"); im.loading = "lazy"; im.src = urls[i]; im.onclick = () => showBig(urls, i);
+    grid.insertBefore(im, grid.querySelector(".more")); } };
+  if (n > first) { const m = document.createElement("button"); m.className = "more"; m.textContent = `ほか ${n - first}枚を見る`;
+    m.onclick = () => { add(first, n); m.remove(); }; grid.appendChild(m); }
+  add(0, Math.min(first, n));
+  return grid;
 }
-$("imgReload").onclick = loadImgs;
+
+function again(r) {
+  if (r.mode === "漫画") {
+    const w = r.odai.split(/\s+/); const name = w[0];
+    if (!works().includes(name)) rememberWork(name);
+    fillWorks(name);
+    $("mgPages").value = w.slice(1).filter((x) => /^[pP]?\d+$/.test(x)).join(" ");
+    $("mgNote").value = w.slice(1).filter((x) => !/^[pP]?\d+$/.test(x)).join(" ");
+    kind("manga");
+  } else { $("odai").value = r.odai; $("count").value = r.count; kind("one"); }
+  tab("ask"); toast("入れました。直して「頼む」で送れます");
+}
+
+function card(item) {
+  const el = document.createElement("div"); el.className = "card";
+  if (item.r) {
+    const r = item.r, g = item.g;
+    el.innerHTML = `<div class="bar"><span class="chip">${ICON[r.status] || ""} ${esc(r.status)}</span>
+      <span class="chip">${r.mode === "漫画" ? "📖 漫画" : r.mode === "夜" ? "🌙 寝てる間に" : "🖼 今すぐ"}</span>
+      ${r.mode === "漫画" ? "" : `<span class="chip">${r.count}枚</span>`}<span class="sub">${fmt(r.at)}${r.done_at ? " → " + fmt(r.done_at) : ""}</span></div>
+      <div class="body">${esc(r.odai)}</div>${r.result ? `<div class="sub">${esc(r.result)}</div>` : ""}`;
+    if (g && g.items.length) el.appendChild(thumbs(g.items.map((x) => x.url)));
+    else if (r.mode !== "漫画" && r.status === "完了") el.insertAdjacentHTML("beforeend", `<div class="sub">絵は下の「夜の絵」のまとまりに入っています</div>`);
+    const bar = document.createElement("div"); bar.className = "bar";
+    bar.innerHTML = `<button class="again">🔁 もう一回</button>${r.status === "待ち" ? '<button class="del">取り消す</button>' : ""}`;
+    bar.querySelector(".again").onclick = () => again(r);
+    const d = bar.querySelector(".del");
+    if (d) d.onclick = async () => { try { await rpc("yoru_del", { token: token(), req_id: r.id }); load(); } catch { toast("取り消せませんでした"); } };
+    el.appendChild(bar);
+  } else {
+    const g = item.g;
+    el.innerHTML = `<div class="bar"><span class="chip">🖼 ${esc(g.grp)}</span><span class="sub">${g.items.length}枚</span></div>`;
+    el.appendChild(thumbs(g.items.map((x) => x.url)));
+  }
+  return el;
+}
+
+function render() {
+  if (!loaded) return;
+  const byReq = new Map(groups.filter((g) => g.req_id != null).map((g) => [Number(g.req_id), g]));
+  const items = reqs.map((r) => ({ r, g: byReq.get(Number(r.id)), at: r.done_at || r.at, manga: r.mode === "漫画" }));
+  for (const g of groups) if (g.req_id == null || !reqs.some((r) => Number(r.id) === Number(g.req_id)))
+    items.push({ g, at: g.at, manga: /^漫画/.test(g.grp) });
+  items.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
+  const shown = items.filter((x) => filt === "all" || (filt === "manga") === x.manga);
+  $("list").innerHTML = shown.length ? "" : '<div class="sub">まだありません</div>';
+  for (const x of shown) $("list").appendChild(card(x));
+}
+
+async function load() {
+  if (!token()) { $("needToken").hidden = false; return; }
+  try {
+    const [d, gs] = await Promise.all([rpc("yoru_list", { token: token() }), rpc("yoru_imgs", { token: token() }).catch(() => [])]);
+    reqs = (d && d.reqs) || []; groups = gs || []; loaded = true;
+    const busy = reqs.filter((r) => r.status === "待ち" || r.status === "作成中");
+    $("doneBadge").textContent = busy.length ? `（${busy.length}件 作業中）` : "";
+    $("waitInfo").textContent = busy.length ? `いま ${busy.map((r) => `${ICON[r.status]}${r.mode === "漫画" ? "漫画 " : ""}${r.odai.slice(0, 14)}`).join("、")}` : "";
+    if (!$("pDone").hidden) render();
+  } catch (e) { if (e.invalid) $("needToken").hidden = false; else toast("読めませんでした"); }
+}
+$("reload").onclick = load;
+
+// ---------- 大きく見る（左右にスワイプ） ----------
+let bigList = [], bigAt = 0, sx = null;
+function showBig(list, i) { bigList = list; bigAt = (i + list.length) % list.length; $("bigImg").src = bigList[bigAt];
+  $("bigCnt").textContent = `${bigAt + 1} / ${bigList.length}`; $("big").style.display = "flex"; }
 $("big").onclick = (e) => { if (e.target.classList.contains("nav")) return; $("big").style.display = "none"; };
-$("bigPrev").onclick = () => showBig(bigAt - 1);
-$("bigNext").onclick = () => showBig(bigAt + 1);
-loadImgs();
-$("tokenSave").onclick = () => { const v = $("tokenInput").value.trim(); if (v) { storage(() => localStorage.setItem(TOKEN_KEY, v)); $("needToken").style.display = "none"; load(); } };
+$("bigPrev").onclick = () => showBig(bigList, bigAt - 1);
+$("bigNext").onclick = () => showBig(bigList, bigAt + 1);
+$("big").addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
+$("big").addEventListener("touchend", (e) => {
+  if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
+  if (Math.abs(dx) > 40) { e.preventDefault(); showBig(bigList, bigAt + (dx < 0 ? 1 : -1)); }
+});
+
+$("tokenSave").onclick = () => { const v = $("tokenInput").value.trim(); if (v) { ls(TOKEN_KEY, v); $("needToken").hidden = true; load(); } };
+fillWorks();
+kind(ls("yoru_kind") || "one");
+tab(ls("yoru_tab") || "ask");
 load();
 setInterval(load, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 </script>
 </body>
 </html>
