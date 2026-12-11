@@ -145,7 +145,7 @@
       <div id="tdDraw"><div class="sub">読みこみ中…</div></div>
     </section>
     <section class="card">
-      <div class="row"><h2 class="grow">🍯 お金</h2><button class="small" id="tdEye">👁 見る</button><button class="small" id="tdGoMoney">ひらく</button></div>
+      <div class="row"><h2 class="grow">🍯 お金</h2><button class="small" id="tdGoMoney">ひらく</button></div>
       <div id="tdMoney"><div class="sub">読みこみ中…</div></div>
     </section>
   </div>
@@ -278,6 +278,7 @@
 
   <!-- ===== 日記を書く（2026-12-11 本人「日記は別でやって」→ 下のタブに独立。中身は kibun_day.note のまま） ===== -->
   <div id="pageDiaryW" hidden>
+    <button class="small" id="goDiaryList" style="align-self:flex-end">📚 これまでの日記</button>
     <section class="card">
       <div class="row">
         <button class="small" id="dPrev" style="flex-shrink:0;min-width:48px">◀</button>
@@ -302,6 +303,7 @@
 
   <!-- ===== 日記の一覧（2026-12-10 本人「日記は一覧で見れるように」） ===== -->
   <div id="pageDiary" hidden>
+    <button class="small" id="backDiaryW" style="align-self:flex-start">‹ 日記を書く</button>
     <section class="card">
       <input id="diaryQ" placeholder="🔍 ことばでさがす">
       <div class="sub" id="diaryInfo" style="margin-top:6px"></div>
@@ -311,6 +313,7 @@
 
   <!-- ===== グラフ ===== -->
   <div id="pageGraph" hidden>
+    <button class="small" id="goWeek" style="align-self:flex-end">📝 週1チェックをつける</button>
     <section class="card">
       <div class="row"><h2 class="grow">波</h2>
         <button class="small" data-range="14">2週</button><button class="small sel" data-range="30">1か月</button>
@@ -441,13 +444,14 @@
       <button class="main" id="cbtSave">保存</button>
     </section>
     <div id="cbtList" style="display:flex;flex-direction:column;gap:10px"></div>
-    <section class="card">
-      <h2>📖 考え方の歪み図鑑</h2>
-      <div class="sub">もとにしたXの投稿: <a href="https://x.com/Kinocolate_11" target="_blank" rel="noopener" style="color:inherit">@Kinocolate_11 さんの「認知の歪み」一覧</a></div>
-    </section>
-    <div id="cbtZukan" style="display:flex;flex-direction:column;gap:10px"></div>
+    <details class="card">
+      <summary style="font-weight:800;cursor:pointer">📖 考え方の歪み図鑑（タップで開く）</summary>
+      <div class="sub" style="margin:6px 0">もとにしたXの投稿: <a href="https://x.com/Kinocolate_11" target="_blank" rel="noopener" style="color:inherit">@Kinocolate_11 さんの「認知の歪み」一覧</a></div>
+      <div id="cbtZukan" style="display:flex;flex-direction:column;gap:10px"></div>
+    </details>
   </div>
   <div id="pageWeek" hidden>
+    <button class="small" id="backGraph" style="align-self:flex-start">‹ ふりかえり</button>
     <section class="card">
       <h2>週1チェック</h2>
       <div class="sub">PHQ-9（うつの程度）と GAD-7（不安の程度）。世界中の病院や研究で使われている質問票です。週に1回、同じ曜日に。<br>
@@ -1916,13 +1920,16 @@ $("cbtSave").onclick = () => {
 const AREAS = {
   kyou: { title: "今日", subs: [["pageToday", "今日"]] },
   kaku: { title: "描く", subs: [["pageWork", "進み具合"], ["pageYoru", "絵づくり"], ["pageX", "X窓口"]] },
-  kokoro: { title: "こころ", subs: [["pageDay", "気分"], ["pageFutari", "ふたり"], ["pageNow", "いま"], ["pageDiaryW", "日記"], ["pageDiary", "一覧"], ["pageGraph", "グラフ"], ["pageWeek", "週1"], ["pageCbt", "考え方"]] },
+  kokoro: { title: "こころ", subs: [["pageDay", "気分"], ["pageNow", "いま"], ["pageDiaryW", "日記"], ["pageGraph", "ふりかえり"], ["pageCbt", "考え方"], ["pageFutari", "ふたり"]] },
   money: { title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
   kiroku: { title: "記録", subs: [["pageTime", "時間"], ["pageYasumi", "YouTube休み"], ["s:add", "作品 記録"], ["s:list", "作品 一覧"]] },
 };
 const FRAMES = ["pageWork", "pageYoru", "pageX"];
 let page = "pageDay", mSub = "home", lastSub = { kyou: "pageToday", kaku: "pageWork", kokoro: "pageDay", money: "m:home", kiroku: "pageTime" };
+// タブにないページは、親のタブを光らせる（2026-12-12 こころの整理）
+const SUBOF = { pageDiary: "pageDiaryW", pageWeek: "pageGraph" };
 function areaOf(p) {
+  if (SUBOF[p]) return "kokoro";
   if (p === "pageMoney") return "money";
   if (p === "pageSakuhin") return "kiroku";
   for (const [a, v] of Object.entries(AREAS)) if (v.subs.some(([k]) => k === p)) return a;
@@ -1930,7 +1937,7 @@ function areaOf(p) {
 }
 // 埋めこんだページ: 初めて開いたときに読む。高さは画面の下まで（中で縦にスクロール）
 // ===== 🏠 今日 =====
-let tdShow = false;   // お金の金額は毎回隠した状態から（👁 で見る）
+// （お金の金額を隠すのは 2026-12-12 にやめた）
 function renderToday() {
   // 1週間の描いた時間（漫画＋練習、今日をいれて7日）
   const el = $("tdDraw");
@@ -1951,9 +1958,9 @@ function renderToday() {
       }).join("") + `</div><div class="sub" style="margin-top:4px"><span style="color:var(--acc)">■</span> 漫画　<span style="color:#9cc8e0">■</span> 練習</div>`;
   }
   // お金（金額は隠す）
-  const me = $("tdMoney"); $("tdEye").textContent = tdShow ? "🙈 隠す" : "👁 見る";
+  const me = $("tdMoney");   // 2026-12-12 本人「¥ ••••• いらない、普通に」→ 隠さない
   if (!moneyLoaded) { me.innerHTML = '<div class="sub">読みこみ中…</div>'; return; }
-  const v = (n) => tdShow ? yen(n) : "¥ •••••";
+  const v = (n) => yen(n);
   const today = todayIso(), cur = today.slice(0, 7);
   const tday = money.items.filter((it) => it.amount < 0 && it.day === today).reduce((a, it) => a - it.amount, 0);
   const [y, m] = cur.split("-").map(Number), d = +today.slice(8), frac = d / new Date(y, m, 0).getDate();
@@ -1961,9 +1968,8 @@ function renderToday() {
   const mark = !avg || early ? "" : proj > avg * 1.15 ? '<span style="color:#e76624">多め</span>' : proj < avg * 0.85 ? '<span style="color:#00a888">少なめ</span>' : "ふつう";
   me.innerHTML = `<div class="row"><div class="grow"><div class="sub">今月ここまで</div><div style="font-size:22px;font-weight:700">${v(curTotal)}</div></div>
     <div class="grow"><div class="sub">今日</div><div style="font-size:22px;font-weight:700">${v(tday)}</div></div></div>`
-    + (mark ? `<div class="sub" style="margin-top:4px">このペースだと いつもより ${mark}${tdShow && avg ? `（見込み ${yen(proj)}／いつも ${yen(avg)}）` : ""}</div>` : "");
+    + (mark ? `<div class="sub" style="margin-top:4px">このペースだと いつもより ${mark}${avg ? `（見込み ${yen(proj)}／いつも ${yen(avg)}）` : ""}</div>` : "");
 }
-$("tdEye").onclick = () => { tdShow = !tdShow; renderToday(); };
 $("tdGoMoney").onclick = () => show("m:home");
 $("tdGoTime").onclick = () => show("pageTime");
 function fitFrame(p) {
@@ -1990,13 +1996,13 @@ function show(p) {
   if (p === "pageTime") { renderTime(); renderSagyou(); reloadJikan().then(() => page === "pageTime" && renderTime()); reloadSagyou(); }
   if (p === "pageYasumi") { renderYasumi(); reloadYasumi(); }
   for (const [k, label] of AREAS[area].subs) { const b = document.createElement("button"); b.textContent = label;
-    if (k === lastSub[area]) b.className = "sel"; b.onclick = () => show(k); seg.appendChild(b); }
+    if (k === (SUBOF[lastSub[area]] || lastSub[area])) b.className = "sel"; b.onclick = () => show(k); seg.appendChild(b); }
   const selB = seg.querySelector(".sel"); if (selB) selB.scrollIntoView({ block: "nearest", inline: "center" });
   if (p === "pageMoney") { renderMoney(); if (moneyFirst) reloadMoney().then(() => page === "pageMoney" && renderMoney()); }
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("sel", b.dataset.area === area));
   if (p === "pageNow") renderNow();
   if (p === "pageGraph") renderGraph();
-  if (p === "pageToday") { tdShow = false; renderToday(); if (!jikan) reloadJikan().then(() => page === "pageToday" && renderToday()); if (!moneyLoaded) reloadMoney().then(() => page === "pageToday" && renderToday()); }
+  if (p === "pageToday") { renderToday(); if (!jikan) reloadJikan().then(() => page === "pageToday" && renderToday()); if (!moneyLoaded) reloadMoney().then(() => page === "pageToday" && renderToday()); }
   if (p === "pageWeek") renderWeek();
   if (p === "pageCbt") renderCbt();
   enterAnim(p, prevPage);
@@ -2004,6 +2010,10 @@ function show(p) {
   if (FRAMES.includes(p)) fitFrame(p);
 }
 $("goKibun").onclick = () => show("pageDay");
+$("goDiaryList").onclick = () => show("pageDiary");
+$("backDiaryW").onclick = () => show("pageDiaryW");
+$("goWeek").onclick = () => show("pageWeek");
+$("backGraph").onclick = () => show("pageGraph");
 $("tdGoRc").onclick = () => show("m:home");
 $("tdGoNikki").onclick = () => show("pageDiaryW");
 document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => show(lastSub[b.dataset.area]));
