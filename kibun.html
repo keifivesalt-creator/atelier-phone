@@ -87,7 +87,7 @@
   td, th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
   svg text { fill: var(--sub); font-size: 10px; }
   details summary { cursor: pointer; color: var(--acc); font-size: 13px; }
-  #pageToday, #pageDay, #pageDiaryW, #pageDiary, #pageNow, #pageGraph, #pageMoney, #pageTime, #pageWeek { display: flex; flex-direction: column; gap: 12px; }
+  #pageToday, #pageDay, #pageDiaryW, #pageDiary, #pageNow, #pageGraph, #pageMoney, #pageTime, #pageWeek, #pageFutari, #pageYasumi { display: flex; flex-direction: column; gap: 12px; }
   /* 2026-12-11 本人「UI が動かしてる感がない」→ 押すと沈む・選ぶとポン・画面はスライドで入る・カードはふわっと順に */
   button { transition: transform .12s ease, background-color .2s, color .2s, box-shadow .12s, opacity .2s;
            -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
@@ -135,6 +135,11 @@
   <!-- ===== 🏠 今日（2026-12-12 本人「なかよし度・今日のやることはなくして、気分をつける・1週間の描いた時間・お金（値段は隠す）」） ===== -->
   <div id="pageToday" hidden>
     <button class="main" id="goKibun">🧸 今日の気分をつける</button>
+    <!-- 2026-12-12 本人「お金のところ・日記のところもショートカット欲しい」 -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button id="tdGoRc" style="min-height:52px;font-weight:700;font-size:15px">📷 レシート</button>
+      <button id="tdGoNikki" style="min-height:52px;font-weight:700;font-size:15px">📓 日記を書く</button>
+    </div>
     <section class="card">
       <div class="row"><h2 class="grow">✏️ 1週間の描いた時間</h2><button class="small" id="tdGoTime">くわしく</button></div>
       <div id="tdDraw"><div class="sub">読みこみ中…</div></div>
@@ -150,7 +155,8 @@
   <div id="pageX" hidden><iframe class="frame" data-src="x.html?embed=1" title="X窓口"></iframe></div>
 
   <!-- ===== 今日（1日1回） ===== -->
-  <div id="pageDay" hidden>
+  <!-- 2026-12-12 本人「心の気分の最初の2人で記録してるところは別の項目に」→ こころ の「ふたり」 -->
+  <div id="pageFutari" hidden>
     <!-- 2026-12-11 本人「記録がされてるかだけ見れるようにお互い」: 彼女さん（kanojo.html）と、つけたかどうかだけ見せ合う。中身は見えない（step20_futari.sql） -->
     <section class="card" id="futariCard" hidden>
       <div class="row"><b class="grow">🐻🐰 ふたりの記録</b><span class="sub">つけたかだけ</span></div>
@@ -167,6 +173,9 @@
         <div id="hsLog"></div>
       </div>
     </section>
+  </div>
+
+  <div id="pageDay" hidden>
     <!-- いけん箱は 2026-12-11 本人「俺には見えなくていい」で消した（うさぎのページだけ） -->
     <section class="card">
       <div class="row">
@@ -327,11 +336,11 @@
 <!-- 2026-12-09 本人「レシートを撮るところもう少しわかりやすく」→ ①撮る（大きいボタン）②メモ・うちわけ・レシートなしは開いて使う ③送った結果 の順に -->
       <!-- 2026-12-09 本人「レシートの部分を直して・文字が多い・説明いらない」→ 撮る／選ぶ を横に並べ、説明文をなくした -->
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
-        <label style="display:flex;align-items:center;justify-content:center;gap:6px;border-radius:18px;background:var(--acc);color:#fff;font-weight:800;font-size:19px;min-height:76px;cursor:pointer;box-shadow:0 3px 0 #a95a37">📷 撮る<input type="file" id="rcCam" accept="image/*" capture="environment" hidden></label>
-        <label style="display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;border:1.5px solid var(--line);color:var(--text);font-size:14px;min-height:76px;cursor:pointer"><span style="font-size:22px">🖼</span>写真から<input type="file" id="rcPick" accept="image/*" multiple hidden></label>
+        <label style="display:flex;align-items:center;justify-content:center;gap:6px;border-radius:18px;background:var(--acc);color:#fff;font-weight:800;font-size:16px;min-height:46px;cursor:pointer;box-shadow:0 3px 0 #a95a37">📷 撮る<input type="file" id="rcCam" accept="image/*" capture="environment" hidden></label>
+        <label style="display:flex;align-items:center;justify-content:center;gap:4px;border-radius:18px;border:1.5px solid var(--line);color:var(--text);font-size:13px;min-height:46px;cursor:pointer">🖼 写真から<input type="file" id="rcPick" accept="image/*" multiple hidden></label>
       </div>
       <details id="rcMore">
-        <summary style="font-weight:700;cursor:pointer;padding:4px 0">✏ メモ・手で入れる</summary>
+        <summary style="font-weight:700;font-size:13px;color:var(--sub);cursor:pointer;padding:0">✏ メモ・手で入れる</summary>
         <input id="rcNote" placeholder="メモ" style="width:100%;margin-top:4px">
         <div id="rcSplit" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div>
         <button class="small" id="rcSplitAdd" style="width:100%;margin-top:6px">＋ 金額</button>
@@ -400,6 +409,10 @@
       <div id="tToday"></div>
       <div class="sub" id="tAt"></div>
     </section>
+  </div>
+
+  <!-- 2026-12-12 本人「YouTube お休みの日はちょっと違うところに」→ 記録 の「YouTube休み」 -->
+  <div id="pageYasumi" hidden>
     <!-- 2026-12-07 本人「週2回 YouTube を止める日を、スマホや PC でコントロールしたい。今週は選んで休みに・スキップも」
          データは Supabase の yt_off_*（step13_yt_off.sql）。PC の拡張・iPhone の Safari 用スクリプトも同じものを読む -->
     <section class="card">
@@ -1037,11 +1050,11 @@ $("rcCam").onchange = (e) => { const f = [...e.target.files]; e.target.value = "
 $("rcPick").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) sendReceipts(f); };
 function renderMoney() {
   // レシートの状態
-  const rc = money.receipts.filter((r) => r.status !== "done" || Date.now() - new Date(r.at) < 86400000).slice(0, 5);
-  $("rcList").innerHTML = rcSaved.map((s) => `<div style="font-size:14px;font-weight:700;color:#4fa08b">${s.replace(/</g, "&lt;")}</div>`).join("") + rc.map((r) => {
+  const rc = money.receipts.filter((r) => r.status !== "done" || Date.now() - new Date(r.at) < 86400000).slice(0, 3);
+  $("rcList").innerHTML = rcSaved.map((s) => `<div style="font-size:12px;font-weight:700;color:#4fa08b">${s.replace(/</g, "&lt;")}</div>`).join("") + rc.map((r) => {
     const j = jstOf(r.at), t = `${j.getMonth() + 1}/${j.getDate()} ${pad(j.getHours())}:${pad(j.getMinutes())}`;
     const s = (r.note ? `「${rcShowNote(r.note)}」 ` : "") + (r.status === "new" ? "⏳ 読み取り中" : r.status === "done" ? `✔ ${r.result?.store || ""} ${yen(r.result?.total || 0)}` : `⚠ ${r.error || "読めませんでした"}`);
-    return `<div class="sub">${t}　${s.replace(/</g, "&lt;")}</div>`;
+    return `<div class="sub" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}　${s.replace(/</g, "&lt;")}</div>`;
   }).join("");
   // 入力欄
   if (!$("mDay").value) $("mDay").value = todayIso();
@@ -1615,7 +1628,7 @@ const Y_REASONS = ["気分がわるい", "疲れている・休みたい", "見�
 let ys = null, yBusy = false;
 async function reloadYasumi() {
   try { ys = await rpc("yt_off_get", {}); } catch (e) { if (!ys) ys = { err: e.message }; }
-  if (page === "pageTime") renderYasumi();
+  if (page === "pageYasumi") renderYasumi();
 }
 const yMon = (s) => { const d = fromIso(s); return iso(addDays(d, -((d.getDay() + 6) % 7))); };
 const yDaysOf = (mon) => (ys.weeks || {})[mon] || ys.days || [];
@@ -1903,9 +1916,9 @@ $("cbtSave").onclick = () => {
 const AREAS = {
   kyou: { title: "今日", subs: [["pageToday", "今日"]] },
   kaku: { title: "描く", subs: [["pageWork", "進み具合"], ["pageYoru", "絵づくり"], ["pageX", "X窓口"]] },
-  kokoro: { title: "こころ", subs: [["pageDay", "気分"], ["pageNow", "いま"], ["pageDiaryW", "日記"], ["pageDiary", "一覧"], ["pageGraph", "グラフ"], ["pageWeek", "週1"], ["pageCbt", "考え方"]] },
+  kokoro: { title: "こころ", subs: [["pageDay", "気分"], ["pageFutari", "ふたり"], ["pageNow", "いま"], ["pageDiaryW", "日記"], ["pageDiary", "一覧"], ["pageGraph", "グラフ"], ["pageWeek", "週1"], ["pageCbt", "考え方"]] },
   money: { title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
-  kiroku: { title: "記録", subs: [["pageTime", "時間"], ["s:add", "作品 記録"], ["s:list", "作品 一覧"]] },
+  kiroku: { title: "記録", subs: [["pageTime", "時間"], ["pageYasumi", "YouTube休み"], ["s:add", "作品 記録"], ["s:list", "作品 一覧"]] },
 };
 const FRAMES = ["pageWork", "pageYoru", "pageX"];
 let page = "pageDay", mSub = "home", lastSub = { kyou: "pageToday", kaku: "pageWork", kokoro: "pageDay", money: "m:home", kiroku: "pageTime" };
@@ -1969,12 +1982,13 @@ function show(p) {
   if (p.startsWith("s:")) { sSub = p.slice(2); p = "pageSakuhin"; }
   const prevPage = page;
   page = p;
-  for (const id of ["pageToday", "pageDay", "pageDiaryW", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageCbt", "pageTime", "pageSakuhin", ...FRAMES]) $(id).hidden = id !== p;
+  for (const id of ["pageToday", "pageDay", "pageDiaryW", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageCbt", "pageTime", "pageSakuhin", "pageFutari", "pageYasumi", ...FRAMES]) $(id).hidden = id !== p;
   if (p === "pageDiary") { renderDiary(); reload().then(() => page === "pageDiary" && renderDiary()).catch(() => {}); }
   if (p === "pageSakuhin") { renderSakuhin(); if (!sk || sk.err) reloadSakuhin(); }
   $("title").textContent = AREAS[area].title;
   const seg = $("subtabs"); seg.hidden = AREAS[area].subs.length < 2; seg.innerHTML = "";
-  if (p === "pageTime") { renderTime(); renderYasumi(); renderSagyou(); reloadJikan().then(() => page === "pageTime" && renderTime()); reloadYasumi(); reloadSagyou(); }
+  if (p === "pageTime") { renderTime(); renderSagyou(); reloadJikan().then(() => page === "pageTime" && renderTime()); reloadSagyou(); }
+  if (p === "pageYasumi") { renderYasumi(); reloadYasumi(); }
   for (const [k, label] of AREAS[area].subs) { const b = document.createElement("button"); b.textContent = label;
     if (k === lastSub[area]) b.className = "sel"; b.onclick = () => show(k); seg.appendChild(b); }
   const selB = seg.querySelector(".sel"); if (selB) selB.scrollIntoView({ block: "nearest", inline: "center" });
@@ -1990,6 +2004,8 @@ function show(p) {
   if (FRAMES.includes(p)) fitFrame(p);
 }
 $("goKibun").onclick = () => show("pageDay");
+$("tdGoRc").onclick = () => show("m:home");
+$("tdGoNikki").onclick = () => show("pageDiaryW");
 document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => show(lastSub[b.dataset.area]));
 
 // ---------- 動き（2026-12-11 本人「UI が動かしてる感がない」） ----------
@@ -2027,7 +2043,7 @@ async function start() {
   loadForm(todayIso());
   const qp = new URLSearchParams(location.search).get("p");
   // 2026-12-09 本人「開いたとき毎回お金のレシートの欄に」→ 2026-12-12 1つのアプリにして「今日」から（?p=money でレシート）
-  show(qp === "now" ? "pageNow" : qp === "day" ? "pageDay" : qp === "nikki" ? "pageDiaryW" : qp === "time" ? "pageTime" : qp === "cbt" ? "pageCbt"
+  show(qp === "now" ? "pageNow" : qp === "day" ? "pageDay" : qp === "nikki" ? "pageDiaryW" : qp === "time" ? "pageTime" : qp === "cbt" ? "pageCbt" : qp === "futari" ? "pageFutari" : qp === "yasumi" ? "pageYasumi"
     : qp === "money" ? "m:home" : qp === "yoru" ? "pageYoru" : qp === "x" ? "pageX" : qp === "work" ? "pageWork" : "pageToday");
   reloadMoney().then(() => { if (page === "pageGraph") renderGraph(); });
 }

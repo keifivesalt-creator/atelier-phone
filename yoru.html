@@ -110,6 +110,8 @@
     <div class="row"><div class="seg grow" id="filt"><button data-f="all" class="on">全部</button><button data-f="one">1枚絵</button><button data-f="manga">漫画</button></div>
       <button id="reload" style="flex:none">🔄</button></div>
     <div class="sub">絵は7日で消えます（PC には残ります）</div>
+    <!-- 2026-12-12 本人「4G のときに写真をロードするとギガを使うから考慮して」→ ふだんはタップで読む。Wi-Fi とわかるときと、この切りかえを ON にしたときだけ自動 -->
+    <label class="sub" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="imgAuto"> 写真をいつも自動で読む（Wi-Fi のときだけ ON がおすすめ）</label>
     <div id="list" style="display:flex;flex-direction:column;gap:12px"><div class="sub">読みこみ中…</div></div>
   </div>
 </main>
@@ -216,7 +218,22 @@ document.querySelectorAll("#filt button").forEach((b) => b.onclick = () => {
   filt = b.dataset.f; document.querySelectorAll("#filt button").forEach((x) => x.classList.toggle("on", x === b)); render();
 });
 
+const IMG_KEY = "yoru_img_auto";
+function imgAuto() {
+  if (storage(() => localStorage.getItem(IMG_KEY)) === "1") return true;
+  const c = navigator.connection;   // iPhone の Safari にはない → タップで読む
+  return !!(c && c.type === "wifi" && !c.saveData);
+}
 function thumbs(urls) {
+  if (!imgAuto()) {
+    const b = document.createElement("button"); b.className = "more"; b.style.width = "100%";
+    b.textContent = `📷 ${urls.length}枚 タップで表示`;
+    b.onclick = () => b.replaceWith(thumbsNow(urls));
+    return b;
+  }
+  return thumbsNow(urls);
+}
+function thumbsNow(urls) {
   const grid = document.createElement("div"); grid.className = "grid";
   const n = urls.length, first = 6;
   const add = (from, to) => { for (let i = from; i < to; i++) {
@@ -288,6 +305,8 @@ async function load() {
   } catch (e) { if (e.invalid) $("needToken").hidden = false; else toast("読めませんでした"); }
 }
 $("reload").onclick = load;
+$("imgAuto").checked = storage(() => localStorage.getItem(IMG_KEY)) === "1";
+$("imgAuto").onchange = (e) => { storage(() => localStorage.setItem(IMG_KEY, e.target.checked ? "1" : "0")); render(); };
 
 // ---------- 大きく見る（左右にスワイプ） ----------
 let bigList = [], bigAt = 0, sx = null;
