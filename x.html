@@ -176,7 +176,7 @@ function renderConf() {
     <div class="bar">いいね <input id="cLikes" type="number" style="width:80px" value="${c.likes_min ?? 20}">
     ブクマ <input id="cBm" type="number" style="width:70px" value="${c.bookmarks_min ?? 5}">
     開始 <input id="cHour" type="number" style="width:60px" value="${c.start_hour ?? 7}">時 <button id="cSave">保存</button></div>
-    <div class="sub">分野ごとの倍率は学習で自動調整（作画・エロは低め＝拾いやすい）</div>
+    <div class="sub">分野ごとの倍率は学習で自動調整（作画系は低め＝拾いやすい）</div>
     <h2>学習した好み</h2><div class="body">${esc(c.profile || "（まだ。点数を付けると10分以内に学習します）")}</div>`;
   $("cSave").onclick = async () => {
     try { await rpc("x_set_conf", { token: token(), p: { likes_min: +$("cLikes").value, bookmarks_min: +$("cBm").value, start_hour: +$("cHour").value } }); toast("保存しました"); await load(); }
