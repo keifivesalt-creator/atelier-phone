@@ -96,8 +96,13 @@
     <div class="lbl">きもちの上がり下がりは？ <span class="sub">（1日の中でコロコロ変わった？）</span></div>
     <div class="row4" id="swing"></div>
 
+    <!-- 2026-12-11 いけん#4「何時に寝て何時に起きたで入力して計算して」→ 時刻2つ（bed_t / wake_t、step25）。sleep_h は計算して入れる -->
     <div class="lbl">ねた時間</div>
-    <div class="bar"><button id="sMinus">−</button><b id="sleepV" style="min-width:80px;text-align:center;font-size:17px">–</b><button id="sPlus">＋</button></div>
+    <div class="bar" style="flex-wrap:nowrap">
+      <label style="flex:1"><span class="sub">ねた</span><input type="time" id="bedT" step="300"></label>
+      <label style="flex:1"><span class="sub">おきた</span><input type="time" id="wakeT" step="300"></label>
+    </div>
+    <div class="sub" id="sleepV" style="font-size:15px">–</div>
 
     <div class="lbl">からだ</div>
     <div class="bar">
@@ -209,7 +214,7 @@ const TAGS = ["仕事・学校", "人間関係", "けんか", "さみしい", "�
 let days = {}, calm = [], cur = null, dayKey = todayIso();
 
 // alcohol / caffeine は項目をなくした（2026-12-11 彼女さん「いらない」）。保存形式はそのまま false / 0 で送る
-function blank() { return { mood: null, swing: null, sleep_h: null, period: false, caffeine: 0, alcohol: false, skipped_meal: false, habits: [], tags: [], note: "" }; }
+function blank() { return { mood: null, swing: null, sleep_h: null, bed_t: null, wake_t: null, period: false, caffeine: 0, alcohol: false, skipped_meal: false, habits: [], tags: [], note: "" }; }
 // ゆれにくくなる習慣（2026-12-11）。ca は生理前の週・生理中だけ出す
 const HABITS = [["wake", "⏰ いつもの時間に起きた"], ["sun", "☀️ 朝の光をあびた"], ["meal", "🍙 3食たべた"],
   ["move", "🚶 20分うごいた"], ["fun", "💗 たのしいこと1つ"], ["ca", "🥛 カルシウム（乳製品など）"]];
@@ -232,7 +237,9 @@ function draw() {
   $("swing").innerHTML = ""; for (const [v, l] of SWINGS) {
     const b = document.createElement("button"); b.textContent = l; b.classList.toggle("on", cur.swing === v);
     b.onclick = () => { cur.swing = v; draw(); }; $("swing").appendChild(b); }
-  $("sleepV").textContent = cur.sleep_h == null ? "–" : `${cur.sleep_h}時間`;
+  $("bedT").value = cur.bed_t || ""; $("wakeT").value = cur.wake_t || "";
+  $("sleepV").innerHTML = cur.sleep_h == null ? "寝た時刻と起きた時刻を入れると、ねた時間を計算するよ"
+    : `💤 <b>${Math.floor(cur.sleep_h)}時間${Math.round(cur.sleep_h % 1 * 60) ? Math.round(cur.sleep_h % 1 * 60) + "分" : ""}</b> ねたよ` + (cur.bed_t ? "" : "（前の記録）");
   $("period").classList.toggle("on", cur.period);
   const showCa = cur.period || cur.habits.includes("ca") || phaseOf(dayKey).kind === "pre";
   $("habits").innerHTML = ""; for (const [id, l] of HABITS) { if (id === "ca" && !showCa) continue;
@@ -242,8 +249,16 @@ function draw() {
     const b = document.createElement("button"); b.textContent = t; b.classList.toggle("on", cur.tags.includes(t));
     b.onclick = () => { cur.tags = cur.tags.includes(t) ? cur.tags.filter((x) => x !== t) : [...cur.tags, t]; draw(); }; $("tags").appendChild(b); }
 }
-$("sMinus").onclick = () => { cur.sleep_h = Math.max(0, (cur.sleep_h ?? 7) - 0.5); draw(); };
-$("sPlus").onclick = () => { cur.sleep_h = Math.min(16, (cur.sleep_h ?? 6.5) + 0.5); draw(); };
+function calcSleep() {
+  cur.bed_t = $("bedT").value || null; cur.wake_t = $("wakeT").value || null;
+  if (cur.bed_t && cur.wake_t) {
+    const m = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+    const diff = (m(cur.wake_t) - m(cur.bed_t) + 1440) % 1440;   // 日をまたいでもOK（23:30→7:00 = 7時間30分）
+    cur.sleep_h = diff ? Math.round(diff / 60 * 12) / 12 : null;  // 5分きざみ
+  }
+  draw();
+}
+$("bedT").onchange = calcSleep; $("wakeT").onchange = calcSleep;
 $("period").onclick = () => { cur.period = !cur.period; draw(); };
 $("dToday").onclick = () => setDay(todayIso());
 $("dYest").onclick = () => setDay(iso(addDays(fromIso(todayIso()), -1)));
