@@ -134,6 +134,11 @@
       <div class="row"><b class="grow">ふたりの記録</b><span class="sub">つけたかどうかだけ</span></div>
       <div id="futari" style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center"></div>
     </section>
+    <!-- 2026-12-11 本人「ストレス解消方法とかお互い見れる状態に」: futari_tips.js / step21_tips.sql -->
+    <section class="card" id="tipsCard" hidden>
+      <div class="row"><b class="grow">💡 ふたりのストレス解消メモ</b><span class="sub">お互い見えます</span></div>
+      <div id="tips"></div>
+    </section>
     <section class="card">
       <div class="row">
         <button class="small" id="prevDay" style="flex-shrink:0;position:relative;z-index:1;min-width:48px">◀</button>
@@ -1971,5 +1976,7 @@ loadFutari();
 setInterval(loadFutari, 5 * 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadFutari(); });
 </script>
+<script src="futari_tips.js"></script>
+<script>mountTips($("tips"), { me: "じぶん", other: "かのじょ", onLoad: (ok) => { if (ok) $("tipsCard").hidden = false; } });</script>
 </body>
 </html>
