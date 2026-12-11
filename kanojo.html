@@ -253,7 +253,7 @@ function graph() {
     if (d && d.period) s += `<rect x="${x - 10}" y="0" width="20" height="${H - 14}" fill="var(--acc)" opacity=".15"/>`;
     if (d && d.swing != null) s += `<rect x="${x - 6}" y="${sw - d.swing * 12}" width="12" height="${d.swing * 12}" rx="3" fill="var(--acc2)" opacity=".8"/>`;
     if (d && d.mood != null) pts.push([x, mid - d.mood * 18]);
-    if (i % 7 === 6 || i === 0) { const dt = addDays(t0, i - N + 1); s += `<text x="${x}" y="${H - 2}" font-size="13" text-anchor="middle" fill="var(--sub)">${dt.getMonth() + 1}/${dt.getDate()}</text>`; }
+    if (i % 7 === 6 || i === 0) { const dt = addDays(t0, i - N + 1); s += `<text x="${x}" y="${H - 2}" font-size="13" text-anchor="${i === 0 ? "start" : i === N - 1 ? "end" : "middle"}" fill="var(--sub)">${dt.getMonth() + 1}/${dt.getDate()}</text>`; }
   }
   s += `<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--line)" stroke-dasharray="4 4"/>`;
   if (pts.length) s += `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="var(--acc)" stroke-width="3"/>` +
