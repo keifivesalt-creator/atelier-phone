@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="kibun_icon.png">
 <title>🌙 夜の絵</title>
 <!-- 2026-12-11 スマホから PC の絵づくりを頼む。データは Supabase（step19_yoru.sql の yoru_req）。
-     PC の tools/yoru_gen/yoru_phone.py が 5分ごとに見て作る。日本語→タグは PC の中（ja2tags.py） -->
+     PC の tools/yoru_gen/yoru_phone.py が 1分ごとに見て作る。日本語→タグは PC の中（ja2tags.py） -->
 <style>
   html, body { -webkit-text-size-adjust: 100%; }
   :root { --bg: #fbf3ea; --card: #fffaf4; --line: #efdcc9; --text: #4f3b2e; --sub: #8f7663; --acc: #6b6fd0; --chip: #f6e6d6; --shadow: 0 3px 0 #efdcc9; }
@@ -53,8 +53,16 @@
       <button id="mNow" class="on">今すぐ</button><button id="mNight">夜（寝る前に押す と一緒）</button>
     </div>
     <button id="send" class="main">頼む</button>
-    <div class="sub">PC が5分ごとに見て作ります（PC の電源が入っているとき）。日本語は PC の中でタグに変えます。<br>
+    <div class="sub">PC が1分ごとに見て作ります（PC の電源が入っているとき）。日本語は PC の中でタグに変えます。<br>
       空の行で区切ると別々の絵として頼めます。できた絵は PC の yoru_gen\出力 に入ります。</div>
+  </div>
+  <div class="card">
+    <b>📖 漫画のコマ</b>
+    <div class="bar"><span class="sub">作品</span><input id="mgName" placeholder="26_1101（ひな形 でも可）" style="flex:1">
+      <span class="sub">ページ</span><input id="mgPages" placeholder="22 23" inputmode="numeric" style="width:110px"></div>
+    <button id="mgSend" class="main">コマを作る</button>
+    <div class="sub">作品フォルダの manga_pipeline（plot.md と assets.json）でページを作ります。1コマ4アングル。
+      夜の絵が動いていないときに始まり、できたら PC の manga_pipeline\output に pNN_一覧.png が入ります。</div>
   </div>
   <div class="bar"><b>頼んだもの</b><button id="reload">更新</button></div>
   <div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
@@ -96,10 +104,10 @@ function render(reqs) {
   for (const r of reqs) {
     const el = document.createElement("div"); el.className = "card";
     el.innerHTML = `<div class="bar"><span class="chip">${ICON[r.status] || ""} ${esc(r.status)}</span><span class="chip">${esc(r.mode)}</span>
-      <span class="chip">${r.count}枚</span><span class="sub">${fmt(r.at)}${r.done_at ? " → " + fmt(r.done_at) : ""}</span></div>
-      <div class="body">${esc(r.odai)}</div>
+      ${r.mode === "漫画" ? "" : `<span class="chip">${r.count}枚</span>`}<span class="sub">${fmt(r.at)}${r.done_at ? " → " + fmt(r.done_at) : ""}</span></div>
+      <div class="body">${r.mode === "漫画" ? "📖 " : ""}${esc(r.odai)}</div>${r.result ? `<div class="sub">${esc(r.result)}</div>` : ""}
       <div class="bar"><button class="again">もう一度頼む</button>${r.status === "待ち" ? '<button class="del">取り消す</button>' : ""}</div>`;
-    el.querySelector(".again").onclick = () => { $("odai").value = r.odai; $("count").value = r.count; window.scrollTo(0, 0); toast("上に入れました"); };
+    el.querySelector(".again").onclick = () => { if (r.mode === "漫画") { const w = r.odai.split(/\s+/); $("mgName").value = w[0]; $("mgPages").value = w.slice(1).join(" "); window.scrollTo(0, 0); toast("漫画の欄に入れました"); return; } $("odai").value = r.odai; $("count").value = r.count; window.scrollTo(0, 0); toast("上に入れました"); };
     const d = el.querySelector(".del");
     if (d) d.onclick = async () => { try { await rpc("yoru_del", { token: token(), req_id: r.id }); load(); } catch { toast("取り消せませんでした"); } };
     $("list").appendChild(el);
@@ -120,6 +128,16 @@ $("send").onclick = async () => {
     $("odai").value = ""; storage(() => localStorage.removeItem("yoru_draft"));
     toast(mode === "今すぐ" ? `${parts.length}件 頼みました（5分以内に開始）` : `${parts.length}件 夜の分に入れました`);
     load();
+  } catch (e) { toast(e.invalid ? "合言葉がちがいます" : "頼めませんでした"); }
+};
+$("mgName").value = storage(() => localStorage.getItem("yoru_manga_name")) || "26_1101";
+$("mgSend").onclick = async () => {
+  const name = $("mgName").value.trim(), pages = ($("mgPages").value.match(/\d+/g) || []).filter((n) => +n >= 1 && +n <= 99);
+  if (!name || !pages.length) { toast("作品とページ番号を入れてください"); return; }
+  try {
+    await rpc("yoru_add", { token: token(), odai: `${name} ${pages.join(" ")}`, count: 1, mode: "漫画" });
+    storage(() => localStorage.setItem("yoru_manga_name", name)); $("mgPages").value = "";
+    toast(`${pages.length}ページ 頼みました`); load();
   } catch (e) { toast(e.invalid ? "合言葉がちがいます" : "頼めませんでした"); }
 };
 $("reload").onclick = load;
