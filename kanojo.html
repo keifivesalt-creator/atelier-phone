@@ -19,49 +19,49 @@
     :root { --bg: #24191d; --card: #2f2227; --line: #4b343c; --text: #fbe9ee; --sub: #c9a3ad; --chip: #3a2a30; --acc: #ff9bb5; --acc2: #94d6c6; --shadow: 0 4px 0 #150e10; }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-size: 17px;
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px;
          font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
          background-image: radial-gradient(var(--line) 1.5px, transparent 1.5px); background-size: 22px 22px;
          padding: max(14px, env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom)); }
   main { max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-  h1 { margin: 4px 0; font-size: 26px; text-align: center; }
-  h2 { margin: 0; font-size: 20px; }
+  h1 { margin: 4px 0; font-size: 21px; text-align: center; }
+  h2 { margin: 0; font-size: 17px; }
   .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .card { background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 16px; box-shadow: var(--shadow);
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 14px; box-shadow: var(--shadow);
           display: flex; flex-direction: column; gap: 12px; }
-  .sub { color: var(--sub); font-size: 15px; line-height: 1.5; }
+  .sub { color: var(--sub); font-size: 13px; line-height: 1.5; }
   button, input, textarea { font: inherit; color: var(--text); }
-  button { background: var(--chip); border: 2px solid var(--line); border-radius: 16px; padding: 10px 12px; font-size: 16px; }
+  button { background: var(--chip); border: 2px solid var(--line); border-radius: 16px; padding: 8px 11px; font-size: 14px; }
   button.on { background: var(--acc); color: #fff; border-color: var(--acc); font-weight: 700; }
-  button.main { background: var(--acc); color: #fff; border-color: var(--acc); font-size: 19px; font-weight: 700; padding: 14px; border-radius: 20px; }
-  button.calm { background: var(--acc2); color: #fff; border-color: var(--acc2); font-size: 20px; font-weight: 700; padding: 16px; border-radius: 22px; }
-  input, textarea { width: 100%; background: var(--chip); border: 2px solid var(--line); border-radius: 14px; padding: 10px; font-size: 17px; }
+  button.main { background: var(--acc); color: #fff; border-color: var(--acc); font-size: 16px; font-weight: 700; padding: 12px; border-radius: 18px; }
+  button.calm { background: var(--acc2); color: #fff; border-color: var(--acc2); font-size: 16px; font-weight: 700; padding: 13px; border-radius: 20px; }
+  input, textarea { width: 100%; background: var(--chip); border: 2px solid var(--line); border-radius: 14px; padding: 9px; font-size: 15px; }
   textarea { min-height: 70px; }
   .row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .row button { padding: 8px 0; }
   .row4 button { padding: 10px 2px; }
-  .face { font-size: 28px; }
-  .lbl { font-size: 17px; font-weight: 700; }
-  .futari { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; font-size: 17px; }
+  .face { font-size: 23px; }
+  .lbl { font-size: 15px; font-weight: 700; }
+  .futari { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; font-size: 15px; }
   .dots { display: flex; gap: 4px; }
-  .dot { width: 26px; height: 26px; border-radius: 50%; background: var(--chip); border: 2px solid var(--line); font-size: 12px; display: grid; place-items: center; color: var(--sub); }
+  .dot { width: 24px; height: 24px; border-radius: 50%; background: var(--chip); border: 2px solid var(--line); font-size: 11px; display: grid; place-items: center; color: var(--sub); }
   .dot.ok { background: var(--acc); border-color: var(--acc); color: #fff; }
   .dot.k.ok { background: #c9a27e; border-color: #c9a27e; }
-  details summary { font-size: 20px; font-weight: 700; cursor: pointer; }
+  details summary { font-size: 17px; font-weight: 700; cursor: pointer; }
   details ul { margin: 10px 0 0; padding-left: 1.2em; line-height: 1.8; }
   #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: #5b3943; color: #fff; padding: 10px 18px;
-           border-radius: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; font-size: 17px; z-index: 50; }
+           border-radius: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; font-size: 15px; z-index: 50; }
   #toast.show { opacity: .94; }
   /* 落ち着くモード（全画面） */
   #calm { position: fixed; inset: 0; background: var(--bg); z-index: 40; display: none; overflow-y: auto;
           padding: max(16px, env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
   #calm.show { display: block; }
   #calm .inner { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-  #calm h1 { font-size: 24px; }
-  .big { font-size: 20px; line-height: 1.7; }
+  #calm h1 { font-size: 20px; }
+  .big { font-size: 16px; line-height: 1.7; }
   .ring { width: 220px; height: 220px; margin: 10px auto; border-radius: 50%; background: radial-gradient(circle, var(--acc2) 0%, transparent 70%);
-          display: grid; place-items: center; font-size: 24px; font-weight: 700; transform: scale(.55); transition: transform 4s ease-in-out; }
+          display: grid; place-items: center; font-size: 20px; font-weight: 700; transform: scale(.55); transition: transform 4s ease-in-out; }
   input[type=range] { padding: 0; }
 </style>
 </head>
@@ -88,15 +88,13 @@
     <div class="row4" id="swing"></div>
 
     <div class="lbl">ねた時間</div>
-    <div class="bar"><button id="sMinus">−</button><b id="sleepV" style="min-width:80px;text-align:center;font-size:20px">–</b><button id="sPlus">＋</button></div>
+    <div class="bar"><button id="sMinus">−</button><b id="sleepV" style="min-width:80px;text-align:center;font-size:17px">–</b><button id="sPlus">＋</button></div>
 
     <div class="lbl">からだ</div>
     <div class="bar">
       <button id="period">🩸 生理中</button>
       <button id="meal">🍙 ごはん抜いた</button>
     </div>
-    <div class="bar"><span>☕ カフェイン</span>
-      <button id="cMinus">−</button><b id="cafV" style="font-size:20px">0</b><span>杯</span><button id="cPlus">＋</button></div>
 
     <div class="lbl">なにがあった？</div>
     <div class="bar" id="tags"></div>
@@ -124,6 +122,22 @@
     <div class="sub" id="pattern"></div>
   </div>
 
+  <!-- 2026-12-11 本人「それつけたほうがいいんじゃないの？」: 受診の目安と、病院で見せるまとめ -->
+  <div class="card">
+    <h2>🏥 病院に相談するなら</h2>
+    <div class="sub" id="soudanHint"></div>
+    <details>
+      <summary style="font-size:15px">こんなときは相談してOK</summary>
+      <ul>
+        <li>生理前に毎回、ゆれが「けっこう」以上 → 婦人科（PMS／PMDD）</li>
+        <li>2週間以上、ずっと気分が下がったまま → 心療内科</li>
+        <li>仕事・学校・人間関係にさしつかえる</li>
+        <li>消えたい気持ちになる → その日のうちに誰かに話す（#いのちSOS 0120-061-338）</li>
+      </ul>
+    </details>
+    <button id="reportBtn">📋 病院で見せるまとめ</button>
+  </div>
+
   <!-- 2026-12-11 彼女さん「改善案を入れれるメモの場所欲しい」: futari_tips.js mountIken / step22_iken.sql -->
   <div class="card">
     <h2>📮 いけん箱</h2>
@@ -136,10 +150,8 @@
       <summary>📖 豆知識</summary>
       <ul>
         <li>寝る・起きる時間をそろえる</li>
-        <li>おなかペコペコ・カフェインは波を大きくする</li>
+        <li>おなかペコペコは波を大きくする</li>
         <li>気持ちに名前をつけると落ち着く</li>
-        <li>生理前に毎回つらいなら、婦人科で相談できる（PMS／PMDD）</li>
-        <li>ずっとつらいときは病院へ。この記録を見せればOK</li>
       </ul>
     </details>
   </div>
@@ -184,7 +196,7 @@ const SWINGS = [[0, "なし"], [1, "少し"], [2, "けっこう"], [3, "はげ�
 const TAGS = ["仕事・学校", "人間関係", "けんか", "さみしい", "つかれ", "体調", "寝不足", "雨・気圧", "いいこと", "予定いっぱい"];
 let days = {}, calm = [], cur = null, dayKey = todayIso();
 
-// alcohol は項目をなくした（2026-12-11 彼女さん「お酒飲まないからいらない」）。保存形式はそのまま false で送る
+// alcohol / caffeine は項目をなくした（2026-12-11 彼女さん「いらない」）。保存形式はそのまま false / 0 で送る
 function blank() { return { mood: null, swing: null, sleep_h: null, period: false, caffeine: 0, alcohol: false, skipped_meal: false, tags: [], note: "" }; }
 function setDay(k) {
   dayKey = k;
@@ -206,7 +218,6 @@ function draw() {
     const b = document.createElement("button"); b.textContent = l; b.classList.toggle("on", cur.swing === v);
     b.onclick = () => { cur.swing = v; draw(); }; $("swing").appendChild(b); }
   $("sleepV").textContent = cur.sleep_h == null ? "–" : `${cur.sleep_h}時間`;
-  $("cafV").textContent = cur.caffeine || 0;
   $("period").classList.toggle("on", cur.period); $("meal").classList.toggle("on", cur.skipped_meal);
   $("tags").innerHTML = ""; for (const t of TAGS) {
     const b = document.createElement("button"); b.textContent = t; b.classList.toggle("on", cur.tags.includes(t));
@@ -214,8 +225,6 @@ function draw() {
 }
 $("sMinus").onclick = () => { cur.sleep_h = Math.max(0, (cur.sleep_h ?? 7) - 0.5); draw(); };
 $("sPlus").onclick = () => { cur.sleep_h = Math.min(16, (cur.sleep_h ?? 6.5) + 0.5); draw(); };
-$("cMinus").onclick = () => { cur.caffeine = Math.max(0, (cur.caffeine || 0) - 1); draw(); };
-$("cPlus").onclick = () => { cur.caffeine = Math.min(20, (cur.caffeine || 0) + 1); draw(); };
 $("period").onclick = () => { cur.period = !cur.period; draw(); };
 $("meal").onclick = () => { cur.skipped_meal = !cur.skipped_meal; draw(); };
 $("dToday").onclick = () => setDay(todayIso());
@@ -280,12 +289,59 @@ function pattern() {
   $("pattern").textContent = out.length ? out.join("。") : "2〜3週間つけると、ここにヒントが出るよ";
 }
 
+// ---------- 相談の目安・病院で見せるまとめ ----------
+function stats(nDays) {
+  const t0 = fromIso(todayIso()), ks = [];
+  for (let i = nDays - 1; i >= 0; i--) ks.push(iso(addDays(t0, -i)));
+  const ds = ks.map((k) => days[k]).filter(Boolean);
+  const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const moods = ds.filter((d) => d.mood != null).map((d) => d.mood), swings = ds.filter((d) => d.swing != null).map((d) => d.swing);
+  const sleeps = ds.filter((d) => d.sleep_h != null).map((d) => +d.sleep_h);
+  const tagN = {}; for (const d of ds) for (const t of d.tags || []) tagN[t] = (tagN[t] || 0) + 1;
+  const since = ks[0];
+  const cs = calm.filter((c) => (c.at || "").slice(0, 10) >= since);
+  return { ks, ds, mood: avg(moods), swing: avg(swings), sleep: avg(sleeps), period: ds.filter((d) => d.period).length,
+    lowDays: moods.filter((m) => m <= -2).length, bigSwing: swings.filter((w) => w >= 2).length,
+    tags: Object.entries(tagN).sort((a, b) => b[1] - a[1]).slice(0, 4), calm: cs,
+    calmDiff: avg(cs.filter((c) => c.before != null && c.after != null).map((c) => c.before - c.after)) };
+}
+function soudanHint() {
+  const s = stats(14), out = [];
+  if (s.ds.length >= 7 && s.mood != null && s.mood <= -1) out.push("この2週間、きぶんが低めの日が多いみたい。つらいのが続くなら相談してみてね");
+  else if (s.ds.length >= 7 && s.bigSwing >= 5) out.push("この2週間、ゆれが大きい日が多いみたい");
+  $("soudanHint").textContent = out.length ? out.join("。") : "つらいのが続くときは、ひとりでがんばらなくてOK";
+}
+const f1 = (v) => v == null ? "–" : (Math.round(v * 10) / 10).toString();
+$("reportBtn").onclick = () => {
+  const s = stats(28), fmt = (k) => { const d = fromIso(k); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const MOODW = { "-3": "とてもつらい", "-2": "つらい", "-1": "少し低い", "0": "ふつう", "1": "少しよい", "2": "よい", "3": "とてもよい" };
+  const m = s.mood == null ? "–" : `${f1(s.mood)}（${MOODW[Math.round(s.mood)]}）`;
+  const pat = $("pattern").textContent;
+  const lows = s.ds.filter((d) => d.mood != null && d.mood <= -2).map((d) => fmt(d.day)).join("・") || "なし";
+  calmShow(`<h1>📋 きもちの記録まとめ</h1>
+    <div class="card" style="gap:6px;font-size:15px;line-height:1.7">
+      <div><b>期間</b>：${fmt(s.ks[0])}〜${fmt(s.ks[s.ks.length - 1])}（28日中 ${s.ds.length}日 記録）</div>
+      <div><b>きぶん平均</b>：${m}　※ −3〜+3</div>
+      <div><b>つらい日（−2以下）</b>：${s.lowDays}日（${lows}）</div>
+      <div><b>ゆれ平均</b>：${f1(s.swing)}　※ 0なし〜3はげしい／大きい日 ${s.bigSwing}日</div>
+      <div><b>生理中</b>：${s.period}日</div>
+      <div><b>睡眠平均</b>：${s.sleep == null ? "–" : f1(s.sleep) + "時間"}</div>
+      <div><b>多かったこと</b>：${s.tags.length ? s.tags.map(([t, n]) => `${t}(${n})`).join("、") : "–"}</div>
+      <div><b>落ち着くモード</b>：${s.calm.length}回${s.calmDiff == null ? "" : `（つらさ 平均 ${f1(s.calmDiff)} 下がった／10段階）`}</div>
+      <div><b>気づいたこと</b>：${pat}</div>
+    </div>
+    <div class="card" style="padding:8px">${$("graph").innerHTML}<div class="sub">線＝きぶん　棒＝ゆれ　ピンク＝生理中</div></div>
+    <div class="sub">この画面をスクショして、病院で見せればOK</div>
+    <button class="calm" id="repClose">とじる</button>`);
+  $("repClose").onclick = calmClose;
+};
+
 async function load() {
   if (!token()) { $("needToken").style.display = ""; return; }
   try {
     const d = await rpc("kanojo_get", { token: token(), days: 120 });
     days = {}; for (const r of d.days || []) days[r.day] = r; calm = d.calm || [];
-    setDay(dayKey); graph(); loadFutari();
+    setDay(dayKey); graph(); soudanHint(); loadFutari();
   } catch (e) { if (e.invalid) $("needToken").style.display = ""; else toast("読めなかった…"); }
 }
 $("tokenSave").onclick = () => { const v = $("tokenInput").value.trim(); if (v) { storage(() => localStorage.setItem(TOKEN_KEY, v)); $("needToken").style.display = "none"; load(); } };
@@ -296,7 +352,7 @@ function calmShow(html) { $("calmInner").innerHTML = html; $("calm").classList.a
 function calmClose() { $("calm").classList.remove("show"); clearInterval(calmState.timer); clearTimeout(calmState.to); }
 function scaleHtml(id, label) {
   return `<div class="big">${label}</div><input type="range" id="${id}" min="0" max="10" value="6">
-    <div class="bar" style="justify-content:space-between"><span class="sub">0 へいき</span><b id="${id}V" style="font-size:22px">6</b><span class="sub">10 限界</span></div>`;
+    <div class="bar" style="justify-content:space-between"><span class="sub">0 へいき</span><b id="${id}V" style="font-size:18px">6</b><span class="sub">10 限界</span></div>`;
 }
 function bindScale(id) { $(id).oninput = () => { $(id + "V").textContent = $(id).value; }; }
 function calmStart() {

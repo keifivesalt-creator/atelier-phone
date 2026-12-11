@@ -19,24 +19,24 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const st = document.createElement("style");
   st.textContent = `
-  .tips h3 { margin: 10px 0 2px; font-size: 17px; }
-  .tips .tk { font-size: 14px; color: var(--sub); margin: 6px 0 3px; font-weight: 700; }
+  .tips h3 { margin: 10px 0 2px; font-size: 15px; }
+  .tips .tk { font-size: 12px; color: var(--sub); margin: 6px 0 3px; font-weight: 700; }
   .tips .tl { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tips .tp { display: inline-flex; align-items: center; gap: 2px; border: 2px solid var(--line); border-radius: 18px; padding: 5px 4px 5px 12px; font-size: 16px; background: var(--card); }
+  .tips .tp { display: inline-flex; align-items: center; gap: 2px; border: 2px solid var(--line); border-radius: 18px; padding: 5px 4px 5px 12px; font-size: 14px; background: var(--card); }
   .tips .tp.o { padding-right: 12px; }
-  .tips .tp button { border: none; background: none; padding: 2px 8px; font-size: 16px; color: var(--sub); min-height: 0; box-shadow: none; width: auto; }
-  .tips .none { font-size: 14px; color: var(--sub); }
+  .tips .tp button { border: none; background: none; padding: 2px 8px; font-size: 14px; color: var(--sub); min-height: 0; box-shadow: none; width: auto; }
+  .tips .none { font-size: 13px; color: var(--sub); }
   .tips .ks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .tips .ks button { font-size: 14px; padding: 9px 2px; min-height: 0; width: auto; }
+  .tips .ks button { font-size: 13px; padding: 9px 2px; min-height: 0; width: auto; }
   .tips .ks button.on { background: var(--acc); color: #fff; border-color: var(--acc); font-weight: 700; }
-  .tips .st button { font-size: 14px; padding: 6px 10px; min-height: 0; border-style: dashed; width: auto; }
+  .tips .st button { font-size: 13px; padding: 6px 10px; min-height: 0; border-style: dashed; width: auto; }
   .tips .add, .iken .add { display: flex; gap: 6px; margin-top: 6px; } .tips .add input { flex: 1; min-width: 0; }
-  .tips .add button, .iken .add button { width: auto; flex-shrink: 0; font-size: 16px; padding: 8px 14px; }
+  .tips .add button, .iken .add button { width: auto; flex-shrink: 0; font-size: 14px; padding: 8px 14px; }
   .iken textarea { flex: 1; min-width: 0; min-height: 60px; }
-  .iken .it { border-top: 1.5px dashed var(--line); padding: 8px 0 4px; font-size: 15px; line-height: 1.5; }
-  .iken .it .m { font-size: 13px; color: var(--sub); display: flex; gap: 8px; align-items: center; }
+  .iken .it { border-top: 1.5px dashed var(--line); padding: 8px 0 4px; font-size: 14px; line-height: 1.5; }
+  .iken .it .m { font-size: 12px; color: var(--sub); display: flex; gap: 8px; align-items: center; }
   .iken .it .m button { border: none; background: none; padding: 0 6px; color: var(--sub); min-height: 0; box-shadow: none; width: auto; font-size: 14px; }
-  .iken .rep { background: var(--chip); border-radius: 12px; padding: 6px 10px; margin-top: 4px; font-size: 14px; }`;
+  .iken .rep { background: var(--chip); border-radius: 12px; padding: 6px 10px; margin-top: 4px; font-size: 13px; }`;
   document.head.appendChild(st);
 
   // ---------- ストレス解消メモ ----------
