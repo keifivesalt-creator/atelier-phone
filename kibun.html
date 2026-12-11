@@ -132,10 +132,17 @@
     <div id="loginErr" class="err"></div>
   </section>
 
-  <!-- ===== 🏠 今日（2026-12-12 1つのアプリに。中身はアトリエのページ index.html?part=today） ===== -->
+  <!-- ===== 🏠 今日（2026-12-12 本人「なかよし度・今日のやることはなくして、気分をつける・1週間の描いた時間・お金（値段は隠す）」） ===== -->
   <div id="pageToday" hidden>
     <button class="main" id="goKibun">🧸 今日の気分をつける</button>
-    <iframe class="frame" data-src="index.html?embed=1&part=today" title="今日"></iframe>
+    <section class="card">
+      <div class="row"><h2 class="grow">✏️ 1週間の描いた時間</h2><button class="small" id="tdGoTime">くわしく</button></div>
+      <div id="tdDraw"><div class="sub">読みこみ中…</div></div>
+    </section>
+    <section class="card">
+      <div class="row"><h2 class="grow">🍯 お金</h2><button class="small" id="tdEye">👁 見る</button><button class="small" id="tdGoMoney">ひらく</button></div>
+      <div id="tdMoney"><div class="sub">読みこみ中…</div></div>
+    </section>
   </div>
   <!-- ===== ✏️ 描く ===== -->
   <div id="pageWork" hidden><iframe class="frame" data-src="index.html?embed=1&part=work" title="進み具合"></iframe></div>
@@ -149,16 +156,16 @@
       <div class="row"><b class="grow">🐻🐰 ふたりの記録</b><span class="sub">つけたかだけ</span></div>
       <div id="futari" style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center"></div>
     </section>
-    <!-- 2026-12-12 本人「こころのやつはおれも彼女みたいにストレス解消見れるように…お互い見れるようにしよ」: futari_hassan.js / step27 -->
-    <button class="main" id="hassanBtn">🎈 ストレス発散</button>
-    <section class="card" id="hsCard" hidden>
-      <div class="row"><b class="grow">🎈 ふたりのストレス発散</b><span class="sub">お互い見えます</span></div>
-      <div id="hsLog"></div>
-    </section>
     <!-- 2026-12-11 本人「ストレス解消方法とかお互い見れる状態に」: futari_tips.js / step21_tips.sql -->
     <section class="card" id="tipsCard" hidden>
       <div class="row"><b class="grow">💡 ふたりの元気になるメモ</b><span class="sub">お互い見えます</span></div>
       <div id="tips"></div>
+      <!-- 2026-12-12 本人「ストレス発散は2人の元気になるメモのところに置いて」: futari_hassan.js / step27 -->
+      <button class="main" id="hassanBtn" style="margin-top:10px">🎈 ストレス発散</button>
+      <div id="hsCard" hidden>
+        <div class="row" style="margin-top:10px"><b class="grow">🎈 ふたりのストレス発散</b><span class="sub">お互い見えます</span></div>
+        <div id="hsLog"></div>
+      </div>
     </section>
     <!-- いけん箱は 2026-12-11 本人「俺には見えなくていい」で消した（うさぎのページだけ） -->
     <section class="card">
@@ -1385,7 +1392,7 @@ $("syncBtn").onclick = async () => {
   if (FRAMES.includes(page)) { const f = $(page).querySelector("iframe"); try { f.contentWindow.location.reload(); } catch (e) { f.src = f.dataset.src; } }
   try {
     await Promise.all([reload(), reloadMoney(), reloadJikan(), reloadSagyou()]);
-    if (page === "pageTime") renderTime(); else if (page === "pageMoney") renderMoney(); else if (page === "pageNow") renderNow(); else if (page === "pageGraph") renderGraph(); else if (page === "pageWeek") renderWeek();
+    if (page === "pageToday") renderToday(); else if (page === "pageTime") renderTime(); else if (page === "pageMoney") renderMoney(); else if (page === "pageNow") renderNow(); else if (page === "pageGraph") renderGraph(); else if (page === "pageWeek") renderWeek();
     toast("同期しました");
   } catch (e) { toast("同期できませんでした。電波を確認してください"); }
   finally { b.disabled = false; b.textContent = "🔄 同期"; }
@@ -1900,7 +1907,7 @@ const AREAS = {
   money: { title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
   kiroku: { title: "記録", subs: [["pageTime", "時間"], ["s:add", "作品 記録"], ["s:list", "作品 一覧"]] },
 };
-const FRAMES = ["pageToday", "pageWork", "pageYoru", "pageX"];
+const FRAMES = ["pageWork", "pageYoru", "pageX"];
 let page = "pageDay", mSub = "home", lastSub = { kyou: "pageToday", kaku: "pageWork", kokoro: "pageDay", money: "m:home", kiroku: "pageTime" };
 function areaOf(p) {
   if (p === "pageMoney") return "money";
@@ -1909,6 +1916,43 @@ function areaOf(p) {
   return "kokoro";
 }
 // 埋めこんだページ: 初めて開いたときに読む。高さは画面の下まで（中で縦にスクロール）
+// ===== 🏠 今日 =====
+let tdShow = false;   // お金の金額は毎回隠した状態から（👁 で見る）
+function renderToday() {
+  // 1週間の描いた時間（漫画＋練習、今日をいれて7日）
+  const el = $("tdDraw");
+  if (!jikan) el.innerHTML = '<div class="sub">読みこみ中…</div>';
+  else {
+    const days = []; const t = jstNow();
+    for (let i = 6; i >= 0; i--) { const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() - i); const k = iso(d); days.push([d, jikan.byDay[k] || Z]); }
+    const max = Math.max(60, ...days.map(([, o]) => o.draw)), sum = days.reduce((a, [, o]) => a + o.draw, 0);
+    const W = "日月火水木金土";
+    el.innerHTML = `<div class="sub">7日で <b style="color:var(--text);font-size:16px">${mm(sum)}</b>　今日 ${mm(days[6][1].draw)}</div>
+      <div style="display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:8px">` + days.map(([d, o], i) => {
+        const hm = Math.round(o.manga / max * 100), hr = Math.round(o.renshuu / max * 100);
+        return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+          <div style="font-size:10px;color:var(--sub)">${o.draw ? (o.draw >= 60 ? (o.draw / 60).toFixed(1) + "h" : o.draw + "m") : ""}</div>
+          <div style="width:100%;height:${hr}%;background:#9cc8e0;border-radius:4px 4px 0 0"></div>
+          <div style="width:100%;height:${hm}%;background:var(--acc);border-radius:${hr ? 0 : "4px 4px"} 0 0"></div>
+          <div style="font-size:11px;${i === 6 ? "font-weight:800" : "color:var(--sub)"}">${W[d.getDay()]}</div></div>`;
+      }).join("") + `</div><div class="sub" style="margin-top:4px"><span style="color:var(--acc)">■</span> 漫画　<span style="color:#9cc8e0">■</span> 練習</div>`;
+  }
+  // お金（金額は隠す）
+  const me = $("tdMoney"); $("tdEye").textContent = tdShow ? "🙈 隠す" : "👁 見る";
+  if (!moneyLoaded) { me.innerHTML = '<div class="sub">読みこみ中…</div>'; return; }
+  const v = (n) => tdShow ? yen(n) : "¥ •••••";
+  const today = todayIso(), cur = today.slice(0, 7);
+  const tday = money.items.filter((it) => it.amount < 0 && it.day === today).reduce((a, it) => a - it.amount, 0);
+  const [y, m] = cur.split("-").map(Number), d = +today.slice(8), frac = d / new Date(y, m, 0).getDate();
+  const curTotal = monthTotal(cur), avg = avgMonths(cur, 6), proj = curTotal / Math.max(frac, 0.1), early = d < 7;
+  const mark = !avg || early ? "" : proj > avg * 1.15 ? '<span style="color:#e76624">多め</span>' : proj < avg * 0.85 ? '<span style="color:#00a888">少なめ</span>' : "ふつう";
+  me.innerHTML = `<div class="row"><div class="grow"><div class="sub">今月ここまで</div><div style="font-size:22px;font-weight:700">${v(curTotal)}</div></div>
+    <div class="grow"><div class="sub">今日</div><div style="font-size:22px;font-weight:700">${v(tday)}</div></div></div>`
+    + (mark ? `<div class="sub" style="margin-top:4px">このペースだと いつもより ${mark}${tdShow && avg ? `（見込み ${yen(proj)}／いつも ${yen(avg)}）` : ""}</div>` : "");
+}
+$("tdEye").onclick = () => { tdShow = !tdShow; renderToday(); };
+$("tdGoMoney").onclick = () => show("m:home");
+$("tdGoTime").onclick = () => show("pageTime");
 function fitFrame(p) {
   const f = $(p) && $(p).querySelector("iframe"); if (!f) return;
   if (!f.src) f.src = f.dataset.src;
@@ -1925,7 +1969,7 @@ function show(p) {
   if (p.startsWith("s:")) { sSub = p.slice(2); p = "pageSakuhin"; }
   const prevPage = page;
   page = p;
-  for (const id of ["pageDay", "pageDiaryW", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageCbt", "pageTime", "pageSakuhin", ...FRAMES]) $(id).hidden = id !== p;
+  for (const id of ["pageToday", "pageDay", "pageDiaryW", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageCbt", "pageTime", "pageSakuhin", ...FRAMES]) $(id).hidden = id !== p;
   if (p === "pageDiary") { renderDiary(); reload().then(() => page === "pageDiary" && renderDiary()).catch(() => {}); }
   if (p === "pageSakuhin") { renderSakuhin(); if (!sk || sk.err) reloadSakuhin(); }
   $("title").textContent = AREAS[area].title;
@@ -1938,6 +1982,7 @@ function show(p) {
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("sel", b.dataset.area === area));
   if (p === "pageNow") renderNow();
   if (p === "pageGraph") renderGraph();
+  if (p === "pageToday") { tdShow = false; renderToday(); if (!jikan) reloadJikan().then(() => page === "pageToday" && renderToday()); if (!moneyLoaded) reloadMoney().then(() => page === "pageToday" && renderToday()); }
   if (p === "pageWeek") renderWeek();
   if (p === "pageCbt") renderCbt();
   enterAnim(p, prevPage);
