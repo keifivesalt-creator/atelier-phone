@@ -129,6 +129,11 @@
 
   <!-- ===== 今日（1日1回） ===== -->
   <div id="pageDay" hidden>
+    <!-- 2026-12-11 本人「記録がされてるかだけ見れるようにお互い」: 彼女さん（kanojo.html）と、つけたかどうかだけ見せ合う。中身は見えない（step20_futari.sql） -->
+    <section class="card" id="futariCard" hidden>
+      <div class="row"><b class="grow">ふたりの記録</b><span class="sub">つけたかどうかだけ</span></div>
+      <div id="futari" style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center"></div>
+    </section>
     <section class="card">
       <div class="row">
         <button class="small" id="prevDay" style="flex-shrink:0;position:relative;z-index:1;min-width:48px">◀</button>
@@ -1945,6 +1950,26 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
   if (hiddenAt && Date.now() - hiddenAt > 600000 && !$("tabs").hidden) show("m:home");
 });
+
+// ---------- ふたりの記録（2026-12-11。つけたかどうかだけ。futari_status は日付しか返さない） ----------
+async function loadFutari() {
+  if (!token()) return;
+  try {
+    const s = await rpc("futari_status", { token: token() });
+    const today = s.today, list = [];
+    for (let i = 6; i >= 0; i--) list.push(iso(addDays(fromIso(today), -i)));
+    const dot = (on, col) => `display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:10px;margin-right:3px;` +
+      (on ? `background:${col};color:#fff` : "background:var(--chip, #eee);color:#999");
+    const row = (name, arr, col) => { const set = new Set(arr || []);
+      return `<span>${name} ${set.has(today) ? "✅" : "…"}</span><div>${list.map((d) =>
+        `<span style="${dot(set.has(d), col)}">${WEEK[fromIso(d).getDay()]}</span>`).join("")}</div>`; };
+    $("futari").innerHTML = row("じぶん", s.kare, "#7fb5a8") + row("かのじょ", s.kanojo, "#e0768f");
+    $("futariCard").hidden = false;
+  } catch (e) { /* まだ SQL がない・通信できないときは出さない */ }
+}
+loadFutari();
+setInterval(loadFutari, 5 * 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadFutari(); });
 </script>
 </body>
 </html>
