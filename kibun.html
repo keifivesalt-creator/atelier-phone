@@ -1937,6 +1937,27 @@ function areaOf(p) {
 // 埋めこんだページ: 初めて開いたときに読む。高さは画面の下まで（中で縦にスクロール）
 // ===== 🏠 今日 =====
 // （お金の金額を隠すのは 2026-12-12 にやめた）
+// 描いた時間の「いつもより」（2026-12-14 本人「お金のいつもよりのイラスト版」）。
+// 月初が遅いので、見込みではなく「前の月の同じ日まで」の平均とくらべる（記録が月初からある月だけ。最大6か月）
+function drawPace() {
+  const today = todayIso(), cur = today.slice(0, 7), d = +today.slice(8);
+  const upto = (ym, n) => { let s = 0, m = 0, r = 0; for (let i = 1; i <= n; i++) { const o = jikan.byDay[`${ym}-${pad(i)}`]; if (o) { s += o.draw; m += o.manga; r += o.renshuu; } } return { s, m, r }; };
+  const now = upto(cur, d);
+  const past = [];
+  for (let k = 1; k <= 6; k++) {
+    const t = new Date(+cur.slice(0, 4), +cur.slice(5) - 1 - k, 1), ym = `${t.getFullYear()}-${pad(t.getMonth() + 1)}`;
+    if (!jikan.byDay[`${ym}-01`] && !jikan.byDay[`${ym}-02`] && !jikan.byDay[`${ym}-03`]) continue;
+    past.push(upto(ym, Math.min(d, new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())).s);
+  }
+  const h = (m) => (m / 60).toFixed(1) + "時間";
+  let s = `<div class="row" style="margin-top:8px"><div class="grow"><div class="sub">今月ここまで</div><div style="font-size:22px;font-weight:700">${h(now.s)}</div>
+    <div class="sub">漫画 ${h(now.m)}・練習 ${h(now.r)}</div></div>`;
+  if (!past.length) return s + `</div><div class="sub" style="margin-top:4px">くらべる前の月の記録がまだありません</div>`;
+  const avg = past.reduce((a, b) => a + b, 0) / past.length;
+  const mark = now.s > avg * 1.15 ? '<span style="color:#00a888">多め</span>' : now.s < avg * 0.85 ? '<span style="color:#e76624">少なめ</span>' : "ふつう";
+  return s + `<div class="grow"><div class="sub">いつもの${d}日まで</div><div style="font-size:22px;font-weight:700">${h(avg)}</div><div class="sub">${past.length}か月の平均</div></div></div>
+    <div class="sub" style="margin-top:4px">いつもより ${mark}（${now.s >= avg ? "+" : "−"}${h(Math.abs(now.s - avg))}）</div>`;
+}
 function renderToday() {
   // 1週間の描いた時間（漫画＋練習、今日をいれて7日）
   const el = $("tdDraw");
@@ -1954,7 +1975,7 @@ function renderToday() {
           <div style="width:100%;height:${hr}%;background:#9cc8e0;border-radius:4px 4px 0 0"></div>
           <div style="width:100%;height:${hm}%;background:var(--acc);border-radius:${hr ? 0 : "4px 4px"} 0 0"></div>
           <div style="font-size:11px;${i === 6 ? "font-weight:800" : "color:var(--sub)"}">${W[d.getDay()]}</div></div>`;
-      }).join("") + `</div><div class="sub" style="margin-top:4px"><span style="color:var(--acc)">■</span> 漫画　<span style="color:#9cc8e0">■</span> 練習</div>`;
+      }).join("") + `</div><div class="sub" style="margin-top:4px"><span style="color:var(--acc)">■</span> 漫画　<span style="color:#9cc8e0">■</span> 練習</div>` + drawPace();
   }
   // お金（金額は隠す）
   const me = $("tdMoney");   // 2026-12-12 本人「¥ ••••• いらない、普通に」→ 隠さない
