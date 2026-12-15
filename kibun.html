@@ -1062,7 +1062,7 @@ function renderMoney() {
   // 入力欄
   if (!$("mDay").value) $("mDay").value = todayIso();
   const cl = $("mCats"); cl.innerHTML = "";
-  for (const c of CATS) { const b = document.createElement("button"); b.textContent = c; if (mForm.cat === c) b.className = "sel"; b.onclick = () => { mForm.cat = c; renderMoney(); }; cl.appendChild(b); }
+  for (const c of CATS) { const b = document.createElement("button"); b.textContent = c; if (mForm.cat === c) b.className = "sel"; b.onclick = () => { mForm.cat = c; renderMoney(); saveCatNow(c); }; cl.appendChild(b); }
   $("mEditCard").hidden = !mForm.id;
   renderTips();
   document.querySelectorAll("[data-mv]").forEach((b) => b.classList.toggle("sel", b.dataset.mv === mView));
@@ -1130,6 +1130,14 @@ function renderSplit(it) {
       toast(`${yen(a)} を ${cat} に分けました`); resetMoneyForm(); await reloadMoney(); renderMoney();
     } catch (e) { toast("分けられませんでした: " + e.message.slice(0, 60)); }
   };
+}
+// カテゴリーは押したらすぐ保存（2026-12-15 本人「日用品に直したはずが食費のまま」→「直す」を押さないと保存されなかった）
+async function saveCatNow(cat) {
+  const old = mForm.id ? money.items.find((x) => x.id === mForm.id) : null;
+  if (!old || old.category === cat) return;
+  const p = { id: old.id, day: old.day, amount: old.amount, category: cat, memo: old.memo || "", store: old.store || "" };
+  try { await rpc("kakeibo_save", { token: token(), p }); old.category = cat; toast(`${cat} に直しました`); renderMoney(); }
+  catch (e) { toast("保存できませんでした: " + e.message.slice(0, 60)); }
 }
 function resetMoneyForm() { $("mSplit").hidden = true; mForm = { cat: "食費", income: false, id: null }; $("mAmount").value = ""; $("mMemo").value = ""; $("mDay").value = todayIso(); if ($("mDel")) $("mDel").hidden = true; $("mEditCard").hidden = true; }
 $("mCancel").onclick = () => { resetMoneyForm(); renderMoney(); };
