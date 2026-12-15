@@ -1056,7 +1056,7 @@ function renderMoney() {
   const rc = money.receipts.filter((r) => r.status !== "done" || Date.now() - new Date(r.at) < 86400000).slice(0, 3);
   $("rcList").innerHTML = rcSaved.map((s) => `<div style="font-size:12px;font-weight:700;color:#4fa08b">${s.replace(/</g, "&lt;")}</div>`).join("") + rc.map((r) => {
     const j = jstOf(r.at), t = `${j.getMonth() + 1}/${j.getDate()} ${pad(j.getHours())}:${pad(j.getMinutes())}`;
-    const s = (r.note ? `「${rcShowNote(r.note)}」 ` : "") + (r.status === "new" ? "⏳ 読み取り中" : r.status === "done" ? `✔ ${r.result?.store || ""} ${yen(r.result?.total || 0)}` : `⚠ ${r.error || "読めませんでした"}`);
+    const s = (r.note ? `「${rcShowNote(r.note)}」 ` : "") + (r.status === "new" ? "⏳ 読み取り中" : r.status === "done" ? (r.result?.kind === "history" ? `✔ ${({ paypay: "PayPay", rpay: "楽天ペイ" })[r.result.app] || "決済アプリ"}の履歴 ${(r.result.entries || []).filter((e) => e.type === "payment").length}件（ダブりは足していません）` : `✔ ${r.result?.store || ""} ${yen(r.result?.total || 0)}`) : `⚠ ${r.error || "読めませんでした"}`);
     return `<div class="sub" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}　${s.replace(/</g, "&lt;")}</div>`;
   }).join("");
   // 入力欄
