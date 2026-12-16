@@ -140,13 +140,6 @@
       <button id="tdGoRc" style="min-height:52px;font-weight:700;font-size:15px">📷 レシート</button>
       <button id="tdGoNikki" style="min-height:52px;font-weight:700;font-size:15px">📓 日記を書く</button>
     </div>
-    <!-- 2026-12-16 本人「毎朝noteを巡回して、私の人生に役立つポジティブな記事を、1日に1つ紹介して…俺が評価するから」→「あのスマホアプリ作ったでしょ。そこに作って」
-         PC の tools/note_pick/note_pick.py が朝7時に1本選ぶ → Supabase note_pick（step32）→ ここで読む・評価 → 次の日の選び方に効く -->
-    <section class="card" id="npCard">
-      <div class="row"><h2 class="grow">📰 今日のnote</h2><button class="small" id="npMore">前の記事</button></div>
-      <div id="np"><div class="sub">読みこみ中…</div></div>
-      <div id="npOld" hidden></div>
-    </section>
     <section class="card">
       <div class="row"><h2 class="grow">✏️ 1週間の描いた時間</h2><button class="small" id="tdGoTime">くわしく</button></div>
       <div id="tdDraw"><div class="sub">読みこみ中…</div></div>
@@ -2005,52 +1998,6 @@ function renderToday() {
     <div class="grow"><div class="sub">今日</div><div style="font-size:22px;font-weight:700">${v(tday)}</div></div></div>`
     + (mark ? `<div class="sub" style="margin-top:4px">このペースだと いつもより ${mark}${avg ? `（見込み ${yen(proj)}／いつも ${yen(avg)}）` : ""}</div>` : "");
 }
-// ===== 📰 今日のnote（step32_note_pick.sql） =====
-let notes = null, npOpen = false;
-async function reloadNotes() {
-  try { notes = await rpc("note_list", { token: token(), n: 14 }); } catch (e) { notes = notes || []; }
-  renderNotes();
-}
-function npBody(n, big) {
-  const sum = (n.summary || []).map((x) => `<li>${escH(x)}</li>`).join("");
-  const rate = n.rating === "good" ? "👍 よかった" : n.rating === "bad" ? "👎 いまいち" : "";
-  return `<div style="font-weight:800;font-size:${big ? 17 : 15}px;line-height:1.45;margin-top:4px">${escH(n.title)}</div>
-    <div class="sub">${escH(n.author || "")}${n.likes ? `・スキ ${n.likes}` : ""}${n.chars ? `・${Math.round(n.chars / 100) / 10}千字` : ""}・#${escH(n.tag || "")}</div>` +
-    (big ? `<div style="margin-top:8px;line-height:1.6">${escH(n.why)}</div>
-    ${sum ? `<ul style="margin:8px 0 0;padding-left:20px;line-height:1.6">${sum}</ul>` : ""}
-    ${n.action ? `<div class="sum" style="margin-top:8px">🌱 今日ためせること：${escH(n.action)}</div>` : ""}` : "") +
-    `<a href="${escH(n.url)}" target="_blank" rel="noopener"><button class="${big ? "main" : "small"}" style="margin-top:8px">noteで読む</button></a>` +
-    `<div class="row" style="margin-top:8px;gap:6px">
-      <button class="small grow np-r${n.rating === "good" ? " sel" : ""}" data-id="${n.id}" data-r="good" style="${n.rating === "good" ? "background:var(--acc);color:#fff" : ""}">👍 よかった</button>
-      <button class="small grow np-r${n.rating === "bad" ? " sel" : ""}" data-id="${n.id}" data-r="bad" style="${n.rating === "bad" ? "background:var(--acc);color:#fff" : ""}">👎 いまいち</button></div>
-    <input class="np-c" data-id="${n.id}" placeholder="ひとこと（なぜ？ 次の選び方に使います）" value="${escH(n.comment || "")}" style="width:100%;margin-top:6px">
-    ${rate ? `<div class="sub" style="margin-top:4px">評価ずみ：${rate}（あしたからの記事選びに反映）</div>` : ""}`;
-}
-function renderNotes() {
-  const el = $("np");
-  if (!notes) { el.innerHTML = '<div class="sub">読みこみ中…</div>'; return; }
-  if (!notes.length) { el.innerHTML = '<div class="sub">まだありません。毎朝7時に1本とどきます</div>'; return; }
-  const n = notes[0], today = todayIso();
-  el.innerHTML = (n.day === today ? "" : `<div class="sub">${+n.day.slice(5, 7)}/${+n.day.slice(8)} の記事（今日のぶんは朝7時ごろ）</div>`) + npBody(n, true);
-  const old = $("npOld"); old.hidden = !npOpen;
-  old.innerHTML = notes.slice(1).map((o) => `<div style="border-top:1.5px dashed var(--line);margin-top:12px;padding-top:8px"><div class="sub">${+o.day.slice(5, 7)}/${+o.day.slice(8)}</div>${npBody(o, false)}</div>`).join("") || '<div class="sub" style="margin-top:8px">前の記事はまだありません</div>';
-  $("npMore").textContent = npOpen ? "とじる" : "前の記事";
-}
-$("npMore").onclick = () => { npOpen = !npOpen; renderNotes(); };
-async function rateNote(id, r) {
-  const n = notes.find((x) => x.id === id); if (!n) return;
-  const c = document.querySelector(`.np-c[data-id="${id}"]`);
-  const rating = n.rating === r ? null : r, comment = c ? c.value.trim() : n.comment;
-  try { await rpc("note_rate", { token: token(), pick_id: id, rating, comment: comment || null }); n.rating = rating; n.comment = comment; renderNotes(); toast(rating ? "評価しました。あしたから反映します" : "評価を消しました"); }
-  catch (e) { toast("保存できませんでした"); }
-}
-$("npCard").addEventListener("click", (e) => { const b = e.target.closest(".np-r"); if (b) rateNote(+b.dataset.id, b.dataset.r); });
-$("npCard").addEventListener("change", async (e) => {
-  const c = e.target.closest(".np-c"); if (!c) return;
-  const n = notes.find((x) => x.id === +c.dataset.id); if (!n) return;
-  try { await rpc("note_rate", { token: token(), pick_id: n.id, rating: n.rating || null, comment: c.value.trim() || null }); n.comment = c.value.trim(); toast("ひとことを保存しました"); }
-  catch (err) { toast("保存できませんでした"); }
-});
 $("tdGoMoney").onclick = () => show("m:home");
 $("tdGoTime").onclick = () => show("pageTime");
 function fitFrame(p) {
@@ -2083,7 +2030,7 @@ function show(p) {
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("sel", b.dataset.area === area));
   if (p === "pageNow") renderNow();
   if (p === "pageGraph") renderGraph();
-  if (p === "pageToday") { renderNotes(); reloadNotes(); renderToday(); if (!jikan) reloadJikan().then(() => page === "pageToday" && renderToday()); if (!moneyLoaded) reloadMoney().then(() => page === "pageToday" && renderToday()); }
+  if (p === "pageToday") { renderToday(); if (!jikan) reloadJikan().then(() => page === "pageToday" && renderToday()); if (!moneyLoaded) reloadMoney().then(() => page === "pageToday" && renderToday()); }
   if (p === "pageWeek") renderWeek();
   if (p === "pageCbt") renderCbt();
   enterAnim(p, prevPage);

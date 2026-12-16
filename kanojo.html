@@ -142,6 +142,13 @@
     <div class="sub">描いた時間だけ見えるよ（中身はひみつ）。月の前半もちゃんと描いてるか、見ててね</div>
   </div>
 
+  <!-- 2026-12-17 本人「スマホの YouTube の時間と X の時間を彼女のほうにも共有」: futari_status.kare_yt（step33） -->
+  <div class="card">
+    <h2>🐻📱 くまの YouTube・X の時間</h2>
+    <div id="ytx"><span class="sub">読み込み中…</span></div>
+    <div class="sub">見た時間だけ見えるよ（何を見たかはひみつ）。見すぎてたら言ってあげてね</div>
+  </div>
+
   <!-- 2026-12-11 本人「ストレス解消方法とかお互い見れる状態に」: futari_tips.js / step21_tips.sql -->
   <div class="card">
     <h2>💡 ふたりの元気になるメモ</h2>
@@ -304,6 +311,7 @@ async function loadFutari() {
     };
     $("futari").innerHTML = row("🐰", s.kanojo, "") + row("🐻", s.kare, "k");
     mangaCard(s.kare_manga || {}, today);
+    ytxCard(s.kare_yt || {}, today);
     shareOn = !!s.share;
   } catch (e) { $("futari").innerHTML = '<span class="sub">読めなかった</span>'; }
 }
@@ -329,6 +337,38 @@ function mangaCard(m, today) {
   const todayV = +(m[today] || 0);
   $("manga").innerHTML = `<div style="font-size:15px">今日: <b>${todayV ? hm(todayV) : "まだ"}</b>　今月: <b>${hm(sum)}</b>・${days}日</div>` +
     `<div class="sub">${cmp}${dd > 15 ? `　前半（1〜15日）は ${hm(front)}` : ""}</div><div class="mcal">${cells}</div>`;
+}
+
+// くまの YouTube・X: 今日・今週（月曜から）・先週と、7日分の横棒（YouTube と X を色分け、PC/スマホ別も小さく）
+function ytxCard(m, today) {
+  const hm = (v) => v >= 60 ? `${Math.floor(v / 60)}時間${v % 60 ? (v % 60) + "分" : ""}` : `${v}分`;
+  const g = (k) => { const o = m[k] || {}; const yt = (+o.pc_yt || 0) + (+o.ph_yt || 0), x = (+o.pc_x || 0) + (+o.ph_x || 0);
+    return { yt, x, all: yt + x, ph: (+o.ph_yt || 0) + (+o.ph_x || 0), pc: (+o.pc_yt || 0) + (+o.pc_x || 0) }; };
+  const t = fromIso(today), mon = addDays(t, -((t.getDay() + 6) % 7));
+  let wk = { yt: 0, x: 0 }, pw = { yt: 0, x: 0 };
+  for (let i = 0; i < 7; i++) {
+    const a = g(iso(addDays(mon, i))), b = g(iso(addDays(mon, i - 7)));
+    if (addDays(mon, i) <= t) { wk.yt += a.yt; wk.x += a.x; pw.yt += b.yt; pw.x += b.x; }
+  }
+  const td = g(today), wAll = wk.yt + wk.x, pAll = pw.yt + pw.x;
+  const cmp = pAll === 0 && wAll === 0 ? "" : wAll <= pAll ? `先週の同じ曜日までより ${hm(pAll - wAll)} 少ない` : `先週の同じ曜日までより ${hm(wAll - pAll)} 多い`;
+  const rows = [];
+  let mx = 60;
+  for (let i = 6; i >= 0; i--) mx = Math.max(mx, g(iso(addDays(t, -i))).all);
+  for (let i = 6; i >= 0; i--) {
+    const d = addDays(t, -i), v = g(iso(d));
+    rows.push(`<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:13px">
+      <span style="width:46px;color:var(--sub)">${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]})</span>
+      <div style="flex:1;height:14px;display:flex;border-radius:4px;overflow:hidden;background:rgba(127,127,127,.12)">
+        <div style="width:${v.yt / mx * 100}%;background:#f47230"></div><div style="width:${v.x / mx * 100}%;background:#6b7884"></div></div>
+      <span style="width:64px;text-align:right">${v.all ? hm(v.all).replace("時間", "h").replace("分", "m") : "0"}</span></div>`);
+  }
+  $("ytx").innerHTML = `<div style="font-size:15px">今日: YouTube <b>${hm(td.yt)}</b>・X <b>${hm(td.x)}</b></div>` +
+    `<div class="sub">（スマホ ${hm(td.ph)}・PC ${hm(td.pc)}）</div>` +
+    `<div style="font-size:15px;margin-top:4px">今週: YouTube <b>${hm(wk.yt)}</b>・X <b>${hm(wk.x)}</b></div>` +
+    `<div class="sub">${cmp}</div>` +
+    `<div style="margin-top:6px">${rows.join("")}</div>` +
+    `<div class="sub"><span style="color:#f47230">■</span> YouTube　<span style="color:#6b7884">■</span> X</div>`;
 }
 
 // ---------- グラフ（28日） ----------
