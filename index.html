@@ -119,6 +119,13 @@
       <div class="bar" style="height:14px"><i id="goalBar"></i><span id="goalText"></span></div>
     </section>
 
+    <section data-p="today" class="card">
+      <h2>🏋 運動</h2>
+      <div class="big" id="undou"></div>
+      <div class="sub" id="undouSub"></div>
+      <div style="font-size:13px;margin-top:6px" id="undouList"></div>
+    </section>
+
     <section data-p="work" class="card">
       <h2>① エロ漫画（作品）</h2>
       <div class="big" id="work"></div>
@@ -300,6 +307,26 @@ function setBar(id, value, max, textId, text) {
   if (textId) $(textId).textContent = text;
 }
 
+// 🏋 運動（PC の undou.py が、運動の動画を流していた時間を kiroku/undou.json に書く。本人 2026-12-17）
+function renderUndou(u, today) {
+  const ss = (u && u.sessions) || [];
+  const cur = u && u.current;
+  const mm = (sec) => `${Math.floor(sec / 60)}分${pad(Math.floor(sec % 60))}秒`;
+  const todays = ss.filter((x) => x.start.slice(0, 10) === today);
+  const sum = todays.reduce((a, x) => a + x.seconds, 0) + (cur ? cur.seconds : 0);
+  $("undou").textContent = todays.length || cur ? `今日 ${todays.length + (cur ? 1 : 0)}回・${mm(sum)}` : "今日はまだ";
+  const week = Array.from({ length: 7 }, (_, i) => iso(addDays(fromIso(today), i - 6)));
+  const weekDays = new Set(ss.map((x) => x.start.slice(0, 10)).filter((d) => week.includes(d)));
+  const last = ss.length ? ss[ss.length - 1].start.slice(0, 10) : null;
+  const ago = last ? Math.round((fromIso(today) - fromIso(last)) / 86400000) : null;
+  $("undouSub").textContent = (cur ? "いま運動中！　" : "") + `この7日で ${weekDays.size}日` +
+    (ago === null ? "" : ago === 0 ? "" : `　最後は ${ago}日前`);
+  $("undouList").innerHTML = ss.slice(-10).reverse().map((x) => {
+    const d = fromIso(x.start.slice(0, 10));
+    return `${d.getMonth() + 1}/${d.getDate()}（${WEEK[d.getDay()]}） ${x.start.slice(11, 16)}〜${x.end.slice(11, 16)}　${mm(x.seconds)}`;
+  }).join("<br>");
+}
+
 function render() {
   if (!data) return;
   const st = data.state || {};
@@ -312,6 +339,7 @@ function render() {
   $("date").textContent = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日（${WEEK[now.getDay()]}）`;
   $("clock").textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   if (st["phone_face.b64"]) $("face").src = `data:image/png;base64,${st["phone_face.b64"].content.trim()}`;
+  renderUndou(parse("undou.json"), today);
 
   if (k) {
     const lv = K.level(k), low = K.levels[lv - 1], high = lv < 5 ? K.levels[lv] : 100;
