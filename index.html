@@ -67,6 +67,8 @@
   .embed body { padding: 4px 2px 120px; }
   .embed .noembed { display: none !important; }
   [data-part="today"] [data-p="work"], [data-part="work"] [data-p="today"] { display: none !important; }
+  /* 運動は記録タブ（kibun.html の 記録→運動）だけに出す。本人 2026-12-17「今日ではなく記録のところ」 */
+  [data-part="today"] [data-p="undou"], [data-part="work"] [data-p="undou"], [data-part="undou"] [data-p="today"], [data-part="undou"] [data-p="work"] { display: none !important; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -119,7 +121,7 @@
       <div class="bar" style="height:14px"><i id="goalBar"></i><span id="goalText"></span></div>
     </section>
 
-    <section data-p="today" class="card">
+    <section data-p="undou" class="card">
       <h2>🏋 運動</h2>
       <div class="big" id="undou"></div>
       <div class="sub" id="undouSub"></div>
