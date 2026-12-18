@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel の YouTube 時間（制限と記録）</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px;line-height:1.7;background:#fffaf3;color:#3b2f25}
+h1{font-size:1.3em}h2{font-size:1.1em;margin-top:1.6em;border-bottom:2px solid #e8d8c3}
+code,pre{background:#f1e6d6;border-radius:6px;padding:2px 6px;font-size:.92em}
+pre{padding:10px;white-space:pre-wrap;word-break:break-all}
+.note{background:#fff;border-left:4px solid #d9a066;padding:8px 12px;margin:12px 0}
+button{font-size:.85em;margin:4px 0;padding:4px 10px}
+</style>
+</head>
+<body>
+<h1>📱 Pixel の YouTube 時間</h1>
+<p>YouTube は<b>アプリ</b>で見る。<b>制限</b>は Digital Wellbeing、<b>記録</b>は MacroDroid でくま記録（🎬の時間）へ送る。X のアプリは入れない。</p>
+
+<h2>1. 制限：アプリタイマー</h2>
+<ol>
+<li>設定 → <b>Digital Wellbeing と保護者による使用制限</b></li>
+<li>ダッシュボード → <b>YouTube</b> → <b>アプリタイマー</b> → <b>1時間</b></li>
+<li>Chrome にも同じタイマー（30分）を付けておく（ブラウザで YouTube を見る抜け道をふさぐ）</li>
+</ol>
+
+<h2>2. 記録：MacroDroid</h2>
+<ol>
+<li>Play ストアで <b>MacroDroid</b> を入れる（無料版でよい）。最初に出る「ユーザー補助」「使用状況へのアクセス」の許可は ON。</li>
+<li>設定 → アプリ → MacroDroid → バッテリー → <b>制限なし</b>（止められないように）。</li>
+</ol>
+
+<h3>マクロ①「YT開始」</h3>
+<ul>
+<li><b>トリガー</b>：アプリケーション → アプリの起動/終了 → <b>起動</b> → YouTube</li>
+<li><b>アクション1</b>：変数 → 変数を設定 → 新しい<b>グローバル変数</b> <code>yt_t0</code>（整数）＝ <code>{system_time}</code></li>
+<li><b>アクション2</b>：変数を設定 → グローバル変数 <code>yt_iso</code>（文字列）＝<br>
+<pre id="iso">{year}-{month_digit}-{dayofmonth}T{hour}:{minute}:{second}+09:00</pre>
+<button onclick="cp('iso')">コピー</button></li>
+</ul>
+
+<h3>マクロ②「YT終了」</h3>
+<ul>
+<li><b>トリガー</b>：アプリの起動/終了 → <b>終了</b> → YouTube</li>
+<li><b>アクション1</b>：変数を設定 → グローバル変数 <code>yt_sec</code>（整数）＝ 式 <code>{system_time}-{v=yt_t0}</code></li>
+<li><b>アクション2</b>：もし <code>yt_sec</code> &gt; 3600 なら <code>yt_sec</code> ＝ 3600（1回の上限）</li>
+<li><b>アクション3</b>：もし <code>yt_sec</code> ≥ 5 なら（5秒未満は送らない）：<br>
+<b>HTTP リクエスト</b>
+<ul>
+<li>方式：<b>POST</b></li>
+<li>URL：<pre id="url">https://raolgxkcevpxgosoiuvb.supabase.co/rest/v1/youtube_watch</pre><button onclick="cp('url')">コピー</button></li>
+<li>ヘッダー（3つ）：
+<pre id="h1">apikey: sb_publishable_BOpNY_JzqQLtWUzg6R7UkA_15G0BG0t</pre><button onclick="cp('h1')">コピー</button>
+<pre>Content-Type: application/json</pre>
+<pre>Prefer: return=minimal</pre></li>
+<li>本文（Content body、種類は application/json）：
+<pre id="body">{"device":"iphone","video_id":null,"title":"YouTubeアプリ(Pixel)","started_at":"{v=yt_iso}","seconds":{v=yt_sec},"reason":"macrodroid","session_id":"pixel-{v=yt_t0}"}</pre>
+<button onclick="cp('body')">コピー</button></li>
+</ul></li>
+</ul>
+
+<div class="note">
+<b>確かめ方</b>：YouTube を1分ほど開いて閉じる → くま記録の🎬の時間が1分ふえていれば OK。<br>
+ふえないときは、Claude に「Pixel の記録来てる？」と言えば、こちらで届いたかどうかを見ます。<br>
+※ device を "iphone" にしているのはわざと（くま記録では「スマホ」としてまとめて数える）。キーは公開してよい追加専用のもの。
+</div>
+
+<script>
+function cp(id){navigator.clipboard.writeText(document.getElementById(id).textContent).then(()=>{event.target.textContent='コピーした'})}
+</script>
+</body>
+</html>
