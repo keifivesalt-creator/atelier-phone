@@ -1,0 +1,110 @@
+// ==UserScript==
+// @name         YouTube お休みの日（iPhone）
+// @namespace    atelier_agent
+// @version      1.2
+// @description  お休みの日は Safari の YouTube を開いたとたんに「お休み」の画面にする（週ごとの予定は PC・気分アプリと共有。理由を押せば今日だけスキップ）
+// @match        *://www.youtube.com/*
+// @match        *://m.youtube.com/*
+// @grant        GM.xmlHttpRequest
+// @grant        GM_xmlhttpRequest
+// @run-at       document-start
+// @noframes
+// ==/UserScript==
+
+// 2026-11-27 Claude 作成（本人「週に何回か YouTube を禁止する日を作りたい」→ 曜日は固定・iPhone も）
+// 2026-12-01 v1.1 本人「気分が悪いときとか、スキップしたいときがあったほうがいい」→ お休み画面に「今日はスキップ」。
+//   理由を1つ押すとその日だけ見られる。記録は localStorage の yt_skip_log（www と m は別々に数える）。
+// 2026-12-07 v1.2 本人「スマホや PC でコントロールしたい。今週は選んで休みに・スキップも」→ 予定は Supabase の yt_off_*（気分アプリの⏱時間・PC の拡張と共有）。
+//   読めないときは前に読んだ分（localStorage yt_remote）、それもなければ OFF_DAYS。スキップも Supabase に送る（PC でも見られるようになる）
+// PC の Chrome 拡張「無限スクロール止め」の kyuujitsu.js と同じ動き。
+// YouTube アプリは止められない → iOS のスクリーンタイムで止める（claude_memo.md「YouTube お休みの日」）
+(function () {
+  'use strict';
+  const OFF_DAYS = [2, 5];          // 0=日 1=月 … 6=土。火・金
+  const OFF_FROM = '2026-11-28';    // この日から有効
+  const NAMES = '日月火水木金土';
+  const REASONS = ['気分がわるい', '疲れている・休みたい', '見たい・用事がある'];
+  const KEY = 'yt_skip_log';
+
+  function ymd(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function readLog() {
+    try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  const SB = 'https://raolgxkcevpxgosoiuvb.supabase.co/rest/v1/rpc/';
+  const SB_KEY = 'sb_publishable_BOpNY_JzqQLtWUzg6R7UkA_15G0BG0t';  // 公開してよいキー
+  function readRemote() { try { return JSON.parse(localStorage.getItem('yt_remote') || 'null'); } catch (e) { return null; } }
+  let remote = readRemote();
+  function rpc(name, body) {
+    const gm = (typeof GM !== 'undefined' && GM.xmlHttpRequest) ? GM.xmlHttpRequest
+      : (typeof GM_xmlhttpRequest !== 'undefined') ? GM_xmlhttpRequest : null;
+    const headers = { apikey: SB_KEY, 'Content-Type': 'application/json' };
+    const done = text => { try { const d = JSON.parse(text); if (d && Array.isArray(d.days)) { remote = d; localStorage.setItem('yt_remote', text); } return d; } catch (e) { return null; } };
+    if (gm) return new Promise(res => { try { gm({ method: 'POST', url: SB + name, headers, data: JSON.stringify(body), timeout: 10000,
+      onload: r => res(r.status < 300 ? done(r.responseText) : null), onerror: () => res(null), ontimeout: () => res(null) }); } catch (e) { res(null); } });
+    return fetch(SB + name, { method: 'POST', headers, body: JSON.stringify(body) }).then(r => r.ok ? r.text().then(done) : null).catch(() => null);
+  }
+  function monday(d) { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ymd(x); }
+  function daysFor(d) { return remote && Array.isArray(remote.days) ? ((remote.weeks || {})[monday(d)] || remote.days) : OFF_DAYS; }
+  function isOff() {
+    const now = new Date();
+    const t = ymd(now);
+    if (readLog().some(x => x.date === t)) return false;  // 今日はスキップした
+    if (remote && (remote.skips || []).some(x => x.day === t)) return false;  // PC か気分アプリでスキップした
+    return t >= ((remote && remote.start) || OFF_FROM) && daysFor(now).includes(now.getDay());
+  }
+
+  let blocked = false;
+  function block() {
+    if (blocked) return;
+    blocked = true;
+    try { window.stop(); } catch (e) {}
+    let next = '';
+    for (let i = 1; i <= 14; i++) {
+      const dt = new Date(); dt.setDate(dt.getDate() + i);
+      if (!daysFor(dt).includes(dt.getDay())) { next = i === 1 ? '明日' : i + '日後（' + NAMES[dt.getDay()] + '）'; break; }
+    }
+    const month = ymd(new Date()).slice(0, 7);
+    const used = new Set(readLog().filter(x => String(x.date).startsWith(month)).map(x => x.date)
+      .concat(((remote && remote.skips) || []).filter(x => x.day.startsWith(month)).map(x => x.day))).size;
+    const html = document.documentElement;
+    html.replaceChildren();
+    html.removeAttribute('class');
+    const head = document.createElement('head');
+    head.innerHTML = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>今日は YouTube お休み</title>';
+    const st = document.createElement('style');
+    st.textContent = 'body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#1b1b22;color:#eee;'
+      + 'font:17px/1.9 -apple-system,sans-serif;text-align:center;padding:0 16px}h1{font-size:24px;margin:0 0 10px}'
+      + '.skip{margin-top:28px;padding-top:14px;border-top:1px solid #333}'
+      + '.skip button{display:block;width:100%;margin:8px 0;padding:10px;font:16px -apple-system,sans-serif;color:#eee;background:#2c2c38;border:1px solid #555;border-radius:10px}'
+      + 'small{color:#999;font-size:13px}';
+    head.appendChild(st);
+    const body = document.createElement('body');
+    body.innerHTML = '<div><h1>今日は YouTube お休みの日</h1><div>今週のお休み：'
+      + [1, 2, 3, 4, 5, 6, 0].filter(d => daysFor(new Date()).includes(d)).map(d => NAMES[d]).join('・') + '</div>'
+      + (next ? '<div>次に見られるのは ' + next + '</div>' : '')
+      + '<div class="skip"><div>今日はスキップする（今日だけ見られます）</div>'
+      + REASONS.map((r, i) => '<button data-i="' + i + '">' + r + '</button>').join('')
+      + '<small>今月のスキップ：' + used + ' 回</small></div></div>';
+    html.append(head, body);
+    body.querySelectorAll('.skip button').forEach(b => {
+      b.addEventListener('click', () => {
+        const t = ymd(new Date());
+        const lg = readLog().filter(x => x.date !== t);
+        lg.push({ date: t, reason: REASONS[+b.dataset.i], at: new Date().toISOString() });
+        try { localStorage.setItem(KEY, JSON.stringify(lg.slice(-200))); } catch (e) {}
+        const go = () => location.reload();
+        rpc('yt_off_skip', { reason: REASONS[+b.dataset.i], device: 'iphone' }).then(go);  // PC にも伝える
+        setTimeout(go, 3000);
+      });
+    });
+    // あとから動き出した動画・音も止める
+    setInterval(() => { document.querySelectorAll('video,audio').forEach(v => { try { v.pause(); } catch (e) {} }); }, 1000);
+  }
+
+  if (isOff()) block();
+  const recheck = () => { if (isOff()) block(); else if (blocked) location.reload(); };
+  rpc('yt_off_get', {}).then(recheck);  // 最新の予定（気分アプリや PC で変えた分）
+  setInterval(() => rpc('yt_off_get', {}).then(recheck), 60 * 1000);  // 開きっぱなしで日づけ・予定が変わったとき
+})();
