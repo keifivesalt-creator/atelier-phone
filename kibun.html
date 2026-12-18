@@ -140,6 +140,12 @@
       <button id="tdGoRc" style="min-height:52px;font-weight:700;font-size:15px">📷 レシート</button>
       <button id="tdGoNikki" style="min-height:52px;font-weight:700;font-size:15px">📓 日記を書く</button>
     </div>
+    <!-- 2026-12-18 本人「今日のまなびは熊の記録のところに置いといて」。前の note カードは「邪魔」だったので、たたんだ1行で出す。
+         PC の tools/manabi/manabi.py が朝7時に作る → Supabase manabi（step35）→ ここで読む・クイズ・手ごたえ → 次の日の難しさに効く -->
+    <details class="card" id="mbCard">
+      <summary style="font-weight:700;cursor:pointer" id="mbHead">📚 今日のまなび</summary>
+      <div id="mb"><div class="sub">読みこみ中…</div></div>
+    </details>
     <section class="card">
       <div class="row"><h2 class="grow">✏️ 1週間の描いた時間</h2><button class="small" id="tdGoTime">くわしく</button></div>
       <div id="tdDraw"><div class="sub">読みこみ中…</div></div>
@@ -2001,6 +2007,64 @@ function renderToday() {
 }
 $("tdGoMoney").onclick = () => show("m:home");
 $("tdGoTime").onclick = () => show("pageTime");
+// ===== 📚 今日のまなび（step35_manabi.sql。tools/manabi/manabi.py が朝7時に作る） =====
+let mbs = null, mbIdx = 0;
+async function reloadManabi() {
+  try { mbs = await rpc("manabi_list", { token: token(), n: 14 }); } catch (e) { mbs = mbs || []; }
+  renderManabi();
+}
+const MB_RATE = { easy: "かんたん", good: "ちょうどいい", hard: "むずかしい" };
+function renderManabi() {
+  const el = $("mb"), head = $("mbHead");
+  if (!mbs) return;
+  if (!mbs.length) { head.textContent = "📚 今日のまなび"; el.innerHTML = '<div class="sub">まだありません。毎朝7時に1つとどきます</div>'; return; }
+  const m = mbs[mbIdx] || mbs[0], today = todayIso(), wd = "日月火水木金土"[new Date(m.day + "T12:00:00").getDay()];
+  const quiz = m.quiz || [], ans = m.answers || [], done = quiz.length && quiz.every((_, i) => ans[i] != null);
+  const right = quiz.filter((q, i) => ans[i] === q.a).length;
+  const t = mbs[0];
+  head.textContent = `📚 今日のまなび｜${t.theme}「${t.title}」` + (t.day !== today ? "（きのう）" : "") +
+    ((t.quiz || []).length && (t.quiz || []).every((_, i) => (t.answers || [])[i] != null) ? " ✓" : "");
+  const para = escH(m.body).split(/\n\n+/).map((p) => `<p style="margin:8px 0;line-height:1.7">${p.replace(/\n/g, "<br>")}</p>`).join("");
+  el.innerHTML = `<div class="sub" style="margin-top:6px">${+m.day.slice(5, 7)}/${+m.day.slice(8)}（${wd}）・${escH(m.theme)}</div>
+    <div style="font-weight:800;font-size:17px;line-height:1.45;margin-top:2px">${escH(m.title)}</div>${para}` +
+    ((m.points || []).length ? `<div class="sum" style="margin-top:6px"><b>要点</b><ul style="margin:4px 0 0;padding-left:20px;line-height:1.6">${m.points.map((p) => `<li>${escH(p)}</li>`).join("")}</ul></div>` : "") +
+    ((m.terms || []).length ? `<div style="margin-top:8px;font-size:14px;line-height:1.6">${m.terms.map((x) => `<div><b>${escH(x.t)}</b>：${escH(x.d)}</div>`).join("")}</div>` : "") +
+    (quiz.length ? `<div style="margin-top:12px;font-weight:700">✏️ クイズ${done ? `（${right}/${quiz.length} 正解）` : ""}</div>` : "") +
+    quiz.map((q, i) => `<div style="margin-top:10px"><div style="line-height:1.5">Q${i + 1}. ${escH(q.q)}</div>` +
+      q.c.map((c, j) => {
+        const st = ans[i] == null ? "" : j === q.a ? "background:#00a888;color:#fff" : j === ans[i] ? "background:#e76624;color:#fff" : "opacity:.6";
+        return `<button class="small mb-c" data-i="${i}" data-j="${j}" style="display:block;width:100%;text-align:left;margin-top:4px;${st}"${ans[i] != null ? " disabled" : ""}>${"ABCDE"[j]}. ${escH(c)}</button>`;
+      }).join("") +
+      (ans[i] != null ? `<div class="sub" style="margin-top:4px;line-height:1.5">${ans[i] === q.a ? "⭕ 正解" : "❌ 正解は " + "ABCDE"[q.a]}：${escH(q.e || "")}</div>` : "") + "</div>").join("") +
+    `<div class="sub" style="margin-top:12px">むずかしさ（あしたからの記事に効きます）</div>
+    <div class="row" style="margin-top:4px;gap:6px">${Object.entries(MB_RATE).map(([k, v]) =>
+      `<button class="small grow mb-r" data-r="${k}" style="${m.rating === k ? "background:var(--acc);color:#fff" : ""}">${v}</button>`).join("")}</div>
+    <input id="mbC" placeholder="ひとこと（もっと知りたいこと・わからなかったところ）" value="${escH(m.comment || "")}" style="width:100%;margin-top:6px">
+    <div class="row" style="margin-top:10px;gap:6px">
+      <button class="small grow" id="mbPrev"${mbIdx >= mbs.length - 1 ? " disabled" : ""}>← 前の日</button>
+      <button class="small grow" id="mbNext"${mbIdx === 0 ? " disabled" : ""}>次の日 →</button></div>`;
+}
+async function saveManabi(m, msg) {
+  try { await rpc("manabi_answer", { token: token(), manabi_id: m.id, answers: m.answers || [], rating: m.rating || null, comment: m.comment || null }); if (msg) toast(msg); }
+  catch (e) { toast("保存できませんでした"); }
+}
+$("mbCard").addEventListener("click", (e) => {
+  const m = mbs && mbs[mbIdx]; if (!m) return;
+  const c = e.target.closest(".mb-c"), r = e.target.closest(".mb-r");
+  if (e.target.id === "mbPrev") { mbIdx = Math.min(mbIdx + 1, mbs.length - 1); renderManabi(); return; }
+  if (e.target.id === "mbNext") { mbIdx = Math.max(mbIdx - 1, 0); renderManabi(); return; }
+  if (c) {
+    const i = +c.dataset.i, a = (m.answers || []).slice(); a[i] = +c.dataset.j;
+    for (let k = 0; k < (m.quiz || []).length; k++) if (a[k] === undefined) a[k] = null;
+    m.answers = a; renderManabi(); saveManabi(m);
+  }
+  if (r) { m.rating = m.rating === r.dataset.r ? null : r.dataset.r; m.comment = $("mbC").value.trim(); renderManabi(); saveManabi(m, m.rating ? "記録しました" : "消しました"); }
+});
+$("mbCard").addEventListener("change", (e) => {
+  if (e.target.id !== "mbC") return;
+  const m = mbs && mbs[mbIdx]; if (!m) return;
+  m.comment = e.target.value.trim(); saveManabi(m, "ひとことを保存しました");
+});
 function fitFrame(p) {
   const f = $(p) && $(p).querySelector("iframe"); if (!f) return;
   if (!f.src) f.src = f.dataset.src;
@@ -2031,7 +2095,7 @@ function show(p) {
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("sel", b.dataset.area === area));
   if (p === "pageNow") renderNow();
   if (p === "pageGraph") renderGraph();
-  if (p === "pageToday") { renderToday(); if (!jikan) reloadJikan().then(() => page === "pageToday" && renderToday()); if (!moneyLoaded) reloadMoney().then(() => page === "pageToday" && renderToday()); }
+  if (p === "pageToday") { renderToday(); reloadManabi(); if (!jikan) reloadJikan().then(() => page === "pageToday" && renderToday()); if (!moneyLoaded) reloadMoney().then(() => page === "pageToday" && renderToday()); }
   if (p === "pageWeek") renderWeek();
   if (p === "pageCbt") renderCbt();
   enterAnim(p, prevPage);
