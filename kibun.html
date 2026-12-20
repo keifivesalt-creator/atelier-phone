@@ -87,7 +87,19 @@
   td, th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
   svg text { fill: var(--sub); font-size: 10px; }
   details summary { cursor: pointer; color: var(--acc); font-size: 13px; }
-  #pageToday, #pageDay, #pageDiaryW, #pageDiary, #pageNow, #pageGraph, #pageMoney, #pageTime, #pageWeek, #pageFutari, #pageYasumi { display: flex; flex-direction: column; gap: 12px; }
+  #pageToday, #pageDay, #pageDiaryW, #pageDiary, #pageNow, #pageGraph, #pageMoney, #pageTime, #pageWeek, #pageFutari, #pageYasumi, #pageMeisou { display: flex; flex-direction: column; gap: 12px; }
+  /* 2026-12-20 瞑想：時間は出さない。呼吸の円だけ（吸って4秒・吐いて6秒） */
+  .msWrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 10px 0 4px; }
+  .msStage { width: 240px; height: 240px; display: grid; place-items: center; position: relative; }
+  .msRing { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed var(--line); }
+  .msBall { width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f6c7a8, var(--acc));
+    opacity: .85; transform: scale(.42); transition: transform 4s ease-in-out; }
+  .msWord { position: absolute; font-size: 22px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.25); letter-spacing: .1em; }
+  .msIdle .msWord { color: var(--sub); text-shadow: none; font-size: 15px; font-weight: 400; }
+  .msBtn { min-width: 160px; min-height: 52px; font-size: 18px; border-radius: 26px; }
+  .msDots { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .msDots span { width: 16px; height: 16px; border-radius: 50%; background: var(--line); }
+  .msDots span.on { background: var(--acc); }
   /* 2026-12-11 本人「UI が動かしてる感がない」→ 押すと沈む・選ぶとポン・画面はスライドで入る・カードはふわっと順に */
   button { transition: transform .12s ease, background-color .2s, color .2s, box-shadow .12s, opacity .2s;
            -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
@@ -431,6 +443,23 @@
       <div class="sub">押すとお休み／見られる日が切りかわります（過ぎた日と、お休み中の今日は変えられません）</div>
     </section>
 
+  </div>
+
+  <!-- 2026-12-20 本人「瞑想の記録。何分やったかはスマホに出さない（PC だけ）。今日やった・昨日やったは見える。スタートと停止、経過時間なし、呼吸のガイドを出す」
+       データは Supabase の meisou（step36_meisou.sql）。スマホは meisou_days（やった日だけ）しか読めない -->
+  <div id="pageMeisou" hidden>
+    <section class="card">
+      <div class="msWrap msIdle" id="msWrap">
+        <div class="msStage"><div class="msRing"></div><div class="msBall" id="msBall"></div><div class="msWord" id="msWord">はじめる を押してね</div></div>
+        <button class="main msBtn" id="msBtn" style="width:auto">はじめる</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>やった日</h2>
+      <div id="msDays" class="sub">読みこみ中…</div>
+      <div class="msDots" id="msDots" style="margin-top:10px"></div>
+      <div class="sub" style="margin-top:6px">右はしが今日・14日ぶん</div>
+    </section>
   </div>
 
   <!-- ===== 週1チェック ===== -->
@@ -1929,6 +1958,78 @@ $("cbtSave").onclick = () => {
 };
 
 // ---------- 画面の切りかえ ----------
+// ---------- 🧘 瞑想（2026-12-20） ----------
+// 経過時間は画面に一切出さない。はじめた時刻はこの端末に置き、おわるで Supabase に1回分を送る。
+// 読めるのは「やった日」だけ（meisou_days）。何分かは PC の 瞑想の記録.txt だけ。
+const MS_START = "meisou_start", MS_PENDING = "meisou_pending";
+let msDays = null, msTimer = null, msLock = null;
+function msRunning() { return !!storage(() => localStorage.getItem(MS_START)); }
+function msBreathe() {
+  clearTimeout(msTimer);
+  const ball = $("msBall"), word = $("msWord");
+  if (!msRunning()) { ball.style.transition = "transform 1s ease"; ball.style.transform = "scale(.42)"; word.textContent = "はじめる を押してね"; return; }
+  const inhale = () => { if (!msRunning()) return msBreathe();
+    ball.style.transition = "transform 4s ease-in-out"; ball.style.transform = "scale(1)"; word.textContent = "吸って";
+    msTimer = setTimeout(exhale, 4000); };
+  const exhale = () => { if (!msRunning()) return msBreathe();
+    ball.style.transition = "transform 6s ease-in-out"; ball.style.transform = "scale(.42)"; word.textContent = "吐いて";
+    msTimer = setTimeout(inhale, 6000); };
+  inhale();
+}
+async function msWake(on) {
+  try { if (on && "wakeLock" in navigator) msLock = await navigator.wakeLock.request("screen");
+    if (!on && msLock) { await msLock.release(); msLock = null; } } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && msRunning() && page === "pageMeisou") msWake(true); });
+async function msFlush() {
+  const list = JSON.parse(storage(() => localStorage.getItem(MS_PENDING)) || "[]");
+  const left = [];
+  for (const s of list) { try { await rpc("meisou_add", { token: token(), start_at: s.start, end_at: s.end }); } catch (e) { if (!/bad time/.test(e.message)) left.push(s); } }
+  storage(() => localStorage.setItem(MS_PENDING, JSON.stringify(left)));
+  return list.length - left.length;
+}
+async function reloadMeisou() {
+  try { await msFlush(); msDays = await rpc("meisou_days", { token: token() }); } catch (e) { if (!msDays) msDays = { err: true }; }
+  if (page === "pageMeisou") renderMeisou();
+}
+function renderMeisou() {
+  const run = msRunning();
+  $("msWrap").classList.toggle("msIdle", !run);
+  $("msBtn").textContent = run ? "おわる" : "はじめる";
+  if (!msTimer || !run) msBreathe();
+  const box = $("msDays"), dots = $("msDots");
+  if (!msDays) { box.textContent = "読みこみ中…"; return; }
+  if (msDays.err) { box.textContent = "読みこめませんでした（電波？）"; return; }
+  const set = new Set(msDays), t = jstNow(), today = iso(t), yday = iso(addDays(t, -1));
+  let msg;
+  if (set.has(today)) msg = set.has(yday) ? "✅ 今日やった（昨日もやった）" : "✅ 今日やった";
+  else if (set.has(yday)) msg = "昨日やった。今日はまだ";
+  else if (msDays.length) msg = `最後は ${Math.round((fromIso(today) - fromIso(msDays[0])) / 86400000)} 日前`;
+  else msg = "まだ記録がありません";
+  let streak = 0; for (let d = set.has(today) ? t : addDays(t, -1); set.has(iso(d)); d = addDays(d, -1)) streak++;
+  box.innerHTML = `<div style="font-size:17px;font-weight:700;color:var(--text)">${msg}</div>` + (streak >= 2 ? `<div>${streak} 日つづいてる</div>` : "");
+  dots.innerHTML = "";
+  for (let i = 13; i >= 0; i--) { const d = iso(addDays(t, -i)); const s = document.createElement("span"); if (set.has(d)) s.className = "on"; s.title = d; dots.appendChild(s); }
+}
+$("msBtn").onclick = async () => {
+  if (!msRunning()) {
+    storage(() => localStorage.setItem(MS_START, new Date().toISOString()));
+    msWake(true); renderMeisou(); return;
+  }
+  const start = storage(() => localStorage.getItem(MS_START)), end = new Date().toISOString();
+  storage(() => localStorage.removeItem(MS_START));
+  clearTimeout(msTimer); msTimer = null; msWake(false);
+  if (new Date(end) - new Date(start) >= 10000) {
+    const list = JSON.parse(storage(() => localStorage.getItem(MS_PENDING)) || "[]");
+    list.push({ start, end }); storage(() => localStorage.setItem(MS_PENDING, JSON.stringify(list)));
+  }
+  renderMeisou();
+  if (new Date(end) - new Date(start) < 10000) { toast("すぐ止めたので記録しませんでした"); return; }
+  const n = await msFlush().catch(() => 0);
+  toast(n ? "おつかれさま。記録しました" : "おつかれさま（電波が戻ったら記録します）");
+  reloadMeisou();
+};
+
 // 下は「こころ」「お金」の2つ。中身は上の切りかえ（2026-12-06）
 // 2026-12-12 1つのアプリに: 下は 今日／描く／こころ／お金／記録 の5つ
 const AREAS = {
@@ -1936,7 +2037,7 @@ const AREAS = {
   kaku: { title: "描く", subs: [["pageWork", "進み具合"], ["pageYoru", "絵づくり"], ["pageX", "X窓口"]] },
   kokoro: { title: "こころ", subs: [["pageDay", "気分"], ["pageFutari", "ふたり"], ["pageNow", "いま"], ["pageDiaryW", "日記"], ["pageGraph", "ふりかえり"], ["pageCbt", "考え方"]] },
   money: { title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
-  kiroku: { title: "記録", subs: [["pageTime", "時間"], ["pageYasumi", "YouTube休み"], ["pageUndou", "運動"], ["s:add", "作品 記録"], ["s:list", "作品 一覧"]] },
+  kiroku: { title: "記録", subs: [["pageTime", "時間"], ["pageYasumi", "YouTube休み"], ["pageUndou", "運動"], ["pageMeisou", "瞑想"], ["s:add", "作品 記録"], ["s:list", "作品 一覧"]] },
 };
 const FRAMES = ["pageWork", "pageYoru", "pageX", "pageUndou"];
 let page = "pageDay", mSub = "home", lastSub = { kyou: "pageToday", kaku: "pageWork", kokoro: "pageDay", money: "m:home", kiroku: "pageTime" };
@@ -2081,7 +2182,8 @@ function show(p) {
   if (p.startsWith("s:")) { sSub = p.slice(2); p = "pageSakuhin"; }
   const prevPage = page;
   page = p;
-  for (const id of ["pageToday", "pageDay", "pageDiaryW", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageCbt", "pageTime", "pageSakuhin", "pageFutari", "pageYasumi", ...FRAMES]) $(id).hidden = id !== p;
+  for (const id of ["pageToday", "pageDay", "pageDiaryW", "pageDiary", "pageNow", "pageGraph", "pageMoney", "pageWeek", "pageCbt", "pageTime", "pageSakuhin", "pageFutari", "pageYasumi", "pageMeisou", ...FRAMES]) $(id).hidden = id !== p;
+  if (p === "pageMeisou") { renderMeisou(); reloadMeisou(); }
   if (p === "pageDiary") { renderDiary(); reload().then(() => page === "pageDiary" && renderDiary()).catch(() => {}); }
   if (p === "pageSakuhin") { renderSakuhin(); if (!sk || sk.err) reloadSakuhin(); }
   $("title").textContent = AREAS[area].title;
@@ -2146,7 +2248,7 @@ async function start() {
   loadForm(todayIso());
   const qp = new URLSearchParams(location.search).get("p");
   // 2026-12-09 本人「開いたとき毎回お金のレシートの欄に」→ 2026-12-12 1つのアプリにして「今日」から（?p=money でレシート）
-  show(qp === "now" ? "pageNow" : qp === "day" ? "pageDay" : qp === "nikki" ? "pageDiaryW" : qp === "time" ? "pageTime" : qp === "cbt" ? "pageCbt" : qp === "futari" ? "pageFutari" : qp === "yasumi" ? "pageYasumi" : qp === "undou" ? "pageUndou"
+  show(qp === "now" ? "pageNow" : qp === "day" ? "pageDay" : qp === "nikki" ? "pageDiaryW" : qp === "time" ? "pageTime" : qp === "cbt" ? "pageCbt" : qp === "futari" ? "pageFutari" : qp === "yasumi" ? "pageYasumi" : qp === "undou" ? "pageUndou" : qp === "meisou" ? "pageMeisou"
     : qp === "money" ? "m:home" : qp === "yoru" ? "pageYoru" : qp === "x" ? "pageX" : qp === "work" ? "pageWork" : "pageToday");
   reloadMoney().then(() => { if (page === "pageGraph") renderGraph(); });
 }
