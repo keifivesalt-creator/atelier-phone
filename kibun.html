@@ -92,6 +92,11 @@
   .msWrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 10px 0 4px; }
   .msStage { width: 240px; height: 240px; display: grid; place-items: center; position: relative; }
   .msRing { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed var(--line); }
+  .msRing2 { position: absolute; inset: 0; border-radius: 50%; border: 1.5px dotted var(--line); transform: scale(.78); }
+  .msBall.msSniff { filter: brightness(1.12) saturate(1.2); }
+  .msSteps { display: flex; gap: 6px; justify-content: center; font-size: 13px; color: var(--sub); margin-top: 10px; }
+  .msSteps span { padding: 3px 9px; border-radius: 12px; border: 1px solid var(--line); transition: background .3s, color .3s; }
+  .msSteps span.on { background: var(--acc); color: #fff; border-color: var(--acc); }
   .msBall { width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f6c7a8, var(--acc));
     opacity: .85; transform: scale(.42); transition: transform 4s ease-in-out; }
   .msWord { position: absolute; font-size: 22px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.25); letter-spacing: .1em; }
@@ -450,7 +455,8 @@
   <div id="pageMeisou" hidden>
     <section class="card">
       <div class="msWrap msIdle" id="msWrap">
-        <div class="msStage"><div class="msRing"></div><div class="msBall" id="msBall"></div><div class="msWord" id="msWord">はじめる を押してね</div></div>
+        <div class="msStage"><div class="msRing"></div><div class="msRing2"></div><div class="msBall" id="msBall"></div><div class="msWord" id="msWord">はじめる を押してね</div></div>
+        <div class="msSteps" id="msSteps"><span>吸う 3秒</span><span>もう一回 すっ 1秒</span><span>吐く</span></div>
         <button class="main msBtn" id="msBtn" style="width:auto">はじめる</button>
       </div>
     </section>
@@ -1965,14 +1971,22 @@ const MS_START = "meisou_start", MS_PENDING = "meisou_pending";
 let msDays = null, msTimer = null, msLock = null;
 function msRunning() { return !!storage(() => localStorage.getItem(MS_START)); }
 function msBreathe() {
+  // 吸って3秒 → もう一回「すっ」と1秒 → ゆっくり吐いて6秒（本人の呼吸法）
   clearTimeout(msTimer);
-  const ball = $("msBall"), word = $("msWord");
-  if (!msRunning()) { ball.style.transition = "transform 1s ease"; ball.style.transform = "scale(.42)"; word.textContent = "はじめる を押してね"; return; }
+  const ball = $("msBall"), word = $("msWord"), steps = [...$("msSteps").children];
+  const mark = i => steps.forEach((el, j) => el.classList.toggle("on", j === i));
+  if (!msRunning()) { ball.classList.remove("msSniff"); ball.style.transition = "transform 1s ease"; ball.style.transform = "scale(.42)"; word.textContent = "はじめる を押してね"; mark(-1); return; }
   const inhale = () => { if (!msRunning()) return msBreathe();
-    ball.style.transition = "transform 4s ease-in-out"; ball.style.transform = "scale(1)"; word.textContent = "吸って";
-    msTimer = setTimeout(exhale, 4000); };
+    ball.classList.remove("msSniff");
+    ball.style.transition = "transform 3s ease-in-out"; ball.style.transform = "scale(.78)"; word.textContent = "吸って"; mark(0);
+    msTimer = setTimeout(sniff, 3000); };
+  const sniff = () => { if (!msRunning()) return msBreathe();
+    ball.classList.add("msSniff");
+    ball.style.transition = "transform .6s cubic-bezier(.2,1.6,.4,1)"; ball.style.transform = "scale(1)"; word.textContent = "すっ"; mark(1);
+    msTimer = setTimeout(exhale, 1000); };
   const exhale = () => { if (!msRunning()) return msBreathe();
-    ball.style.transition = "transform 6s ease-in-out"; ball.style.transform = "scale(.42)"; word.textContent = "吐いて";
+    ball.classList.remove("msSniff");
+    ball.style.transition = "transform 6s ease-in-out"; ball.style.transform = "scale(.42)"; word.textContent = "吐いて"; mark(2);
     msTimer = setTimeout(inhale, 6000); };
   inhale();
 }
