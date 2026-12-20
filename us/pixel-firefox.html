@@ -49,5 +49,13 @@ Android の Chrome は拡張機能が使えないので Firefox を使う。</p>
 <li>お休みの日なら「お休み」の画面が出る（②）。</li>
 </ol>
 <p class="note">記録はスマホ扱い（iPhone のときと同じ合計）に入る。スクリプトの更新は Violentmonkey が自動で取りにいく。</p>
+
+<h2>6. 通話中に動画が止まるとき</h2>
+<p>原因はスクリプトではなく Android の「audio focus」。通話中は音の権利が通話アプリにあるので、Firefox が自分で再生を止める。</p>
+<ol>
+<li><b>アドオン「Video Background Play Fix」</b>を Firefox に入れる → 通話中に再生してみる。</li>
+<li>だめなら設定をいじる：アドレスバーに <code>chrome://geckoview/content/config.xhtml</code> → <code>media.audioFocus.management</code> を検索 → <b>false</b> にする → Firefox を再起動。<br>変になったら true に戻せば元どおり。</li>
+<li>どちらもだめなら、通話中は見られない（Chrome では見られるが、待ち画面も記録も効かない）。</li>
+</ol>
 </body>
 </html>
