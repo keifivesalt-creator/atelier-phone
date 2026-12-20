@@ -92,15 +92,25 @@
   .msWrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 10px 0 4px; }
   .msStage { width: 240px; height: 240px; display: grid; place-items: center; position: relative; }
   .msRing { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed var(--line); }
-  .msRing2 { position: absolute; inset: 0; border-radius: 50%; border: 1.5px dotted var(--line); transform: scale(.78); }
-  .msBall.msSniff { filter: brightness(1.12) saturate(1.2); }
-  .msSteps { display: flex; gap: 6px; justify-content: center; font-size: 13px; color: var(--sub); margin-top: 10px; }
-  .msSteps span { padding: 3px 9px; border-radius: 12px; border: 1px solid var(--line); transition: background .3s, color .3s; }
-  .msSteps span.on { background: var(--acc); color: #fff; border-color: var(--acc); }
+  .msRing2 { position: absolute; inset: 0; border-radius: 50%; border: 2px dotted var(--sub); opacity: .5; transform: scale(.75); }
   .msBall { width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f6c7a8, var(--acc));
-    opacity: .85; transform: scale(.42); transition: transform 4s ease-in-out; }
-  .msWord { position: absolute; font-size: 22px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.25); letter-spacing: .1em; }
-  .msIdle .msWord { color: var(--sub); text-shadow: none; font-size: 15px; font-weight: 400; }
+    opacity: .9; transform: scale(.42); transition: transform 3s ease-in-out; }
+  .msBall.ph0 { background: radial-gradient(circle at 40% 35%, #cfe6f7, #5f9fd0); }
+  .msBall.ph1 { background: radial-gradient(circle at 40% 35%, #fff4b8, #f0b428); }
+  .msBall.ph2 { background: radial-gradient(circle at 40% 35%, #f6c7a8, var(--acc)); }
+  .msPop { position: absolute; inset: 0; border-radius: 50%; border: 4px solid #f0b428; opacity: 0; pointer-events: none; }
+  .msPop.go { animation: msPop .8s ease-out; }
+  @keyframes msPop { from { transform: scale(.95); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }
+  .msCount { position: absolute; top: 62%; font-size: 30px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .msSteps { display: flex; gap: 4px; align-items: center; justify-content: center; font-size: 14px; color: var(--sub); margin-top: 14px; flex-wrap: wrap; }
+  .msSteps span { padding: 5px 10px; border-radius: 14px; border: 2px solid var(--line); transition: all .25s; }
+  .msSteps i { font-style: normal; opacity: .6; }
+  .msSteps span.on { color: #fff; transform: scale(1.12); font-weight: 700; }
+  .msSteps span.on.s0 { background: #5f9fd0; border-color: #5f9fd0; }
+  .msSteps span.on.s1 { background: #f0b428; border-color: #f0b428; }
+  .msSteps span.on.s2 { background: var(--acc); border-color: var(--acc); }
+  .msWord { position: absolute; top: 38%; font-size: 30px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.25); letter-spacing: .1em; }
+  .msIdle .msWord { top: auto; color: var(--sub); text-shadow: none; font-size: 15px; font-weight: 400; }
   .msBtn { min-width: 160px; min-height: 52px; font-size: 18px; border-radius: 26px; }
   .msDots { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
   .msDots span { width: 16px; height: 16px; border-radius: 50%; background: var(--line); }
@@ -455,8 +465,8 @@
   <div id="pageMeisou" hidden>
     <section class="card">
       <div class="msWrap msIdle" id="msWrap">
-        <div class="msStage"><div class="msRing"></div><div class="msRing2"></div><div class="msBall" id="msBall"></div><div class="msWord" id="msWord">はじめる を押してね</div></div>
-        <div class="msSteps" id="msSteps"><span>吸う 3秒</span><span>もう一回 すっ 1秒</span><span>吐く</span></div>
+        <div class="msStage"><div class="msRing"></div><div class="msRing2"></div><div class="msBall" id="msBall"></div><div class="msPop" id="msPop"></div><div class="msWord" id="msWord">はじめる を押してね</div><div class="msCount" id="msCount"></div></div>
+        <div class="msSteps" id="msSteps"><span class="s0">① 吸う3秒</span><i>→</i><span class="s1">② もう一回すっ</span><i>→</i><span class="s2">③ 吐く6秒</span></div>
         <button class="main msBtn" id="msBtn" style="width:auto">はじめる</button>
       </div>
     </section>
@@ -1971,23 +1981,24 @@ const MS_START = "meisou_start", MS_PENDING = "meisou_pending";
 let msDays = null, msTimer = null, msLock = null;
 function msRunning() { return !!storage(() => localStorage.getItem(MS_START)); }
 function msBreathe() {
-  // 吸って3秒 → もう一回「すっ」と1秒 → ゆっくり吐いて6秒（本人の呼吸法）
+  // ① 吸って3秒（青・内側の点線まで）→ ② もう一回「すっ」1秒（黄・外の輪まではねる）→ ③ 吐いて6秒（だいだい）
+  // 数字はその段階の残り秒（瞑想ぜんぶの経過時間は出さない）
   clearTimeout(msTimer);
-  const ball = $("msBall"), word = $("msWord"), steps = [...$("msSteps").children];
-  const mark = i => steps.forEach((el, j) => el.classList.toggle("on", j === i));
-  if (!msRunning()) { ball.classList.remove("msSniff"); ball.style.transition = "transform 1s ease"; ball.style.transform = "scale(.42)"; word.textContent = "はじめる を押してね"; mark(-1); return; }
-  const inhale = () => { if (!msRunning()) return msBreathe();
-    ball.classList.remove("msSniff");
-    ball.style.transition = "transform 3s ease-in-out"; ball.style.transform = "scale(.78)"; word.textContent = "吸って"; mark(0);
-    msTimer = setTimeout(sniff, 3000); };
-  const sniff = () => { if (!msRunning()) return msBreathe();
-    ball.classList.add("msSniff");
-    ball.style.transition = "transform .6s cubic-bezier(.2,1.6,.4,1)"; ball.style.transform = "scale(1)"; word.textContent = "すっ"; mark(1);
-    msTimer = setTimeout(exhale, 1000); };
-  const exhale = () => { if (!msRunning()) return msBreathe();
-    ball.classList.remove("msSniff");
-    ball.style.transition = "transform 6s ease-in-out"; ball.style.transform = "scale(.42)"; word.textContent = "吐いて"; mark(2);
-    msTimer = setTimeout(inhale, 6000); };
+  const ball = $("msBall"), word = $("msWord"), cnt = $("msCount"), pop = $("msPop"),
+        steps = [...$("msSteps").querySelectorAll("span")];
+  const set = (i, w, scale, dur, ease) => {
+    steps.forEach((el, j) => el.classList.toggle("on", j === i));
+    ball.className = "msBall" + (i >= 0 ? " ph" + i : "");
+    ball.style.transition = "transform " + dur + "s " + ease; ball.style.transform = "scale(" + scale + ")";
+    word.textContent = w; };
+  const tick = (n, next) => { if (!msRunning()) return msBreathe();
+    cnt.textContent = n > 0 ? n : "";
+    msTimer = setTimeout(() => n > 1 ? tick(n - 1, next) : next(), 1000); };
+  if (!msRunning()) { set(-1, "はじめる を押してね", .42, 1, "ease"); cnt.textContent = ""; return; }
+  const inhale = () => { if (!msRunning()) return msBreathe(); set(0, "吸って", .75, 3, "ease-in-out"); tick(3, sniff); };
+  const sniff = () => { if (!msRunning()) return msBreathe(); set(1, "すっ！", 1, .45, "cubic-bezier(.2,1.6,.4,1)");
+    pop.classList.remove("go"); void pop.offsetWidth; pop.classList.add("go"); tick(0, exhale); };
+  const exhale = () => { if (!msRunning()) return msBreathe(); set(2, "吐いて", .42, 6, "ease-in-out"); tick(6, inhale); };
   inhale();
 }
 async function msWake(on) {
