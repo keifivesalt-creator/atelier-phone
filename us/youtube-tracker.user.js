@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         アトリエ・エージェント YouTube記録（iPhone）
 // @namespace    atelier_agent
-// @version      1.4
+// @version      1.5
 // @description  YouTube を再生していた秒数（X は開いていた秒数）を Supabase の youtube_watch に送る
 // @match        *://www.youtube.com/*
 // @match        *://m.youtube.com/*
@@ -11,8 +11,10 @@
 // @match        *://mobile.twitter.com/*
 // @grant        GM.xmlHttpRequest
 // @grant        GM_xmlhttpRequest
+// @connect      raolgxkcevpxgosoiuvb.supabase.co
 // @run-at       document-end
 // @noframes
+// Pixel（Firefox＋Violentmonkey）でも同じものを使う（2026-12-20）。DEVICE は iphone のまま＝スマホとして数える
 // ==/UserScript==
 
 // 2026-10-27 Claude 作成（Supabase＋iPhone記録 ステップ3）

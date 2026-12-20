@@ -1,14 +1,16 @@
 // ==UserScript==
 // @name         YouTube お休みの日（iPhone）
 // @namespace    atelier_agent
-// @version      1.2
+// @version      1.3
 // @description  お休みの日は Safari の YouTube を開いたとたんに「お休み」の画面にする（週ごとの予定は PC・気分アプリと共有。理由を押せば今日だけスキップ）
 // @match        *://www.youtube.com/*
 // @match        *://m.youtube.com/*
 // @grant        GM.xmlHttpRequest
 // @grant        GM_xmlhttpRequest
+// @connect      raolgxkcevpxgosoiuvb.supabase.co
 // @run-at       document-start
 // @noframes
+// Pixel（Firefox＋Violentmonkey）でも同じものを使う（2026-12-20）。DEVICE は iphone のまま＝スマホとして数える
 // ==/UserScript==
 
 // 2026-11-27 Claude 作成（本人「週に何回か YouTube を禁止する日を作りたい」→ 曜日は固定・iPhone も）

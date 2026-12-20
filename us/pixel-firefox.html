@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel：Firefox で YouTube・X（iPhone と同じ仕組み）</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px;line-height:1.7;background:#fffaf3;color:#3b2f25}
+h1{font-size:1.3em}h2{font-size:1.1em;margin-top:1.6em;border-bottom:2px solid #e8d8c3}
+.note{background:#fff;border-left:4px solid #d9a066;padding:8px 12px;margin:12px 0}
+a.btn{display:block;text-align:center;background:#d9a066;color:#fff;text-decoration:none;border-radius:10px;padding:12px;margin:8px 0;font-weight:bold}
+li{margin:4px 0}code{background:#f1e6d6;border-radius:6px;padding:2px 6px}
+</style>
+</head>
+<body>
+<h1>📱 Pixel で YouTube・X を見るしくみ</h1>
+<p>iPhone の Safari でやっていたのと<b>同じ3つ</b>（待ち画面・お休みの日・時間の記録）を、Pixel では <b>Firefox＋Violentmonkey</b> で動かす。
+Android の Chrome は拡張機能が使えないので Firefox を使う。</p>
+
+<h2>1. Firefox を入れる</h2>
+<ol>
+<li>Play ストアで <b>Firefox</b>（Mozilla）を入れる。</li>
+<li>設定 → アプリ → <b>デフォルトのアプリ</b> → ブラウザ → <b>Firefox</b>。</li>
+</ol>
+
+<h2>2. Violentmonkey を入れる</h2>
+<ol>
+<li>Firefox の右下の <b>︙</b> → <b>拡張機能</b>（アドオン）→ <b>Violentmonkey</b> の「＋」→ 追加。</li>
+<li>出てきた許可は「追加」でよい。</li>
+</ol>
+
+<h2>3. スクリプトを3つ入れる（このページを Firefox で開いてから押す）</h2>
+<p>押すと Violentmonkey の画面が出るので、<b>インストール</b>を押す。3つ全部。</p>
+<a class="btn" href="youtube-gate.user.js">① 待ち画面（YouTube・X）</a>
+<a class="btn" href="youtube-kyuujitsu.user.js">② お休みの日（YouTube）</a>
+<a class="btn" href="youtube-tracker.user.js">③ 時間の記録（YouTube・X）</a>
+<div class="note">Violentmonkey の画面が出ずに文字だらけのページになったら：Firefox の ︙ → 拡張機能 → Violentmonkey → 設定 で「.user.js を開いたらインストール画面」系を ON にして、もう一度押す。</div>
+
+<h2>4. 抜け道をふさぐ</h2>
+<ol>
+<li>設定 → アプリ → <b>YouTube</b> → <b>無効にする</b>（アンインストールできないアプリなので「無効」）。</li>
+<li>設定 → アプリ → <b>Chrome</b> → <b>無効にする</b>（Chrome だとスクリプトが効かないため）。</li>
+<li><b>X のアプリは入れない</b>（入っていたらアンインストール）。X は Firefox で <code>x.com</code> を見る。</li>
+</ol>
+
+<h2>5. ためす</h2>
+<ol>
+<li>Firefox で <code>m.youtube.com</code> を開く → 黒い呼吸の待ち画面が出れば ①OK。</li>
+<li>動画を1〜2分再生する → PC 側で記録が入ったか Claude が確認する（③）。</li>
+<li>お休みの日なら「お休み」の画面が出る（②）。</li>
+</ol>
+<p class="note">記録はスマホ扱い（iPhone のときと同じ合計）に入る。スクリプトの更新は Violentmonkey が自動で取りにいく。</p>
+</body>
+</html>

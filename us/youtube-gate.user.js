@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         アトリエ・エージェント 待ち画面（iPhone）
 // @namespace    atelier_agent
-// @version      1.4
+// @version      1.5
 // @description  YouTube・X を開いたら、真っ黒な画面で深呼吸して待つ（15秒から開くたびに増えて最大30秒。PC の gate.py のスマホ版）
 // @match        *://www.youtube.com/*
 // @match        *://m.youtube.com/*
@@ -12,6 +12,7 @@
 // @grant        none
 // @run-at       document-start
 // @noframes
+// Pixel（Firefox＋Violentmonkey）でも同じものを使う（2026-12-20）。DEVICE は iphone のまま＝スマホとして数える
 // ==/UserScript==
 
 // 2026-10-30 Claude 作成。本人「スマホもやってみよう。ただスマホは画像を変えて真っ黒な背景に。ほかの人が見るかもしれないし」
