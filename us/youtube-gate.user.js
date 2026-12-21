@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         アトリエ・エージェント 待ち画面（iPhone）
 // @namespace    atelier_agent
-// @version      1.5
+// @version      1.6
 // @description  YouTube・X を開いたら、真っ黒な画面で深呼吸して待つ（15秒から開くたびに増えて最大30秒。PC の gate.py のスマホ版）
 // @match        *://www.youtube.com/*
 // @match        *://m.youtube.com/*
@@ -22,6 +22,7 @@
 //   - ただし「見る」のあと続けて WATCH_MIN 分見たら、また出す（v1.1 2026-10-31）
 //   - とちゅうで閉じても、RESUME_SEC 秒以内にもどったら残りの秒数から（やり直しにはしない）
 // 人に見られてもわからないように、絵は出さない（黒い画面に数字とボタンだけ）
+// v1.6（2026-12-22）: YouTube お休みの日の画面（html に data-yt-off）では出さない（黒い画面がお休み画面にかぶって真っ暗になっていた）
 // v1.4（2026-12-07）: 呼吸をサイクリック・サイに（丸の中に息の残り秒数・下に「あと○秒」）、🌙 今から寝る（1日1回・3時間）
 // v1.2（2026-11-24 本人「深呼吸をしましょうみたいな表示」「15秒から徐々に増える」「最大30秒」「回数表示」）:
 //   - 「深呼吸しましょう」と、ふくらんで・しぼむ丸（吸って4秒・吐いて4秒）
@@ -238,6 +239,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => { if (overlay) breathe(); }));  // 最初の「吸って」をアニメーションさせる
     timer = setInterval(() => {
       pauseVideos();
+      if (offDay()) { close(); return; }
       if (overlay && !overlay.isConnected) (document.body || document.documentElement).appendChild(overlay);
       if (left > 0) {
         left -= 1;
@@ -260,7 +262,9 @@
     overlay = null;
   }
 
+  const offDay = () => document.documentElement.hasAttribute('data-yt-off');
   function check() {
+    if (offDay()) { close(); return; }
     if (document.visibilityState !== 'visible') return;
     if (passed()) { touch(); return; }
     open();

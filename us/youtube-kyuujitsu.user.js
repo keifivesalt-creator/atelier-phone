@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube お休みの日（iPhone）
 // @namespace    atelier_agent
-// @version      1.3
+// @version      1.4
 // @description  お休みの日は Safari の YouTube を開いたとたんに「お休み」の画面にする（週ごとの予定は PC・気分アプリと共有。理由を押せば今日だけスキップ）
 // @match        *://www.youtube.com/*
 // @match        *://m.youtube.com/*
@@ -18,6 +18,9 @@
 //   理由を1つ押すとその日だけ見られる。記録は localStorage の yt_skip_log（www と m は別々に数える）。
 // 2026-12-07 v1.2 本人「スマホや PC でコントロールしたい。今週は選んで休みに・スキップも」→ 予定は Supabase の yt_off_*（気分アプリの⏱時間・PC の拡張と共有）。
 //   読めないときは前に読んだ分（localStorage yt_remote）、それもなければ OFF_DAYS。スキップも Supabase に送る（PC でも見られるようになる）
+// 2026-12-22 v1.4 本人「休みの表示、真っ暗やめて、何かしらの表示しといて」→ 明るい色に。
+//   待ち画面（youtube-gate）の黒い全画面がお休み画面の上に付けなおされて真っ暗になっていた → html に data-yt-off をつけ、
+//   待ち画面はそれを見たら出さない（gate v1.6）。お休み画面が消されたら出しなおす。
 // PC の Chrome 拡張「無限スクロール止め」の kyuujitsu.js と同じ動き。
 // YouTube アプリは止められない → iOS のスクリーンタイムで止める（claude_memo.md「YouTube お休みの日」）
 (function () {
@@ -62,6 +65,14 @@
     if (blocked) return;
     blocked = true;
     try { window.stop(); } catch (e) {}
+    render();
+    // あとから動き出した動画・音も止める。お休み画面が消されたら（YouTube の書きかえ・待ち画面）出しなおす
+    setInterval(() => {
+      document.querySelectorAll('video,audio').forEach(v => { try { v.pause(); } catch (e) {} });
+      if (!document.getElementById('nis-off')) render();
+    }, 1000);
+  }
+  function render() {
     let next = '';
     for (let i = 1; i <= 14; i++) {
       const dt = new Date(); dt.setDate(dt.getDate() + i);
@@ -73,17 +84,18 @@
     const html = document.documentElement;
     html.replaceChildren();
     html.removeAttribute('class');
+    html.setAttribute('data-yt-off', '1');  // 待ち画面（gate）への目印
     const head = document.createElement('head');
     head.innerHTML = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>今日は YouTube お休み</title>';
     const st = document.createElement('style');
-    st.textContent = 'body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#1b1b22;color:#eee;'
-      + 'font:17px/1.9 -apple-system,sans-serif;text-align:center;padding:0 16px}h1{font-size:24px;margin:0 0 10px}'
-      + '.skip{margin-top:28px;padding-top:14px;border-top:1px solid #333}'
-      + '.skip button{display:block;width:100%;margin:8px 0;padding:10px;font:16px -apple-system,sans-serif;color:#eee;background:#2c2c38;border:1px solid #555;border-radius:10px}'
-      + 'small{color:#999;font-size:13px}';
+    st.textContent = 'html{background:#f6efe4!important}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6efe4;color:#2b2622;'
+      + 'font:17px/1.9 -apple-system,sans-serif;text-align:center;padding:0 16px}h1{font-size:24px;margin:0 0 10px;color:#c0392b}'
+      + '.skip{margin-top:28px;padding-top:14px;border-top:1px solid #d8cbb8}'
+      + '.skip button{display:block;width:100%;margin:8px 0;padding:10px;font:16px -apple-system,sans-serif;color:#2b2622;background:#fff;border:1px solid #b9a88f;border-radius:10px}'
+      + 'small{color:#6b625a;font-size:13px}';
     head.appendChild(st);
     const body = document.createElement('body');
-    body.innerHTML = '<div><h1>今日は YouTube お休みの日</h1><div>今週のお休み：'
+    body.innerHTML = '<div id="nis-off"><h1>今日は YouTube お休みの日</h1><div>今週のお休み：'
       + [1, 2, 3, 4, 5, 6, 0].filter(d => daysFor(new Date()).includes(d)).map(d => NAMES[d]).join('・') + '</div>'
       + (next ? '<div>次に見られるのは ' + next + '</div>' : '')
       + '<div class="skip"><div>今日はスキップする（今日だけ見られます）</div>'
@@ -101,8 +113,6 @@
         setTimeout(go, 3000);
       });
     });
-    // あとから動き出した動画・音も止める
-    setInterval(() => { document.querySelectorAll('video,audio').forEach(v => { try { v.pause(); } catch (e) {} }); }, 1000);
   }
 
   if (isOff()) block();
