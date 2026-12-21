@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube お休みの日（iPhone）
 // @namespace    atelier_agent
-// @version      1.4
+// @version      1.5
 // @description  お休みの日は Safari の YouTube を開いたとたんに「お休み」の画面にする（週ごとの予定は PC・気分アプリと共有。理由を押せば今日だけスキップ）
 // @match        *://www.youtube.com/*
 // @match        *://m.youtube.com/*
@@ -21,6 +21,10 @@
 // 2026-12-22 v1.4 本人「休みの表示、真っ暗やめて、何かしらの表示しといて」→ 明るい色に。
 //   待ち画面（youtube-gate）の黒い全画面がお休み画面の上に付けなおされて真っ暗になっていた → html に data-yt-off をつけ、
 //   待ち画面はそれを見たら出さない（gate v1.6）。お休み画面が消されたら出しなおす。
+// 2026-12-22 v1.5 Pixel で「更新したけど真っ白」→ html の中身を入れかえる方法は Firefox だと消える・効かないことがある。
+//   右下の「今日 ○分」（html に直接つけた fixed の div）は出ている → お休み画面も同じく html 直下の fixed の div に、
+//   色・大きさはすべて style に !important で直接書く（ページ側の CSS に負けない）。ほかの要素は style で全部隠す。
+//   見えなくなったら（外された・大きさ0）出しなおす。
 // PC の Chrome 拡張「無限スクロール止め」の kyuujitsu.js と同じ動き。
 // YouTube アプリは止められない → iOS のスクリーンタイムで止める（claude_memo.md「YouTube お休みの日」）
 (function () {
@@ -69,8 +73,18 @@
     // あとから動き出した動画・音も止める。お休み画面が消されたら（YouTube の書きかえ・待ち画面）出しなおす
     setInterval(() => {
       document.querySelectorAll('video,audio').forEach(v => { try { v.pause(); } catch (e) {} });
-      if (!document.getElementById('nis-off')) render();
+      if (!shown()) render();
     }, 1000);
+  }
+  function css(el, text) {  // style をすべて !important で
+    text.split(';').forEach(p => { const i = p.indexOf(':'); if (i > 0) el.style.setProperty(p.slice(0, i).trim(), p.slice(i + 1).trim(), 'important'); });
+    return el;
+  }
+  function shown() {
+    const w = document.getElementById('nis-off');
+    if (!w || !w.isConnected) return false;
+    const r = w.getBoundingClientRect();
+    return r.width > 50 && r.height > 50;
   }
   function render() {
     let next = '';
@@ -82,26 +96,31 @@
     const used = new Set(readLog().filter(x => String(x.date).startsWith(month)).map(x => x.date)
       .concat(((remote && remote.skips) || []).filter(x => x.day.startsWith(month)).map(x => x.day))).size;
     const html = document.documentElement;
-    html.replaceChildren();
-    html.removeAttribute('class');
     html.setAttribute('data-yt-off', '1');  // 待ち画面（gate）への目印
-    const head = document.createElement('head');
-    head.innerHTML = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>今日は YouTube お休み</title>';
-    const st = document.createElement('style');
-    st.textContent = 'html{background:#f6efe4!important}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6efe4;color:#2b2622;'
-      + 'font:17px/1.9 -apple-system,sans-serif;text-align:center;padding:0 16px}h1{font-size:24px;margin:0 0 10px;color:#c0392b}'
-      + '.skip{margin-top:28px;padding-top:14px;border-top:1px solid #d8cbb8}'
-      + '.skip button{display:block;width:100%;margin:8px 0;padding:10px;font:16px -apple-system,sans-serif;color:#2b2622;background:#fff;border:1px solid #b9a88f;border-radius:10px}'
-      + 'small{color:#6b625a;font-size:13px}';
-    head.appendChild(st);
-    const body = document.createElement('body');
-    body.innerHTML = '<div id="nis-off"><h1>今日は YouTube お休みの日</h1><div>今週のお休み：'
-      + [1, 2, 3, 4, 5, 6, 0].filter(d => daysFor(new Date()).includes(d)).map(d => NAMES[d]).join('・') + '</div>'
-      + (next ? '<div>次に見られるのは ' + next + '</div>' : '')
-      + '<div class="skip"><div>今日はスキップする（今日だけ見られます）</div>'
-      + REASONS.map((r, i) => '<button data-i="' + i + '">' + r + '</button>').join('')
-      + '<small>今月のスキップ：' + used + ' 回</small></div></div>';
-    html.append(head, body);
+    document.querySelectorAll('#nis-off, #nis-off-hide').forEach(e => e.remove());
+    // ほかのものは全部隠す（お休み画面と右下の表示だけ）
+    const hide = document.createElement('style');
+    hide.id = 'nis-off-hide';
+    hide.textContent = 'html{background:#f6efe4!important;overflow:hidden!important}body{display:none!important}';
+    const wrap = css(document.createElement('div'), 'position:fixed;inset:0;left:0;top:0;width:100vw;height:100vh;z-index:2147483646;display:flex;'
+      + 'flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;padding:0 18px;overflow:auto;'
+      + 'background:#f6efe4;color:#2b2622;font:17px/1.9 sans-serif;text-align:center;visibility:visible;opacity:1');
+    wrap.id = 'nis-off';
+    const add = (tag, text, style) => { const e = css(document.createElement(tag), style || ''); if (text) e.textContent = text; wrap.appendChild(e); return e; };
+    add('div', '今日は YouTube お休みの日', 'font-size:24px;font-weight:bold;color:#c0392b;margin:0 0 10px');
+    add('div', '今週のお休み：' + [1, 2, 3, 4, 5, 6, 0].filter(d => daysFor(new Date()).includes(d)).map(d => NAMES[d]).join('・'), 'color:#2b2622');
+    if (next) add('div', '次に見られるのは ' + next, 'color:#2b2622');
+    const sk = add('div', '', 'margin-top:28px;padding-top:14px;border-top:1px solid #d8cbb8;width:100%;max-width:420px');
+    sk.className = 'skip';
+    const t0 = css(document.createElement('div'), 'color:#2b2622'); t0.textContent = '今日はスキップする（今日だけ見られます）'; sk.appendChild(t0);
+    REASONS.forEach((r, i) => {
+      const b = css(document.createElement('button'), 'display:block;width:100%;margin:8px 0;padding:10px;font:16px sans-serif;color:#2b2622;'
+        + 'background:#fff;border:1px solid #b9a88f;border-radius:10px');
+      b.textContent = r; b.dataset.i = i; sk.appendChild(b);
+    });
+    const sm = css(document.createElement('div'), 'color:#6b625a;font-size:13px'); sm.textContent = '今月のスキップ：' + used + ' 回'; sk.appendChild(sm);
+    html.append(hide, wrap);
+    const body = wrap;
     body.querySelectorAll('.skip button').forEach(b => {
       b.addEventListener('click', () => {
         const t = ymd(new Date());
