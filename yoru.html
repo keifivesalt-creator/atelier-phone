@@ -23,8 +23,8 @@
   body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
          padding: max(12px, env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom)); }
   /* ホームの色に合わせる（2026-12-25） */
-  html.embed { --bg: transparent; --card: #ffffff; --line: #e3e3ea; --text: #17171c; --sub: #686873; --acc: #d92a5a; --chip: #e9e9ef; --shadow: 0 1px 3px rgba(20,20,30,.06); }
-  @media (prefers-color-scheme: dark) { html.embed { --card: #19191f; --line: #2d2d36; --text: #f2f2f5; --sub: #a2a2ae; --acc: #ff6189; --chip: #2a2a33; --shadow: 0 2px 10px rgba(0,0,0,.35); } }
+  html.embed { --bg: transparent; --card: #ffffff; --line: #d3e4ef; --text: #22364f; --sub: #5b7188; --acc: #1487c6; --chip: #dfecf5; --shadow: 0 1px 3px rgba(20,20,30,.06); }
+  @media (prefers-color-scheme: dark) { html.embed { --card: #192638; --line: #2c3e55; --text: #eef5fb; --sub: #9db1c6; --acc: #58c4f5; --chip: #26374d; --shadow: 0 2px 10px rgba(0,0,0,.35); } }
   .embed body { padding: 4px 2px 120px; }
   .embed .noembed { display: none !important; }
   main { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
@@ -64,6 +64,9 @@
   #big .nav { position: absolute; top: 50%; color: #fff; font-size: 34px; padding: 20px 10px; transform: translateY(-50%); user-select: none; }
   #big .cnt { position: absolute; top: 14px; left: 0; right: 0; text-align: center; color: #ddd; font-size: 13px; }
   #big .x { position: absolute; top: 6px; right: 12px; color: #fff; font-size: 28px; padding: 4px 10px; }
+  #big .home { position: absolute; left: 10px; top: 9px; border: 0; border-radius: 10px;
+    padding: 13px 24px; font: inherit; font-size: 15px; font-weight: 800; color: #fff; background: #1b9fe0; white-space: nowrap; }
+  #big .home:active { transform: scale(.95); } #big .home:disabled { opacity: .6; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -120,6 +123,7 @@
 </main>
 <div id="toast"></div>
 <div id="big"><img id="bigImg" alt=""><div class="cnt" id="bigCnt"></div><span class="x" id="bigX">×</span>
+  <button class="home" id="bigHome" hidden>ホームに立たせる</button>
   <span id="bigPrev" class="nav" style="left:0">‹</span><span id="bigNext" class="nav" style="right:0">›</span></div>
 <script>
 const SUPABASE_URL = "https://raolgxkcevpxgosoiuvb.supabase.co";
@@ -316,6 +320,36 @@ let bigList = [], bigAt = 0, sx = null;
 function showBig(list, i) { bigList = list; bigAt = (i + list.length) % list.length; $("bigImg").src = bigList[bigAt];
   $("bigCnt").textContent = `${bigAt + 1} / ${bigList.length}`; $("big").style.display = "flex"; }
 $("big").onclick = (e) => { if (e.target.classList.contains("nav")) return; $("big").style.display = "none"; };
+// ホーム（kibun.html）の「自分の絵」に入れる。同じ端末の IndexedDB だけに保存する
+$("bigHome").hidden = window.parent === window;
+$("bigHome").onclick = async (e) => {
+  e.stopPropagation(); const b = $("bigHome"); b.disabled = true; b.textContent = "切りぬき中…";
+  try {
+    const res = await fetch(bigList[bigAt]); if (!res.ok) throw new Error("期限切れかも。もう一度開いてください");
+    const im = await createImageBitmap(await res.blob()), c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+    const g = c.getContext("2d"); g.drawImage(im, 0, 0); cutBg(g, c.width, c.height);
+    const png = await new Promise((ok) => c.toBlob(ok, "image/png"));
+    await new Promise((ok, ng) => { const r = indexedDB.open("kibun_home", 1); r.onupgradeneeded = () => r.result.createObjectStore("e"); r.onerror = () => ng(r.error);
+      r.onsuccess = () => { const t = r.result.transaction("e", "readwrite"); t.objectStore("e").put(png, "jibun"); t.oncomplete = () => { r.result.close(); ok(); }; t.onerror = () => ng(t.error); }; });
+    $("big").style.display = "none"; window.parent.postMessage("home-jibun", location.origin);
+  } catch (x) { toast("入れられませんでした: " + (x.message || x)); }
+  b.disabled = false; b.textContent = "ホームに立たせる";
+};
+// ふち（上・左・右）とつながっている、ほぼ一色の背景だけ透明にする。背景に絵があるときは何もしない
+function cutBg(g, w, h) {
+  const d = g.getImageData(0, 0, w, h), p = d.data, at = (x, y) => (y * w + x) * 4, ref = [0, 1, 2].map((k) => (p[at(2, 2) + k] + p[at(w - 3, 2) + k]) / 2);
+  const near = (i, t) => Math.abs(p[i] - ref[0]) + Math.abs(p[i + 1] - ref[1]) + Math.abs(p[i + 2] - ref[2]) < t;
+  let n = 0, all = 0; for (let x = 0; x < w; x += 4) { all++; if (near(at(x, 1), 48)) n++; }
+  for (let y = 0; y < h / 2; y += 4) { all += 2; if (near(at(1, y), 48)) n++; if (near(at(w - 2, y), 48)) n++; }
+  if (n / all < .7) return false;
+  const seen = new Uint8Array(w * h), st = []; const push = (x, y) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const j = y * w + x; if (seen[j] || !near(j * 4, 48)) return; seen[j] = 1; st.push(j); };
+  for (let x = 0; x < w; x++) push(x, 0);
+  for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+  while (st.length) { const j = st.pop(), x = j % w, y = (j - x) / w; push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1); }
+  for (let j = 0; j < w * h; j++) if (seen[j]) p[j * 4 + 3] = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const j = y * w + x; if (!seen[j] && (seen[j - 1] + seen[j + 1] + seen[j - w] + seen[j + w]) > 0) p[j * 4 + 3] = 140; }
+  g.putImageData(d, 0, 0); return true;
+}
 $("bigPrev").onclick = () => showBig(bigList, bigAt - 1);
 $("bigNext").onclick = () => showBig(bigList, bigAt + 1);
 $("big").addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
