@@ -74,6 +74,13 @@
 #bigOdai{position:absolute;left:0;right:0;bottom:0;padding:26px 16px calc(14px + env(safe-area-inset-bottom));color:#fff;font-size:13px;line-height:1.5;white-space:pre-wrap;max-height:30%;overflow:auto;background:linear-gradient(transparent,rgba(0,0,0,.8) 35%)}
 #bigOdai:empty{display:none}
 .body.clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .fx { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fx button { background: var(--chip); border: none; border-radius: 999px; padding: 7px 12px; font-size: 14px; }
+  .fxrow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+  #fxPanel { margin-top: 8px; } #fxPanel > button { margin: 8px 8px 0 0; }
+  .fxrow b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #neg, #fxBody { min-height: 64px; }
+  #fxBody { min-height: 110px; }
 </style>
 </head>
 <body>
@@ -91,14 +98,24 @@
 
     <div class="card" id="fOne">
       <textarea id="odai" placeholder="日本語でそのまま書けばOK&#10;例）海辺で振り返って笑う女の人、白いワンピース、夕方"></textarea>
+      <div class="row"><span class="sub grow">固定セット（タップで入る）</span><button id="fxOpen">✏️ 編集</button></div>
+      <div class="fx" id="fxChips"></div>
+      <div id="fxPanel" hidden></div>
+      <div class="sub" style="margin-top:8px">入れたくないもの（ネガティブ）</div>
+      <textarea id="neg" placeholder="例）メガネ、帽子、手が変"></textarea>
+      <div class="sub" style="margin-top:8px">同じ文で頼んだとき</div>
+      <div class="seg" id="sameSeg"><button data-s="0">毎回変える</button><button data-s="1">内容をそろえる</button><button data-s="2">絵も同じ</button></div>
       <div class="row"><span class="sub">枚数</span><input id="count" type="number" min="1" max="200" value="4" style="width:80px">
         <div class="seg grow"><button id="mNow" class="on">今すぐ</button><button id="mNight">寝てる間に</button></div></div>
       <button id="send" class="main">頼む</button>
       <details class="help"><summary>ⓘ 書き方・しくみ</summary>
-        PC が1分ごとに見て作ります（PC の電源が入っているとき）。日本語は PC の中でタグに変えます。<br>
+        PC が1分ごとに見て作ります（PC の電源が入っているとき）。日本語は PC の中の AI が英語のタグに訳し、書いていない服や場所も補います。英語のタグで書けば訳さずそのまま使います。<br>
+        ・毎回変える … 訳も絵も毎回ちがう<br>
+        ・内容をそろえる … 訳は同じ、ポーズや構図だけ変わる<br>
+        ・絵も同じ … 同じ文・同じ設定なら同じ絵。文を少し変えて比べたいとき<br>
         ・空の行で区切ると別々の絵として頼めます<br>
         ・「おまかせ 5 雨の日のカフェ」→ 違う場面を5つ<br>
-        ・「@名前」→ PC の固定セット（人物・服・場所）が入る<br>
+        ・「@名前」→ 固定セット（人物・服・場所）が入る。直すと約1分で PC に反映<br>
         ・「寝てる間に」は「寝る前に押す」と一緒に作ります。できた絵は「できたもの」と PC の yoru_gen\出力 に入ります。
       </details>
     </div>
@@ -180,6 +197,66 @@ $("mNight").onclick = () => setMode("夜");
 setMode(mode);
 const draft = ls("yoru_draft"); if (draft) $("odai").value = draft;
 $("odai").oninput = () => ls("yoru_draft", $("odai").value);
+$("neg").value = ls("yoru_neg") || "";
+$("neg").oninput = () => ls("yoru_neg", $("neg").value);
+let same = 1;
+function setSame(n) { same = n; ls("yoru_same", String(n)); for (const b of $("sameSeg").children) b.classList.toggle("on", +b.dataset.s === n); }
+for (const b of $("sameSeg").children) b.onclick = () => setSame(+b.dataset.s);
+{ const v = ls("yoru_same"); setSame(["0", "1", "2"].includes(v) ? +v : 1); }
+
+// ---------- 固定セット（@名前）。中身は PC の 固定\ と同期（fixed_sync.py） ----------
+let fixed = [], fxEdit = null; // fxEdit: null=一覧 / {old, name, body}
+async function loadFixed() {
+  try { fixed = (await rpc("yoru_fixed_list", { token: token() })) || []; } catch { return; }
+  drawFixed();
+}
+function drawFixed() {
+  $("fxChips").innerHTML = fixed.map((f, i) => `<button data-i="${i}">@${esc(f.name)}</button>`).join("") || '<span class="sub">まだありません</span>';
+  for (const b of $("fxChips").querySelectorAll("button")) b.onclick = () => {
+    const t = $("odai"), a = t.selectionStart ?? t.value.length, pre = t.value.slice(0, a);
+    const ins = (pre && !/\s$/.test(pre) ? " " : "") + "@" + fixed[+b.dataset.i].name + " ";
+    t.value = pre + ins + t.value.slice(t.selectionEnd ?? a);
+    t.selectionStart = t.selectionEnd = a + ins.length; t.oninput();
+  };
+  if ($("fxPanel").hidden || fxEdit) return;
+  $("fxPanel").innerHTML = fixed.map((f, i) => `<div class="fxrow"><b>@${esc(f.name)}</b>${f.synced ? "" : '<span class="chip">PC に反映待ち</span>'}<button data-i="${i}">直す</button></div>`).join("")
+    + '<div class="row"><button id="fxNew" class="grow">＋ 新しく作る</button></div>';
+  for (const b of $("fxPanel").querySelectorAll("[data-i]")) b.onclick = () => { const f = fixed[+b.dataset.i]; editFixed({ old: f.name, name: f.name, body: f.body }); };
+  $("fxNew").onclick = () => editFixed({ old: null, name: "", body: "" });
+}
+function editFixed(f) {
+  fxEdit = f;
+  $("fxPanel").innerHTML = `<div class="sub">名前</div><input id="fxName" maxlength="40" placeholder="例）いつもの服">
+    <div class="sub" style="margin-top:8px">中身（毎回そのまま入る。英語のタグがおすすめ）</div><textarea id="fxBody" maxlength="4000" placeholder="white dress, straw hat"></textarea>
+    <div class="row"><button id="fxSave" class="main grow">保存</button><button id="fxBack">やめる</button>${f.old ? '<button id="fxDel">削除</button>' : ""}</div>`;
+  $("fxName").value = f.name; $("fxBody").value = f.body;
+  $("fxBack").onclick = () => { fxEdit = null; drawFixed(); };
+  $("fxSave").onclick = async () => {
+    const name = $("fxName").value.trim().replace(/^[@＠]/, "");
+    const body = $("fxBody").value.split("\n").map((x) => x.trim().replace(/,+$/, "")).filter(Boolean).join(", ");
+    $("fxSave").disabled = true;
+    try {
+      await rpc("yoru_fixed_save", { token: token(), name, body, old: f.old });
+      fxEdit = null; toast("保存しました（約1分で PC に反映）"); await loadFixed();
+    } catch (e) {
+      const m = String(e.message);
+      toast(e.invalid ? "合言葉がちがいます" : /bad name/.test(m) ? "名前に空白や記号（: @ # 、。）は使えません" : /bad body/.test(m) ? "中身が空か、長すぎます" : /exists/.test(m) ? "その名前はもうあります" : "保存できませんでした");
+      if ($("fxSave")) $("fxSave").disabled = false;
+    }
+  };
+  if (f.old) $("fxDel").onclick = async () => {
+    const b = $("fxDel");
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "本当に削除"; return; }
+    try { await rpc("yoru_fixed_del", { token: token(), name: f.old }); fxEdit = null; toast("削除しました"); await loadFixed(); }
+    catch { toast("削除できませんでした"); }
+  };
+}
+$("fxOpen").onclick = () => {
+  const p = $("fxPanel"); p.hidden = !p.hidden; fxEdit = null;
+  $("fxOpen").textContent = p.hidden ? "✏️ 編集" : "とじる";
+  if (!p.hidden) { drawFixed(); loadFixed(); }
+};
+loadFixed();
 
 // 作品のリスト（使った作品を覚える。最後に使ったものが一番上）
 const NEW = "__new__";
@@ -203,7 +280,7 @@ $("send").onclick = async () => {
   const parts = text.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
   const count = Math.max(1, Math.min(200, +$("count").value || 4));
   try {
-    for (const p of parts) await rpc("yoru_add", { token: token(), odai: p, count, mode });
+    for (const p of parts) await rpc("yoru_add2", { token: token(), odai: p, count, mode, neg: $("neg").value.trim() || null, same });
     $("odai").value = ""; storage(() => localStorage.removeItem("yoru_draft"));
     toast(mode === "今すぐ" ? `${parts.length}件 頼みました（5分以内に開始）` : `${parts.length}件 寝てる間の分に入れました`);
     load();
@@ -269,7 +346,7 @@ function again(r) {
     $("mgPages").value = w.slice(1).filter((x) => /^[pP]?\d+$/.test(x)).join(" ");
     $("mgNote").value = w.slice(1).filter((x) => !/^[pP]?\d+$/.test(x)).join(" ");
     kind("manga");
-  } else { $("odai").value = r.odai; $("count").value = r.count; kind("one"); }
+  } else { $("odai").value = r.odai; $("count").value = r.count; $("neg").value = r.neg || ""; $("neg").oninput(); setSame(r.same || 0); kind("one"); }
   tab("ask"); toast("入れました。直して「頼む」で送れます");
 }
 
