@@ -81,6 +81,26 @@
   .fxrow b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   #neg, #fxBody { min-height: 64px; }
   #fxBody { min-height: 110px; }
+  /* ◆ホーム以外のタブ（2026-12-26 ブルアカ風。元は tools/home_chara/ui/tabs.css、入れるのは ui/tabs.py） */
+  html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  html.embed { --navy: #22406b; --cy: #2fb4f0; --ye: #ffe14a; --hd: #dff1fc; --bt: #fff; --btl: #b9d9ec; --btt: #22406b; }
+  @media (prefers-color-scheme: dark) { html.embed { --hd: #22415f; --bt: #21324a; --btl: #3d5a7a; --btt: #dcedfa; } }
+  html.embed .card { border: 0; border-radius: 10px; background: var(--card); box-shadow: 0 2px 8px rgba(30, 70, 120, .16); overflow: clip; }
+  html.embed .card > h2:first-child, html.embed .card > .row:first-child:has(> h2, > b.grow) { margin: -14px -16px 8px; padding: 9px 14px; min-height: 42px; box-sizing: border-box; background: linear-gradient(90deg, var(--hd), transparent); border-bottom: 2px solid color-mix(in srgb, var(--cy) 45%, transparent); }
+  html.embed .card > .row:first-child > h2 { margin: 0; }
+  html.embed button:not(.main):not(.sel):not(.on) { color: var(--btt); }
+  html.embed button { font-weight: 700; transition: transform .08s; }
+  html.embed button:active { transform: scale(.96); }
+  html.embed button.main, html.embed .main { position: relative; isolation: isolate; color: #17375f; font-weight: 800; background: none; border: 0; box-shadow: none; }
+  html.embed button.main::before, html.embed .main::before { content: ""; position: absolute; inset: 0 5px; z-index: -1; transform: skewX(-9deg); border-radius: 7px; background: linear-gradient(100deg, #93e6ff, #5ccdfb); border-bottom: 4px solid #2a9fdc; box-shadow: 0 3px 8px rgba(30, 110, 170, .28); }
+  html.embed input:not([type=range]):not([type=checkbox]):not([type=radio]), html.embed textarea, html.embed select { border-radius: 8px; }
+  html.embed input:focus, html.embed textarea:focus { outline: 0; border-color: var(--cy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cy) 25%, transparent); }
+  html.embed button.sel:not(.mc):not(.tabs *):not(#subtabs *), html.embed button.on { color: #fff; background: #2b4c7d; border-color: #2b4c7d; }
+  .embed .card { padding: 14px 16px; }
+  .embed button { border-radius: 8px; }
+  #bigImg { -webkit-touch-callout: default; }
+  /* ◆ここまで */
 </style>
 </head>
 <body>

@@ -265,6 +265,42 @@
   .mRow b { font-size: 16px; text-align: right; } .mRow .pc { font-size: 12px; text-align: right; color: var(--sub); }
   .mRow .br { grid-column: 2 / 5; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--track); overflow: hidden; } .mRow .br div { height: 100%; border-radius: 3px; background: var(--c); }
   .mRow.zero { color: var(--sub); } .mRow.zero i { opacity: .35; } .mRow.zero b { font-weight: 400; } .mRow.zero .br { display: none; }
+  /* ◆ホーム以外のタブ（2026-12-26 ブルアカ風。元は tools/home_chara/ui/tabs.css、入れるのは ui/tabs.py） */
+  html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  body:not(.home) { --navy: #22406b; --cy: #2fb4f0; --ye: #ffe14a; --hd: #dff1fc; --bt: #fff; --btl: #b9d9ec; --btt: #22406b; }
+  @media (prefers-color-scheme: dark) { body:not(.home) { --hd: #22415f; --bt: #21324a; --btl: #3d5a7a; --btt: #dcedfa; } }
+  body:not(.home) .card { border: 0; border-radius: 10px; background: var(--card); box-shadow: 0 2px 8px rgba(30, 70, 120, .16); overflow: clip; }
+  body:not(.home) .card > h2:first-child, body:not(.home) .card > .row:first-child:has(> h2, > b.grow) { margin: -14px -16px 8px; padding: 9px 14px; min-height: 42px; box-sizing: border-box; background: linear-gradient(90deg, var(--hd), transparent); border-bottom: 2px solid color-mix(in srgb, var(--cy) 45%, transparent); }
+  body:not(.home) .card > .row:first-child > h2 { margin: 0; }
+  body:not(.home) button:not(.main):not(.sel):not(.on) { color: var(--btt); }
+  body:not(.home) button { font-weight: 700; transition: transform .08s; }
+  body:not(.home) button:active { transform: scale(.96); }
+  body:not(.home) button.main, body:not(.home) .main { position: relative; isolation: isolate; color: #17375f; font-weight: 800; background: none; border: 0; box-shadow: none; }
+  body:not(.home) button.main::before, body:not(.home) .main::before { content: ""; position: absolute; inset: 0 5px; z-index: -1; transform: skewX(-9deg); border-radius: 7px; background: linear-gradient(100deg, #93e6ff, #5ccdfb); border-bottom: 4px solid #2a9fdc; box-shadow: 0 3px 8px rgba(30, 110, 170, .28); }
+  body:not(.home) input:not([type=range]):not([type=checkbox]):not([type=radio]), body:not(.home) textarea, body:not(.home) select { border-radius: 8px; }
+  body:not(.home) input:focus, body:not(.home) textarea:focus { outline: 0; border-color: var(--cy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cy) 25%, transparent); }
+  body:not(.home) button.sel:not(.mc):not(.tabs *):not(#subtabs *), body:not(.home) button.on { color: #fff; background: #2b4c7d; border-color: #2b4c7d; }
+  body:not(.home) .card > h2:first-child:not([style*="center"]) { padding-left: 28px; }
+  body:not(.home) .card > h2:first-child:not([style*="center"])::before { left: 14px; top: 25%; bottom: 25%; }
+  body:not(.home) main label[style*="background:var(--acc)"] { color: #17375f !important; background: linear-gradient(100deg, #93e6ff, #5ccdfb) !important; border-radius: 8px !important; box-shadow: 0 4px 0 #2a9fdc !important; font-weight: 800; }
+  body:not(.home)::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(120deg, transparent 58%, rgba(255,255,255,.55) 58% 70%, transparent 70%), linear-gradient(60deg, transparent 72%, rgba(120,200,245,.16) 72%), linear-gradient(180deg, #d9eefb, #f3f9fd 55%, #e3f2fb); }
+  body:not(.home) #hdRow { position: relative; isolation: isolate; margin: 4px 6px 2px; padding: 9px 16px 11px 18px; color: #fff; }
+  body:not(.home) #hdRow::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-10deg); border-radius: 5px; background: linear-gradient(100deg, #2b4c7d, #3b6296); border-bottom: 4px solid var(--cy); box-shadow: 0 2px 7px rgba(30, 70, 120, .3); }
+  body:not(.home) #title { color: #fff; font-size: 22px; padding-left: 0; }
+  body:not(.home) #title::before { display: none; }
+  body:not(.home) #title::after { color: var(--ye); font-size: 13px; }
+  body:not(.home) #hdRow .sub { color: #d5e6f6; }
+  body:not(.home) #hdRow button { color: #22406b; background: #fff; border: 0; border-radius: 6px; }
+  body:not(.home) #subtabs { gap: 8px; margin-left: -12px; margin-right: -12px; padding: 8px 18px 9px; background: color-mix(in srgb, var(--hd) 82%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 0; box-shadow: none; }
+  body:not(.home) #subtabs button { position: relative; isolation: isolate; flex: 1 0 auto; min-height: 40px; padding: 0 15px; border: 0; background: none; box-shadow: none; font-size: 14px; }
+  body:not(.home) #subtabs button::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-12deg); border-radius: 5px; background: var(--bt); border-bottom: 3px solid var(--btl); box-shadow: 0 2px 5px rgba(30, 70, 120, .16); }
+  body:not(.home) #subtabs button.sel { color: #fff; }
+  body:not(.home) #subtabs button.sel::before { background: linear-gradient(100deg, #2b4c7d, #3b6296); border-bottom-color: var(--ye); }
+  body:not(.home) main button.small:not(.sel), body:not(.home) main .card button:not(.main):not(.sel):not([style*="background"]) { border-color: var(--btl); }
+  body:not(.home) main > h2 { color: var(--btt); font-weight: 800; }
+  @media (prefers-color-scheme: dark) { body:not(.home)::before { background: linear-gradient(120deg, transparent 58%, rgba(90,160,220,.07) 58% 70%, transparent 70%), linear-gradient(180deg, #13233a, #0f1826 60%); } }
+  /* ◆ここまで */
 </style>
 </head>
 <body>
