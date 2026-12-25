@@ -68,6 +68,11 @@
     padding: 13px 24px; font: inherit; font-size: 15px; font-weight: 800; color: #fff; background: #1b9fe0; white-space: nowrap; }
   #big .home:active { transform: scale(.95); } #big .home:disabled { opacity: .6; }
   [hidden] { display: none !important; }
+.odai{font-size:15.5px;font-weight:700;line-height:1.5}
+.meta{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:12px;margin:4px 0 8px}
+.more.gone{width:100%;margin:4px 0 12px}
+#bigOdai{position:absolute;left:0;right:0;bottom:0;padding:26px 16px calc(14px + env(safe-area-inset-bottom));color:#fff;font-size:13px;line-height:1.5;white-space:pre-wrap;max-height:30%;overflow:auto;background:linear-gradient(transparent,rgba(0,0,0,.8) 35%)}
+#bigOdai:empty{display:none}
 .body.clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 </style>
 </head>
@@ -123,7 +128,7 @@
   </div>
 </main>
 <div id="toast"></div>
-<div id="big"><img id="bigImg" alt=""><div class="cnt" id="bigCnt"></div><span class="x" id="bigX">×</span>
+<div id="big"><img id="bigImg" alt=""><div id="bigOdai"></div><div class="cnt" id="bigCnt"></div><span class="x" id="bigX">×</span>
   <button class="home" id="bigHome" hidden>ホームに立たせる</button>
   <span id="bigPrev" class="nav" style="left:0">‹</span><span id="bigNext" class="nav" style="right:0">›</span></div>
 <script>
@@ -234,20 +239,20 @@ function imgAuto() {
 }
 // お題ごとの開きぐあいを覚える（1分ごとの更新で閉じないように）。key は お題、first は最初に見せる枚数
 const opened = new Set();
-function thumbs(urls, key, first) {
+function thumbs(urls, key, first, odai = "") {
   if (!imgAuto() && !opened.has("s" + key)) {
     const b = document.createElement("button"); b.className = "more"; b.style.width = "100%";
     b.textContent = `📷 ${urls.length}枚 タップで表示`;
-    b.onclick = () => { opened.add("s" + key); b.replaceWith(thumbsNow(urls, key, first)); };
+    b.onclick = () => { opened.add("s" + key); b.replaceWith(thumbsNow(urls, key, first, odai)); };
     return b;
   }
-  return thumbsNow(urls, key, first);
+  return thumbsNow(urls, key, first, odai);
 }
-function thumbsNow(urls, key, first) {
+function thumbsNow(urls, key, first, odai = "") {
   const grid = document.createElement("div"); grid.className = "grid";
   const n = urls.length;
   const add = (from, to) => { for (let i = from; i < to; i++) {
-    const im = document.createElement("img"); im.loading = "lazy"; im.src = urls[i]; im.onclick = () => showBig(urls, i);
+    const im = document.createElement("img"); im.loading = "lazy"; im.src = urls[i]; im.onclick = () => showBig(urls, i, odai);
     grid.insertBefore(im, grid.querySelector(".more")); } };
   if (opened.has("a" + key)) first = n;
   if (n > first) { const m = document.createElement("button"); m.className = "more"; m.textContent = `ほか ${n - first}枚を見る`;
@@ -272,12 +277,14 @@ function card(item) {
   const el = document.createElement("div"); el.className = "card";
   if (item.r) {
     const r = item.r, g = item.g;
-    el.innerHTML = `<div class="bar"><span class="chip">${ICON[r.status] || ""} ${esc(r.status)}</span>
-      <span class="chip">${r.mode === "漫画" ? "📖 漫画" : r.mode === "夜" ? "🌙 寝てる間に" : "🖼 今すぐ"}</span>
-      ${r.mode === "漫画" ? "" : `<span class="chip">${r.count}枚</span>`}<span class="sub">${fmt(r.at)}${r.done_at ? " → " + fmt(r.done_at) : ""}</span></div>
-      <div class="body clip">${esc(r.odai)}</div>${r.result && !(g && r.status === "完了") ? `<div class="sub">${esc(r.result)}</div>` : ""}`;
+    // 見出し＝お題、すぐ下＝その絵（2026-12-26 本人「絵とプロンプトがわかりやすく並んでる状態に」）
+    const have = g ? g.items.length : 0;
+    el.innerHTML = `<div class="body clip odai">${esc(r.odai)}</div>
+      <div class="meta">${r.status === "完了" ? "" : `<span class="chip">${ICON[r.status] || ""} ${esc(r.status)}</span>`}<span>${r.mode === "漫画" ? "📖 漫画・" : r.mode === "夜" ? "🌙 " : ""}${
+        r.mode === "漫画" ? `${have}枚` : have && have < r.count ? `${have}/${r.count}枚` : `${r.count}枚`}・${fmt(r.at)}</span></div>${
+      r.result && !(g && r.status === "完了") ? `<div class="sub">${esc(r.result)}</div>` : ""}`;
     const body = el.querySelector(".body"); body.onclick = () => body.classList.toggle("clip");
-    if (g && g.items.length) el.appendChild(thumbs(g.items.map((x) => x.url), item.key, item.first));
+    if (g && g.items.length) el.appendChild(thumbs(g.items.map((x) => x.url), item.key, item.first, r.odai));
     const bar = document.createElement("div"); bar.className = "bar";
     bar.innerHTML = `<button class="again">🔁 もう一回</button>${r.status === "待ち" ? '<button class="del">取り消す</button>' : ""}`;
     bar.querySelector(".again").onclick = () => again(r);
@@ -304,6 +311,8 @@ function splitGroups(gs) {
   return out;
 }
 
+const goneBtn = document.createElement("button"); goneBtn.className = "more gone";
+goneBtn.onclick = () => { opened.has("gone") ? opened.delete("gone") : opened.add("gone"); render(); };
 let cards = new Map();   // key → { sig, el }。中身が同じカードは作り直さない
 function render() {
   if (!loaded) return;
@@ -321,13 +330,18 @@ function render() {
     items.push({ key: "g" + g.grp, g, at: g.at, sub: g.sub, manga: /^漫画/.test(g.grp) });
   items.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0) || b.sub - a.sub);
   const shown = items.filter((x) => filt === "all" || (filt === "manga") === x.manga);
+  // 絵がもう無い「完了」（7日で消える）は、絵つきのカードにまざらないよう下に1行でたたむ
+  const gone = shown.filter((x) => x.r && !x.g && x.r.status === "完了" && Date.now() - new Date(x.r.done_at || x.r.at) > 3600e3);
+  const live = shown.filter((x) => !gone.includes(x)), rows = opened.has("gone") ? live.concat(gone) : live;
   const next = new Map(), auto = imgAuto(); let top = true;
-  for (const x of shown) {
+  for (const x of rows) {
     x.first = top ? 6 : 3; if (x.g) top = false;   // いちばん新しいお題は2段、あとは1段
     const sig = JSON.stringify([auto, x.first, x.r, x.g]), old = cards.get(x.key);
     next.set(x.key, old && old.sig === sig ? old : { sig, el: card(x) });
   }
-  const els = [...next.values()].map((c) => c.el), cur = $("list").children;
+  const els = [...next.values()].map((c) => c.el);
+  if (gone.length) { goneBtn.textContent = opened.has("gone") ? "絵が消えた頼みを閉じる" : `絵が消えた頼み ${gone.length}件（7日たつと消えます）`; els.splice(live.length, 0, goneBtn); }
+  const cur = $("list").children;
   cards = next;
   if (!els.length) $("list").innerHTML = '<div class="sub">まだありません</div>';
   else if (els.length !== cur.length || els.some((e, i) => e !== cur[i])) $("list").replaceChildren(...els);
@@ -350,7 +364,7 @@ $("imgAuto").onchange = (e) => { storage(() => localStorage.setItem(IMG_KEY, e.t
 
 // ---------- 大きく見る（左右にスワイプ） ----------
 let bigList = [], bigAt = 0, sx = null;
-function showBig(list, i) { bigList = list; bigAt = (i + list.length) % list.length; $("bigImg").src = bigList[bigAt];
+function showBig(list, i, odai) { if (odai != null) $("bigOdai").textContent = odai; bigList = list; bigAt = (i + list.length) % list.length; $("bigImg").src = bigList[bigAt];
   $("bigCnt").textContent = `${bigAt + 1} / ${bigList.length}`; $("big").style.display = "flex"; }
 $("big").onclick = (e) => { if (e.target.classList.contains("nav")) return; $("big").style.display = "none"; };
 // ホーム（kibun.html）の「自分の絵」に入れる。同じ端末の IndexedDB だけに保存する
