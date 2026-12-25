@@ -68,6 +68,7 @@
     padding: 13px 24px; font: inherit; font-size: 15px; font-weight: 800; color: #fff; background: #1b9fe0; white-space: nowrap; }
   #big .home:active { transform: scale(.95); } #big .home:disabled { opacity: .6; }
   [hidden] { display: none !important; }
+.body.clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 </style>
 </head>
 <body>
@@ -117,7 +118,7 @@
       <button id="reload" style="flex:none">🔄</button></div>
     <div class="sub">絵は7日で消えます（PC には残ります）</div>
     <!-- 2026-12-12 本人「4G のときに写真をロードするとギガを使うから考慮して」→ ふだんはタップで読む。Wi-Fi とわかるときと、この切りかえを ON にしたときだけ自動 -->
-    <label class="sub" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="imgAuto"> 写真をいつも自動で読む（Wi-Fi のときだけ ON がおすすめ）</label>
+    <label class="sub" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="imgAuto" style="width:auto;flex:none"> 写真をいつも自動で読む（Wi-Fi のときだけ ON がおすすめ）</label>
     <div id="list" style="display:flex;flex-direction:column;gap:12px"><div class="sub">読みこみ中…</div></div>
   </div>
 </main>
@@ -231,23 +232,26 @@ function imgAuto() {
   const c = navigator.connection;   // iPhone の Safari にはない → タップで読む
   return !!(c && c.type === "wifi" && !c.saveData);
 }
-function thumbs(urls) {
-  if (!imgAuto()) {
+// お題ごとの開きぐあいを覚える（1分ごとの更新で閉じないように）。key は お題、first は最初に見せる枚数
+const opened = new Set();
+function thumbs(urls, key, first) {
+  if (!imgAuto() && !opened.has("s" + key)) {
     const b = document.createElement("button"); b.className = "more"; b.style.width = "100%";
     b.textContent = `📷 ${urls.length}枚 タップで表示`;
-    b.onclick = () => b.replaceWith(thumbsNow(urls));
+    b.onclick = () => { opened.add("s" + key); b.replaceWith(thumbsNow(urls, key, first)); };
     return b;
   }
-  return thumbsNow(urls);
+  return thumbsNow(urls, key, first);
 }
-function thumbsNow(urls) {
+function thumbsNow(urls, key, first) {
   const grid = document.createElement("div"); grid.className = "grid";
-  const n = urls.length, first = 6;
+  const n = urls.length;
   const add = (from, to) => { for (let i = from; i < to; i++) {
     const im = document.createElement("img"); im.loading = "lazy"; im.src = urls[i]; im.onclick = () => showBig(urls, i);
     grid.insertBefore(im, grid.querySelector(".more")); } };
+  if (opened.has("a" + key)) first = n;
   if (n > first) { const m = document.createElement("button"); m.className = "more"; m.textContent = `ほか ${n - first}枚を見る`;
-    m.onclick = () => { add(first, n); m.remove(); }; grid.appendChild(m); }
+    m.onclick = () => { opened.add("a" + key); add(first, n); m.remove(); }; grid.appendChild(m); }
   add(0, Math.min(first, n));
   return grid;
 }
@@ -271,9 +275,9 @@ function card(item) {
     el.innerHTML = `<div class="bar"><span class="chip">${ICON[r.status] || ""} ${esc(r.status)}</span>
       <span class="chip">${r.mode === "漫画" ? "📖 漫画" : r.mode === "夜" ? "🌙 寝てる間に" : "🖼 今すぐ"}</span>
       ${r.mode === "漫画" ? "" : `<span class="chip">${r.count}枚</span>`}<span class="sub">${fmt(r.at)}${r.done_at ? " → " + fmt(r.done_at) : ""}</span></div>
-      <div class="body">${esc(r.odai)}</div>${r.result ? `<div class="sub">${esc(r.result)}</div>` : ""}`;
-    if (g && g.items.length) el.appendChild(thumbs(g.items.map((x) => x.url)));
-    else if (r.mode !== "漫画" && r.status === "完了") el.insertAdjacentHTML("beforeend", `<div class="sub">絵は下の「夜の絵」のまとまりに入っています</div>`);
+      <div class="body clip">${esc(r.odai)}</div>${r.result && !(g && r.status === "完了") ? `<div class="sub">${esc(r.result)}</div>` : ""}`;
+    const body = el.querySelector(".body"); body.onclick = () => body.classList.toggle("clip");
+    if (g && g.items.length) el.appendChild(thumbs(g.items.map((x) => x.url), item.key, item.first));
     const bar = document.createElement("div"); bar.className = "bar";
     bar.innerHTML = `<button class="again">🔁 もう一回</button>${r.status === "待ち" ? '<button class="del">取り消す</button>' : ""}`;
     bar.querySelector(".again").onclick = () => again(r);
@@ -283,21 +287,50 @@ function card(item) {
   } else {
     const g = item.g;
     el.innerHTML = `<div class="bar"><span class="chip">🖼 ${esc(g.grp)}</span><span class="sub">${g.items.length}枚</span></div>`;
-    el.appendChild(thumbs(g.items.map((x) => x.url)));
+    el.appendChild(thumbs(g.items.map((x) => x.url), item.key, item.first));
   }
   return el;
 }
 
+// 「夜の絵」はお題（ファイル名の頭の番号）ごとに分ける。1枚絵は新しい絵を先頭に、漫画はコマの順のまま
+function splitGroups(gs) {
+  const out = [];
+  for (const g of gs) {
+    if (!/^夜の絵/.test(g.grp)) { out.push({ ...g, sub: 0 }); continue; }
+    const by = new Map();
+    for (const it of g.items) { const k = (String(it.name).match(/^(\d{3})_/) || [])[1] || "0"; if (!by.has(k)) by.set(k, []); by.get(k).push(it); }
+    for (const [k, items] of by) out.push({ ...g, grp: by.size > 1 ? `${g.grp} #${k}` : g.grp, items: items.slice().reverse(), sub: +k });
+  }
+  return out;
+}
+
+let cards = new Map();   // key → { sig, el }。中身が同じカードは作り直さない
 function render() {
   if (!loaded) return;
-  const byReq = new Map(groups.filter((g) => g.req_id != null).map((g) => [Number(g.req_id), g]));
-  const items = reqs.map((r) => ({ r, g: byReq.get(Number(r.id)), at: r.done_at || r.at, manga: r.mode === "漫画" }));
-  for (const g of groups) if (g.req_id == null || !reqs.some((r) => Number(r.id) === Number(g.req_id)))
-    items.push({ g, at: g.at, manga: /^漫画/.test(g.grp) });
-  items.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
+  const gs = splitGroups(groups), byReq = new Map(), ids = new Set(reqs.map((r) => Number(r.id)));
+  for (const g of gs) if (g.req_id != null) {
+    const id = Number(g.req_id), o = byReq.get(id);
+    if (!o) byReq.set(id, { ...g });
+    else if (new Date(g.at) > new Date(o.at) || (g.at === o.at && g.sub > o.sub)) byReq.set(id, { ...g, items: g.items.concat(o.items) });
+    else o.items = o.items.concat(g.items);
+  }
+  // 並びは、いちばん新しい絵ができた時刻（絵がまだなければ頼みの時刻）
+  const items = reqs.map((r) => { const g = byReq.get(Number(r.id));
+    return { key: "r" + r.id, r, g, at: g ? g.at : r.done_at || r.at, sub: 0, manga: r.mode === "漫画" }; });
+  for (const g of gs) if (g.req_id == null || !ids.has(Number(g.req_id)))
+    items.push({ key: "g" + g.grp, g, at: g.at, sub: g.sub, manga: /^漫画/.test(g.grp) });
+  items.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0) || b.sub - a.sub);
   const shown = items.filter((x) => filt === "all" || (filt === "manga") === x.manga);
-  $("list").innerHTML = shown.length ? "" : '<div class="sub">まだありません</div>';
-  for (const x of shown) $("list").appendChild(card(x));
+  const next = new Map(), auto = imgAuto(); let top = true;
+  for (const x of shown) {
+    x.first = top ? 6 : 3; if (x.g) top = false;   // いちばん新しいお題は2段、あとは1段
+    const sig = JSON.stringify([auto, x.first, x.r, x.g]), old = cards.get(x.key);
+    next.set(x.key, old && old.sig === sig ? old : { sig, el: card(x) });
+  }
+  const els = [...next.values()].map((c) => c.el), cur = $("list").children;
+  cards = next;
+  if (!els.length) $("list").innerHTML = '<div class="sub">まだありません</div>';
+  else if (els.length !== cur.length || els.some((e, i) => e !== cur[i])) $("list").replaceChildren(...els);
 }
 
 async function load() {
