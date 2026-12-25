@@ -3,8 +3,8 @@
   "short_name": "マイホーム",
   "start_url": "./kibun.html",
   "display": "standalone",
-  "background_color": "#eaf4fc",
-  "theme_color": "#eaf4fc",
+  "background_color": "#0a0a0e",
+  "theme_color": "#0a0a0e",
   "icons": [
     { "src": "kibun_icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "kibun_icon_maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
