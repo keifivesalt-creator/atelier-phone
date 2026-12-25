@@ -2375,10 +2375,10 @@ function drawPace() {
 }
 // ===== 🏠 ホーム（2026-12-25 作り直し・ソシャゲ風）。元は tools/home_chara/ui/home.js（build.py で入る）=====
 // 絵は chara/〇〇.webp（体）＋ 〇〇_表情.webp（顔だけの小さい差分）。動きは WebGL で絵の網目を曲げている（Live2D 風）
-const HM_META = {"gin_a":{"w":535,"h":1192,"fx":0.5327,"fy":0.1544,"chin":0.2466,"ex":{"me":[184,133],"kuchi":[242,234],"egao":[185,136],"tere":[184,136],"bikkuri":[183,135]}},"gin_b":{"w":480,"h":1176,"fx":0.4646,"fy":0.1509,"chin":0.2364,"ex":{"me":[125,122],"kuchi":[200,222],"egao":[123,121],"tere":[125,122],"bikkuri":[127,121]}},"gin_c":{"w":755,"h":1178,"fx":0.4801,"fy":0.1549,"chin":0.2377,"ex":{"me":[262,130],"kuchi":[336,232],"egao":[264,129],"tere":[264,129],"bikkuri":[264,129]}},"cream_a":{"w":621,"h":1176,"fx":0.5008,"fy":0.1454,"chin":0.2364,"ex":{"me":[210,120],"kuchi":[281,218],"egao":[212,122],"tere":[215,122],"bikkuri":[214,122]}},"kuro_a":{"w":486,"h":1197,"fx":0.5576,"fy":0.1587,"chin":0.2498,"ex":{"me":[180,144],"kuchi":[235,239],"egao":[179,144],"tere":[180,145],"bikkuri":[180,145]}},"kuro_b":{"w":496,"h":1190,"fx":0.5343,"fy":0.1605,"chin":0.2487,"ex":{"me":[175,138],"kuchi":[223,237],"egao":[171,137],"tere":[171,136],"bikkuri":[172,136]}},"cha_a":{"w":516,"h":1151,"fx":0.5058,"fy":0.1546,"chin":0.2433,"ex":{"me":[169,126],"kuchi":[234,221],"egao":[165,125],"tere":[165,127],"bikkuri":[166,126]}},"kin_a":{"w":723,"h":1207,"fx":0.5436,"fy":0.1773,"chin":0.2891,"ex":{"me":[284,160],"kuchi":[357,269],"egao":[282,162],"tere":[284,166],"bikkuri":[285,161]}}};
+const HM_META = {"gin_a":{"w":535,"h":1192,"fx":0.5327,"fy":0.1544,"chin":0.2466,"ex":{"me":[184,133],"kuchi":[242,234],"egao":[185,136],"tere":[184,136],"bikkuri":[183,135]}},"gin_b":{"w":480,"h":1176,"fx":0.4646,"fy":0.1509,"chin":0.2364,"ex":{"me":[125,122],"kuchi":[200,222],"egao":[123,121],"tere":[125,122],"bikkuri":[127,121]}},"gin_c":{"w":755,"h":1178,"fx":0.4801,"fy":0.1549,"chin":0.2377,"ex":{"me":[262,130],"kuchi":[336,232],"egao":[264,129],"tere":[264,129],"bikkuri":[264,129]}},"cream_a":{"w":621,"h":1176,"fx":0.5008,"fy":0.1454,"chin":0.2364,"ex":{"me":[210,120],"kuchi":[281,218],"egao":[212,122],"tere":[215,122],"bikkuri":[214,122]}},"kuro_a":{"w":486,"h":1197,"fx":0.5576,"fy":0.1587,"chin":0.2498,"ex":{"me":[180,144],"kuchi":[235,239],"egao":[179,144],"tere":[180,145],"bikkuri":[180,145]}},"kuro_b":{"w":496,"h":1190,"fx":0.5343,"fy":0.1605,"chin":0.2487,"ex":{"me":[175,138],"kuchi":[223,237],"egao":[171,137],"tere":[171,136],"bikkuri":[172,136]}},"cha_a":{"w":516,"h":1151,"fx":0.5058,"fy":0.1546,"chin":0.2433,"ex":{"me":[169,126],"kuchi":[234,221],"egao":[165,125],"tere":[165,127],"bikkuri":[166,126]}},"kin_a":{"w":723,"h":1207,"fx":0.5436,"fy":0.1773,"chin":0.2891,"ex":{"me":[284,160],"kuchi":[357,269],"egao":[282,162],"tere":[284,166],"bikkuri":[285,161]}},"gin_d":{"w":796,"h":1193,"fx":0.5232,"fy":0.2112,"chin":0.3261,"ex":{"me":[299,202],"kuchi":[370,316],"egao":[299,201],"tere":[298,200],"bikkuri":[299,195]}},"gin_e":{"w":679,"h":1170,"fx":0.4912,"fy":0.1803,"chin":0.2726,"ex":{"me":[228,155],"kuchi":[310,260],"egao":[226,155],"tere":[226,155],"bikkuri":[227,154]}}};
 // せりふは [文, 表情]。表情: egao=笑顔 tere=照れ bikkuri=驚き（なし=ふつう）
 const HM_CH = [
-  { id: "gin", name: "シズク", en: "SHIZUKU", hc: "#5b7fc7", nori: "クールでやさしい", fuku: [["gin_a", "ニット"], ["gin_b", "ドレス"], ["gin_c", "ジャケット"]], L: {
+  { id: "gin", name: "シズク", en: "SHIZUKU", hc: "#5b7fc7", nori: "クールでやさしい", fuku: [["gin_d", "ブラウス"], ["gin_e", "黒レース"]], L: {
     yonaka: [["まだ起きてたの。……無理はしないで。"], ["夜は静かでいいけど、寝ないと明日がつらいよ。"]], asa: [["おはよう。よく眠れた？", "egao"], ["朝だね。まず水、飲んで。"]],
     hiru: [["お昼、ちゃんと食べた？"], ["少し休憩したら。肩、固まってる。"]], yuu: [["おかえり。今日もおつかれさま。", "egao"], ["日が落ちるの、早いね。"]], yoru: [["今日はどんな日だった？"], ["お風呂、先に入ってきたら。"]],
     kinashi: [["今日の気分、まだ聞いてない。教えて。"]], ki: [["気分、書いてくれたんだ。……ありがとう。", "tere"]],
@@ -2413,7 +2413,7 @@ const HM_JIBUN = { id: "jibun", name: "うちの子", en: "MY CHARA", hc: "#2b9f
 let hmFuku = null, hmJ = null, hmPrev = "", hmIx = 0;
 storage(() => { hmFuku = localStorage.getItem("kibun_home_fuku"); });
 const isJ = (id) => /^jibun(:|$)/.test(id || "");   // 自分の絵の id は "jibun"（昔の1枚）か "jibun:<時刻>-<絵のハッシュ>"
-if (!isJ(hmFuku) && !HM_META[hmFuku]) hmFuku = "gin_a";
+if (!isJ(hmFuku) && !HM_CH.some((c) => c.fuku.some((f) => f[0] === hmFuku))) hmFuku = "gin_d";   // なくなった服（昔の gin_a など）もここで新しい服へ
 const hmWho = () => isJ(hmFuku) ? HM_JIBUN : HM_CH.find((c) => c.fuku.some((f) => f[0] === hmFuku)) || HM_CH[0];
 const hmHour = () => jstNow().getHours();
 
@@ -2514,7 +2514,7 @@ void main(){ uv=p; vec2 q=p; float br=sin(t*1.7);
     if (cur === id) return; cur = id; const my = ++tok;
     try {
       let src = "chara/" + id + ".webp", m = HM_META[id];
-      if (isJ(id)) { await hmJload(); if (my !== tok) return; if (!hmJ.has(id)) { hmFuku = [...hmJ.keys()].pop() || "gin_a"; cur = null; renderHome(); return; } src = hmJurl(id); }
+      if (isJ(id)) { await hmJload(); if (my !== tok) return; if (!hmJ.has(id)) { hmFuku = [...hmJ.keys()].pop() || "gin_d"; cur = null; renderHome(); return; } src = hmJurl(id); }
       const i = await img(src); if (my !== tok) return;
       if (gl) for (const k in tex) gl.deleteTexture(tex[k]);
       M = m || { w: i.naturalWidth, h: i.naturalHeight, fx: .5, fy: .15, chin: .25, ex: {} };
@@ -2580,7 +2580,7 @@ async function hmJadd(bl) {   // 同じ絵がもうあればその id を返す
 }
 async function hmJdel(id) {   // 外したら、となりの絵（なければ最初の子）にする
   const ks = [...hmJ.keys()], i = ks.indexOf(id), b = hmJ.get(id); await hmDb("readwrite", (s) => s.delete(id)); hmJ.delete(id); if (b && b.url) URL.revokeObjectURL(b.url);
-  hmSet(ks[i + 1] || ks[i - 1] || "gin_a");
+  hmSet(ks[i + 1] || ks[i - 1] || "gin_d");
 }
 $("memFile").onchange = async (e) => {
   const fs = [...e.target.files]; e.target.value = ""; let id = "", ng = 0;
