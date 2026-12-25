@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="kibun_icon.png">
 <link rel="manifest" href="kibun.webmanifest">
 <title>マイホーム</title>
+<!--uifont--><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400..900&family=Saira+Semi+Condensed:wght@400;600;700;800&display=swap">
 <style>
   html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   /* 2026-12-09 本人「くまさん（候補 J ミルクティー色）にする。文字のかわいさはいらない、UI だけ」→ 色・形・くまだけ変えた。文字はそのまま */
@@ -132,7 +133,7 @@
   /* 🏠 ホーム（2026-12-25 第4版。本人「UI はブルーアーカイブみたいなやつで」。白・水色・紺の斜めの札）
      元は tools/home_chara/ui/（build.py でここに入る）。直すときは ui/ のほうを直す */
   :root { --navy: #22406b; --cy: #2fb4f0; --ye: #ffe14a; --pk: #1b9fe0; --glass: rgba(255,255,255,.93); --glassL: rgba(255,255,255,.8);
-          --en: "Avenir Next Condensed", "Avenir Next", "Bahnschrift", "Segoe UI", sans-serif; }
+          --en: "Saira Semi Condensed", "M PLUS 1", "Avenir Next Condensed", "Avenir Next", "Bahnschrift", sans-serif; }
   .ico { width: 1em; height: 1em; display: block; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .ico .f { fill: currentColor; fill-opacity: .16; }
   body.home { padding: 0 0 calc(80px + env(safe-area-inset-bottom)); }
@@ -225,9 +226,9 @@
   .memG button.mc { position: relative; aspect-ratio: 222/300; padding: 0; min-height: 0; border: 0; border-radius: 6px; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--hc) 22%, #3a3a44), color-mix(in srgb, var(--hc) 40%, #85858f)); box-shadow: none; color: #fff; text-align: left; opacity: .78; transition: opacity .2s; }
   .mc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
   .mc span { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 9px 8px; font-size: 14px; font-weight: 600; line-height: 1.2; background: linear-gradient(transparent, rgba(8,8,12,.88)); }
-  .mc small { display: block; font: 400 10px/1.4 sans-serif; opacity: .85; }
+  .mc small { display: block; font: 500 10px/1.4 var(--jp); opacity: .85; }
   .memG button.mc.sel { opacity: 1; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--pk); }
-  .mc.sel::after { content: "選択中"; position: absolute; left: 0; top: 0; padding: 4px 8px; font: 600 10px/1.2 sans-serif; color: #fff; background: var(--pk); border-radius: 0 0 6px 0; }
+  .mc.sel::after { content: "選択中"; position: absolute; left: 0; top: 0; padding: 4px 8px; font: 700 10px/1.2 var(--jp); color: #fff; background: var(--pk); border-radius: 0 0 6px 0; }
   .memG button.mc.add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; color: #22406b; opacity: 1; background: #fff; border: 1.5px dashed #8cc9ea; font-size: 12px; font-weight: 500; }
   .mc.add .ico { width: 30px; height: 30px; }
 
@@ -267,6 +268,10 @@
   .mRow.zero { color: var(--sub); } .mRow.zero i { opacity: .35; } .mRow.zero b { font-weight: 400; } .mRow.zero .br { display: none; }
   /* ◆ホーム以外のタブ（2026-12-26 ブルアカ風。元は tools/home_chara/ui/tabs.css、入れるのは ui/tabs.py） */
   html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  :root { --jp: "M PLUS 1", -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; --num: "Saira Semi Condensed", "M PLUS 1", "Avenir Next Condensed", -apple-system, "Hiragino Sans", sans-serif; }
+  html, body { font-family: var(--jp); font-weight: 500; }
+  h1, h2, h3, button { font-feature-settings: "palt"; letter-spacing: .025em; }
+  h1, h2 { font-weight: 800; }
   input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   body:not(.home) { --navy: #22406b; --cy: #2fb4f0; --ye: #ffe14a; --hd: #dff1fc; --bt: #fff; --btl: #b9d9ec; --btt: #22406b; }
   @media (prefers-color-scheme: dark) { body:not(.home) { --hd: #22415f; --bt: #21324a; --btl: #3d5a7a; --btt: #dcedfa; } }
@@ -281,15 +286,17 @@
   body:not(.home) input:not([type=range]):not([type=checkbox]):not([type=radio]), body:not(.home) textarea, body:not(.home) select { border-radius: 8px; }
   body:not(.home) input:focus, body:not(.home) textarea:focus { outline: 0; border-color: var(--cy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cy) 25%, transparent); }
   body:not(.home) button.sel:not(.mc):not(.tabs *):not(#subtabs *), body:not(.home) button.on { color: #fff; background: #2b4c7d; border-color: #2b4c7d; }
+  body:not(.home) :is([style*="font-size:22px"], [style*="font-size:24px"], [style*="font-size:26px"], .clock, .count b, .mTot b) { font-family: var(--num); font-weight: 700 !important; font-variant-numeric: tabular-nums; }
+  #ghText { white-space: nowrap; font-size: 12px !important; letter-spacing: 0; }
   body:not(.home) .card > h2:first-child:not([style*="center"]) { padding-left: 28px; }
   body:not(.home) .card > h2:first-child:not([style*="center"])::before { left: 14px; top: 25%; bottom: 25%; }
   body:not(.home) main label[style*="background:var(--acc)"] { color: #17375f !important; background: linear-gradient(100deg, #93e6ff, #5ccdfb) !important; border-radius: 8px !important; box-shadow: 0 4px 0 #2a9fdc !important; font-weight: 800; }
   body:not(.home)::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(120deg, transparent 58%, rgba(255,255,255,.55) 58% 70%, transparent 70%), linear-gradient(60deg, transparent 72%, rgba(120,200,245,.16) 72%), linear-gradient(180deg, #d9eefb, #f3f9fd 55%, #e3f2fb); }
   body:not(.home) #hdRow { position: relative; isolation: isolate; margin: 4px 6px 2px; padding: 9px 16px 11px 18px; color: #fff; }
   body:not(.home) #hdRow::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-10deg); border-radius: 5px; background: linear-gradient(100deg, #2b4c7d, #3b6296); border-bottom: 4px solid var(--cy); box-shadow: 0 2px 7px rgba(30, 70, 120, .3); }
-  body:not(.home) #title { color: #fff; font-size: 22px; padding-left: 0; }
+  body:not(.home) #title { color: #fff; font-size: 23px; font-weight: 900; padding-left: 0; letter-spacing: .04em; }
   body:not(.home) #title::before { display: none; }
-  body:not(.home) #title::after { color: var(--ye); font-size: 13px; }
+  body:not(.home) #title::after { color: var(--ye); font-size: 14px; letter-spacing: .08em; }
   body:not(.home) #hdRow .sub { color: #d5e6f6; }
   body:not(.home) #hdRow button { color: #22406b; background: #fff; border: 0; border-radius: 6px; }
   body:not(.home) #subtabs { gap: 8px; margin-left: -12px; margin-right: -12px; padding: 8px 18px 9px; background: color-mix(in srgb, var(--hd) 82%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 0; box-shadow: none; }

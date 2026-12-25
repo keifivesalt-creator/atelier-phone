@@ -12,6 +12,7 @@
 <script>/* 2026-12-12 アプリの中に埋めこむとき（?embed=1） */ if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("embed");</script>
 <!-- 2026-12-11 本人「Muse・Claude関連、特に作画関連で効率化できそうなことは調べまくって。おれが数字で評価していくから学習していって」
      データは Supabase（step18_xwatch.sql の x_*）。PC の tools/x_watch/x_watch.py が集める・学習する -->
+<!--uifont--><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400..900&family=Saira+Semi+Condensed:wght@400;600;700;800&display=swap">
 <style>
   html, body { -webkit-text-size-adjust: 100%; }
   :root { --bg: #fbf3ea; --card: #fffaf4; --line: #efdcc9; --text: #4f3b2e; --sub: #8f7663; --acc: #d0784f; --chip: #f6e6d6; --shadow: 0 3px 0 #efdcc9; }
@@ -50,6 +51,10 @@
   .embed h1 { display: none; }
   /* ◆ホーム以外のタブ（2026-12-26 ブルアカ風。元は tools/home_chara/ui/tabs.css、入れるのは ui/tabs.py） */
   html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  :root { --jp: "M PLUS 1", -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; --num: "Saira Semi Condensed", "M PLUS 1", "Avenir Next Condensed", -apple-system, "Hiragino Sans", sans-serif; }
+  html, body { font-family: var(--jp); font-weight: 500; }
+  h1, h2, h3, button { font-feature-settings: "palt"; letter-spacing: .025em; }
+  h1, h2 { font-weight: 800; }
   input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   html.embed { --navy: #22406b; --cy: #2fb4f0; --ye: #ffe14a; --hd: #dff1fc; --bt: #fff; --btl: #b9d9ec; --btt: #22406b; }
   @media (prefers-color-scheme: dark) { html.embed { --hd: #22415f; --bt: #21324a; --btl: #3d5a7a; --btt: #dcedfa; } }
@@ -64,6 +69,8 @@
   html.embed input:not([type=range]):not([type=checkbox]):not([type=radio]), html.embed textarea, html.embed select { border-radius: 8px; }
   html.embed input:focus, html.embed textarea:focus { outline: 0; border-color: var(--cy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cy) 25%, transparent); }
   html.embed button.sel:not(.mc):not(.tabs *):not(#subtabs *), html.embed button.on { color: #fff; background: #2b4c7d; border-color: #2b4c7d; }
+  html.embed :is([style*="font-size:22px"], [style*="font-size:24px"], [style*="font-size:26px"], .clock, .count b, .mTot b) { font-family: var(--num); font-weight: 700 !important; font-variant-numeric: tabular-nums; }
+  .embed #sameSeg button { flex: 1 1 auto; white-space: nowrap; padding: 7px 6px; }
   .embed .card { padding: 14px 16px; }
   .embed button { border-radius: 8px; }
   /* ◆ここまで */
