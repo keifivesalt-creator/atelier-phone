@@ -743,7 +743,7 @@
   <div class="memH">メンバー <small>MEMBER</small><button id="memX">とじる</button></div><div class="memG" id="memG"></div>
   <div class="memH"><span id="memFn">衣装</span> <small>COSTUME</small></div><div class="memG" id="memF"></div>
   <p class="sub" style="margin:14px 2px 0">自分の絵は背景が透明の PNG がきれいです。この端末の中だけに保存します。</p>
-  <input type="file" id="memFile" accept="image/*" hidden></div></div>
+  <input type="file" id="memFile" accept="image/*" multiple hidden></div></div>
 
 <div class="toast" id="toast"></div>
 
@@ -2410,10 +2410,11 @@ const HM_CH = [
     zatsu: [["なによ、わたしに見とれてた？", "egao"], ["ひゃっ！ い、いきなり何！？", "bikkuri"], ["べ、別に照れてないわよ！", "tere"], ["あなたならできるわ。絶対！", "egao"]] } },
 ];
 const HM_JIBUN = { id: "jibun", name: "うちの子", en: "MY CHARA", hc: "#2b9fd8", nori: "自分の絵", fuku: [["jibun", ""]], L: { ...HM_CH[0].L, zatsu: [["なに？"], ["ここにいるよ。"], ["今日はなにする？"]] } };
-let hmFuku = null, hmJibun = null, hmPrev = "", hmIx = 0;
+let hmFuku = null, hmJ = null, hmPrev = "", hmIx = 0;
 storage(() => { hmFuku = localStorage.getItem("kibun_home_fuku"); });
-if (hmFuku !== "jibun" && !HM_META[hmFuku]) hmFuku = "gin_a";
-const hmWho = () => hmFuku === "jibun" ? HM_JIBUN : HM_CH.find((c) => c.fuku.some((f) => f[0] === hmFuku)) || HM_CH[0];
+const isJ = (id) => /^jibun(:|$)/.test(id || "");   // 自分の絵の id は "jibun"（昔の1枚）か "jibun:<時刻>-<絵のハッシュ>"
+if (!isJ(hmFuku) && !HM_META[hmFuku]) hmFuku = "gin_a";
+const hmWho = () => isJ(hmFuku) ? HM_JIBUN : HM_CH.find((c) => c.fuku.some((f) => f[0] === hmFuku)) || HM_CH[0];
 const hmHour = () => jstNow().getHours();
 
 function hmLines() {   // いま出すせりふの順番。最初は時間のあいさつ→気分→描いた時間→雑談
@@ -2502,8 +2503,8 @@ void main(){ uv=p; vec2 q=p; float br=sin(t*1.7);
   const img = (src) => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = src; });
   function place() {
     if (!M) return; const H = box.clientHeight, W = box.clientWidth; if (!H) return;
-    let s = H / 1216 * 1.12; if (cur === "jibun") s = Math.min(H / M.h * 1.06, W * 1.2 / M.w);
-    const w = M.w * s, h = M.h * s, x = W / 2 - w * (cur === "jibun" ? .5 : M.fx * .6 + .2), y = cur === "jibun" ? H - h : H * .03;
+    let s = H / 1216 * 1.12; if (isJ(cur)) s = Math.min(H / M.h * 1.06, W * 1.2 / M.w);
+    const w = M.w * s, h = M.h * s, x = W / 2 - w * (isJ(cur) ? .5 : M.fx * .6 + .2), y = isJ(cur) ? H - h : H * .03;
     im.style.cssText = `width:${w}px;height:${h}px;left:${x}px;top:${y}px`;
     const px = w * PAD, py = h * .04, W2 = w + 2 * px, H2 = h + 2 * py, k = Math.min(2, devicePixelRatio || 1);
     cv.style.cssText = `width:${W2}px;height:${H2}px;left:${x - px}px;top:${y - py}px`;
@@ -2513,7 +2514,7 @@ void main(){ uv=p; vec2 q=p; float br=sin(t*1.7);
     if (cur === id) return; cur = id; const my = ++tok;
     try {
       let src = "chara/" + id + ".webp", m = HM_META[id];
-      if (id === "jibun") { if (!hmJibun) hmJibun = await hmDb("get"); if (my !== tok) return; if (!hmJibun) { hmFuku = "gin_a"; cur = null; renderHome(); return; } src = hmJibun.url || (hmJibun.url = URL.createObjectURL(hmJibun)); }
+      if (isJ(id)) { await hmJload(); if (my !== tok) return; if (!hmJ.has(id)) { hmFuku = [...hmJ.keys()].pop() || "gin_a"; cur = null; renderHome(); return; } src = hmJurl(id); }
       const i = await img(src); if (my !== tok) return;
       if (gl) for (const k in tex) gl.deleteTexture(tex[k]);
       M = m || { w: i.naturalWidth, h: i.naturalHeight, fx: .5, fy: .15, chin: .25, ex: {} };
@@ -2543,7 +2544,7 @@ void main(){ uv=p; vec2 q=p; float br=sin(t*1.7);
     const A = texOf(a), B = texOf(b);
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B);
-    gl.uniform1f(U.t, t); gl.uniform1f(U.kick, kick * Math.cos(t * 16)); gl.uniform1f(U.simple, cur === "jibun" ? 1 : 0); gl.uniform1f(U.lag, lx - hx);
+    gl.uniform1f(U.t, t); gl.uniform1f(U.kick, kick * Math.cos(t * 16)); gl.uniform1f(U.simple, isJ(cur) ? 1 : 0); gl.uniform1f(U.lag, lx - hx);
     gl.uniform2f(U.look, lx, ly); gl.uniform2f(U.face, M.fx, M.fy); gl.uniform1f(U.chin, M.chin); gl.uniform1f(U.mx, mix);
     gl.uniform2f(U.pad, PAD, .04); gl.uniform2f(U.asp, M.w / M.h, 1);
     gl.drawElements(gl.TRIANGLES, cnt, gl.UNSIGNED_SHORT, 0);
@@ -2561,20 +2562,35 @@ $("home").addEventListener("pointerdown", (e) => hmGl.lookAt(e.clientX, e.client
 for (let i = 0; i < 9; i++) { const s = document.createElement("i"); s.className = "hmPt"; s.style.cssText = `left:${6 + i * 11}%;animation-delay:${-i * 2.3}s;animation-duration:${8 + i % 4 * 2}s`; $("home").append(s); }
 
 // ---- 自分の絵（この iPhone の中だけに保存。ネットには送らない）
-function hmDb(op, v) {
+function hmDb(mode, fn) {   // fn(store) が返したリクエスト（配列でもよい）の結果を返す
   return new Promise((ok, ng) => { const r = indexedDB.open("kibun_home", 1); r.onupgradeneeded = () => r.result.createObjectStore("e"); r.onerror = () => ng(r.error);
-    r.onsuccess = () => { const t = r.result.transaction("e", op === "get" ? "readonly" : "readwrite"), s = t.objectStore("e"), q = op === "get" ? s.get("jibun") : op === "put" ? s.put(v, "jibun") : s.delete("jibun");
-      t.oncomplete = () => { ok(q.result); r.result.close(); }; t.onerror = () => ng(t.error); }; });
+    r.onsuccess = () => { const t = r.result.transaction("e", mode), q = [].concat(fn(t.objectStore("e")));
+      t.oncomplete = () => { ok(q.map((x) => x.result)); r.result.close(); }; t.onerror = t.onabort = () => { ng(t.error); r.result.close(); }; }; });
+}
+// hmJ = 自分の絵ぜんぶ（id → Blob、入れた順）。again で読み直す
+async function hmJload(again) {
+  if (hmJ && !again) return hmJ; const [k, v] = await hmDb("readonly", (s) => [s.getAllKeys(), s.getAll()]);
+  const o = hmJ || new Map(); hmJ = new Map(); k.forEach((id, i) => { if (isJ(id)) hmJ.set(id, o.get(id) || v[i]); }); return hmJ;
+}
+const hmJurl = (id) => { const b = hmJ.get(id); return b.url || (b.url = URL.createObjectURL(b)); };
+async function hmJadd(bl) {   // 同じ絵がもうあればその id を返す
+  const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await bl.arrayBuffer()))].slice(0, 8).map((x) => x.toString(16).padStart(2, "0")).join("");
+  await hmJload(true); const old = [...hmJ.keys()].find((k) => k.endsWith("-" + h)); if (old) return old;
+  const id = "jibun:" + Date.now() + "-" + h; await hmDb("readwrite", (s) => s.put(bl, id)); hmJ.set(id, bl); return id;
+}
+async function hmJdel(id) {   // 外したら、となりの絵（なければ最初の子）にする
+  const ks = [...hmJ.keys()], i = ks.indexOf(id), b = hmJ.get(id); await hmDb("readwrite", (s) => s.delete(id)); hmJ.delete(id); if (b && b.url) URL.revokeObjectURL(b.url);
+  hmSet(ks[i + 1] || ks[i - 1] || "gin_a");
 }
 $("memFile").onchange = async (e) => {
-  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try {
+  const fs = [...e.target.files]; e.target.value = ""; let id = "", ng = 0;
+  for (const f of fs) try {
     const u = URL.createObjectURL(f), i = new Image(); await new Promise((ok, ng) => { i.onload = ok; i.onerror = ng; i.src = u; });
     const k = Math.min(1, 1500 / i.naturalHeight, 1500 / i.naturalWidth), c = document.createElement("canvas"); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
     c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
-    const bl = await new Promise((ok) => c.toBlob(ok, "image/png")); await hmDb("put", bl);
-    hmJibun = bl; hmGl.reload(); hmSet("jibun"); toast("この端末に入れました");
-  } catch (x) { toast("この絵は読めませんでした"); }
+    id = await hmJadd(await new Promise((ok) => c.toBlob(ok, "image/png")));
+  } catch (x) { ng++; }
+  if (id) hmSet(id); if (fs.length) toast(ng ? ng + "枚は入れられませんでした" : "この端末に入れました");
 };
 
 // ---- 着替え・メンバー
@@ -2584,13 +2600,15 @@ function memDraw() {
   const card = (src, name, sub, hc, sel, fn) => { const b = document.createElement("button"); b.className = "mc" + (sel ? " sel" : ""); b.style.setProperty("--hc", hc); b.setAttribute("aria-pressed", sel);
     const i = document.createElement("img"); i.alt = ""; i.src = src; const s = document.createElement("span"); s.textContent = name; const m = document.createElement("small"); m.textContent = sub; s.append(m); b.append(i, s); b.onclick = fn; return b; };
   for (const c of HM_CH) { const on = c === w, id = on ? hmFuku : c.fuku[0][0]; g.append(card(`chara/${id}_card.webp`, c.name, c.nori, c.hc, on, () => hmSet(id))); }
-  if (hmJibun) g.append(card(hmJibun.url || (hmJibun.url = URL.createObjectURL(hmJibun)), HM_JIBUN.name, "自分の絵", HM_JIBUN.hc, w === HM_JIBUN, () => hmSet("jibun")));
-  const add = document.createElement("button"); add.className = "mc add"; add.innerHTML = `<svg class="ico"><use href="#i-plus"/></svg>${hmJibun ? "絵を入れかえる" : "自分の絵"}`; add.onclick = () => $("memFile").click(); if (!hmJibun) g.append(add);
-  for (const [id, n] of w.fuku) if (id !== "jibun") f.append(card(`chara/${id}_card.webp`, n, "", w.hc, id === hmFuku, () => hmSet(id)));
-  else { const del = document.createElement("button"); del.className = "mc add"; del.textContent = "この絵を外す"; del.onclick = async () => { await hmDb("del"); hmJibun = null; hmSet("gin_a"); }; f.append(add, del); }
+  const js = hmJ ? [...hmJ.keys()] : [];
+  if (js.length) { const on = w === HM_JIBUN, id = on && hmJ.has(hmFuku) ? hmFuku : js[js.length - 1]; g.append(card(hmJurl(id), HM_JIBUN.name, js.length + "枚", HM_JIBUN.hc, on, () => { if (!on) hmSet(id); })); }
+  const add = document.createElement("button"); add.className = "mc add"; add.innerHTML = `<svg class="ico"><use href="#i-plus"/></svg>${js.length ? "絵を足す" : "自分の絵"}`; add.onclick = () => $("memFile").click(); if (!js.length) g.append(add);
+  if (w !== HM_JIBUN) for (const [id, n] of w.fuku) f.append(card(`chara/${id}_card.webp`, n, "", w.hc, id === hmFuku, () => hmSet(id)));
+  else { js.forEach((id, i) => f.append(card(hmJurl(id), String(i + 1), "", w.hc, id === hmFuku, () => hmSet(id))));
+    const del = document.createElement("button"); del.className = "mc add"; del.textContent = "選んだ絵を外す"; del.onclick = () => hmJdel(hmFuku).catch(() => toast("外せませんでした")); if (js.length) f.append(add, del); }
   $("memFn").textContent = w.name + (w === HM_JIBUN ? "" : "の衣装");
 }
-$("hmMem").onclick = () => { memDraw(); $("mem").hidden = false; document.body.style.overflow = "hidden"; if (!hmJibun) hmDb("get").then((v) => { if (v) { hmJibun = v; memDraw(); } }, () => {}); };
+$("hmMem").onclick = () => { memDraw(); $("mem").hidden = false; document.body.style.overflow = "hidden"; hmJload(true).then(memDraw, () => {}); };
 const memClose = () => { $("mem").hidden = true; document.body.style.overflow = ""; };
 $("memX").onclick = memClose; $("mem").onclick = (e) => { if (e.target === $("mem")) memClose(); };
 
@@ -2610,8 +2628,8 @@ $("hmMeisou").onclick = () => show("pageMeisou");
 $("hmE").onclick = () => show("pageYoru");
 // 絵づくり（yoru.html）の「ホームに立たせる」から。絵はもう IndexedDB に入っている
 window.addEventListener("message", (e) => {
-  if (e.origin !== location.origin || e.data !== "home-jibun") return;
-  hmDb("get").then((v) => { if (!v) return; hmJibun = v; hmGl.reload(); hmSet("jibun"); show("pageToday"); toast("ホームに立たせました"); });
+  const d = e.data; if (e.origin !== location.origin || !d || d.t !== "home-jibun" || !isJ(d.id)) return;
+  hmJload(true).then(() => { if (!hmJ.has(d.id)) return; hmSet(d.id); show("pageToday"); toast("ホームに立たせました"); });
 });
 function renderToday() {
   renderHome();

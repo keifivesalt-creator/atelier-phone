@@ -367,7 +367,7 @@ let bigList = [], bigAt = 0, sx = null;
 function showBig(list, i, odai) { if (odai != null) $("bigOdai").textContent = odai; bigList = list; bigAt = (i + list.length) % list.length; $("bigImg").src = bigList[bigAt];
   $("bigCnt").textContent = `${bigAt + 1} / ${bigList.length}`; $("big").style.display = "flex"; }
 $("big").onclick = (e) => { if (e.target.classList.contains("nav")) return; $("big").style.display = "none"; };
-// ホーム（kibun.html）の「自分の絵」に入れる。同じ端末の IndexedDB だけに保存する
+// ホーム（kibun.html）の「自分の絵」に足す（何枚でも）。同じ端末の IndexedDB だけに保存する
 $("bigHome").hidden = window.parent === window;
 $("bigHome").onclick = async (e) => {
   e.stopPropagation(); const b = $("bigHome"); b.disabled = true; b.textContent = "切りぬき中…";
@@ -376,9 +376,11 @@ $("bigHome").onclick = async (e) => {
     const im = await createImageBitmap(await res.blob()), c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
     const g = c.getContext("2d"); g.drawImage(im, 0, 0); cutBg(g, c.width, c.height);
     const png = await new Promise((ok) => c.toBlob(ok, "image/png"));
+    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await png.arrayBuffer()))].slice(0, 8).map((x) => x.toString(16).padStart(2, "0")).join("");
+    let id = "jibun:" + Date.now() + "-" + h;   // 同じ絵がもうあればそれを使う
     await new Promise((ok, ng) => { const r = indexedDB.open("kibun_home", 1); r.onupgradeneeded = () => r.result.createObjectStore("e"); r.onerror = () => ng(r.error);
-      r.onsuccess = () => { const t = r.result.transaction("e", "readwrite"); t.objectStore("e").put(png, "jibun"); t.oncomplete = () => { r.result.close(); ok(); }; t.onerror = () => ng(t.error); }; });
-    $("big").style.display = "none"; window.parent.postMessage("home-jibun", location.origin);
+      r.onsuccess = () => { const t = r.result.transaction("e", "readwrite"), s = t.objectStore("e"), q = s.getAllKeys(); q.onsuccess = () => { const old = q.result.find((k) => String(k).endsWith("-" + h)); if (old) id = old; else s.put(png, id); }; t.oncomplete = () => { r.result.close(); ok(); }; t.onerror = t.onabort = () => ng(t.error || new Error("空き容量が足りないかも")); }; });
+    $("big").style.display = "none"; window.parent.postMessage({ t: "home-jibun", id }, location.origin);
   } catch (x) { toast("入れられませんでした: " + (x.message || x)); }
   b.disabled = false; b.textContent = "ホームに立たせる";
 };
