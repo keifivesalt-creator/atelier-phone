@@ -82,6 +82,18 @@
   .fxrow b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   #neg, #fxBody { min-height: 64px; }
   #fxBody { min-height: 110px; }
+  /* 使ったプロンプト（下から出る紙） */
+  #pr { position: fixed; inset: 0; z-index: 31; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; }
+  #pr[hidden] { display: none; }
+  #prBox { width: 100%; max-height: 78%; overflow: auto; background: var(--card); color: var(--text); border-radius: 18px 18px 0 0;
+    padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  html.embed #prBox { background: #fff; } @media (prefers-color-scheme: dark) { html.embed #prBox { background: #192638; } }
+  #pr .top { display: flex; align-items: center; gap: 8px; } #pr .top b { flex: 1; }
+  #pr .h { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 4px; font-weight: 700; font-size: 13px; }
+  #pr .t { font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--chip); border-radius: 10px; padding: 10px 12px; }
+  html body #pr .t { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  #pr .t.s { font-size: 12px; }
+  #big .prb { position: absolute; right: 10px; top: 64px; border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; font-size: 13px; font-weight: 700; color: #fff; background: rgba(255,255,255,.2); white-space: nowrap; }
   /* ◆ホーム以外のタブ（2026-12-26 ブルアカ風。元は tools/home_chara/ui/tabs.css、入れるのは ui/tabs.py） */
   html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   :root { --jp: "M PLUS 1", -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; --num: "Saira Semi Condensed", "M PLUS 1", "Avenir Next Condensed", -apple-system, "Hiragino Sans", sans-serif; }
@@ -173,8 +185,10 @@
 </main>
 <div id="toast"></div>
 <div id="big"><img id="bigImg" alt=""><div id="bigOdai"></div><div class="cnt" id="bigCnt"></div><span class="x" id="bigX">×</span>
+  <button class="prb" id="bigPr">プロンプト</button>
   <button class="home" id="bigHome" hidden>ホームに立たせる</button>
   <span id="bigPrev" class="nav" style="left:0">‹</span><span id="bigNext" class="nav" style="right:0">›</span></div>
+<div id="pr" hidden><div id="prBox"></div></div>
 <script>
 const SUPABASE_URL = "https://raolgxkcevpxgosoiuvb.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_BOpNY_JzqQLtWUzg6R7UkA_15G0BG0t";
@@ -390,14 +404,16 @@ function card(item) {
     const body = el.querySelector(".body"); body.onclick = () => body.classList.toggle("clip");
     if (g && g.items.length) el.appendChild(thumbs(g.items.map((x) => x.url), item.key, item.first, r.odai));
     const bar = document.createElement("div"); bar.className = "bar";
-    bar.innerHTML = `<button class="again">🔁 もう一回</button>${r.status === "待ち" ? '<button class="del">取り消す</button>' : ""}`;
+    bar.innerHTML = `<button class="again">🔁 もう一回</button>${g && g.items.length ? '<button class="prs">プロンプト</button>' : ""}${r.status === "待ち" ? '<button class="del">取り消す</button>' : ""}`;
     bar.querySelector(".again").onclick = () => again(r);
+    const ps = bar.querySelector(".prs"); if (ps) ps.onclick = () => showPrompt(g.items.map((x) => x.url), 0);
     const d = bar.querySelector(".del");
     if (d) d.onclick = async () => { try { await rpc("yoru_del", { token: token(), req_id: r.id }); load(); } catch { toast("取り消せませんでした"); } };
     el.appendChild(bar);
   } else {
     const g = item.g;
-    el.innerHTML = `<div class="bar"><span class="chip">🖼 ${esc(g.grp)}</span><span class="sub">${g.items.length}枚</span></div>`;
+    el.innerHTML = `<div class="bar"><span class="chip">🖼 ${esc(g.grp)}</span><span class="sub">${g.items.length}枚</span><button class="prs" style="margin-left:auto">プロンプト</button></div>`;
+    el.querySelector(".prs").onclick = () => showPrompt(g.items.map((x) => x.url), 0);
     el.appendChild(thumbs(g.items.map((x) => x.url), item.key, item.first));
   }
   return el;
@@ -465,6 +481,36 @@ async function load() {
 $("reload").onclick = load;
 $("imgAuto").checked = storage(() => localStorage.getItem(IMG_KEY)) === "1";
 $("imgAuto").onchange = (e) => { storage(() => localStorage.setItem(IMG_KEY, e.target.checked ? "1" : "0")); render(); };
+
+// ---------- 使ったプロンプト ----------
+// 表には暗号文だけがある。合言葉から鍵を作って、このスマホの中だけで開く（作り方は tools/yoru_gen/prompt_enc.py と同じ）
+let prKey = null, prNo = 0;
+async function unlockPrompt(b64) {
+  const enc = new TextEncoder();
+  prKey = prKey || await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("yoru-prompt-v1"), iterations: 100000 },
+    await crypto.subtle.importKey("raw", enc.encode(token()), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const d = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: d.slice(0, 12) }, prKey, d.slice(12)));
+}
+function splitPrompt(t) {
+  let set = "", neg = ""; const s = t.lastIndexOf("\nSteps: "); if (s >= 0) { set = t.slice(s + 1); t = t.slice(0, s); }
+  const n = t.lastIndexOf("\nNegative prompt: "); if (n >= 0) { neg = t.slice(n + 18); t = t.slice(0, n); }
+  return [["プロンプト", t.trim()], ["ネガティブ", neg.trim()], ["設定", set.trim()]].filter((x) => x[1]);
+}
+async function showPrompt(urls, i) {
+  const n = urls.length, no = ++prNo, box = $("prBox"); i = (i + n) % n;
+  const head = `<div class="top"><b>${n > 1 ? `${i + 1} / ${n}枚目` : "使ったプロンプト"}</b>${n > 1 ? '<button class="pv">‹</button><button class="nx">›</button>' : ""}<button class="cl">閉じる</button></div>`;
+  const put = (h) => { box.innerHTML = head + h; box.querySelector(".cl").onclick = () => { $("pr").hidden = true; };
+    if (n > 1) { box.querySelector(".pv").onclick = () => showPrompt(urls, i - 1); box.querySelector(".nx").onclick = () => showPrompt(urls, i + 1); } };
+  put('<div class="sub">読みこみ中…</div>'); $("pr").hidden = false;
+  let parts = null, msg = "この絵にはプロンプトが残っていません";
+  try { const pe = await rpc("yoru_prompt", { token: token(), img_url: urls[i] }); if (pe) parts = splitPrompt(await unlockPrompt(pe)); } catch { msg = "読めませんでした"; }
+  if (no !== prNo) return;
+  put(parts ? parts.map(([k, v], j) => `<div class="h"><span>${k}</span><button class="cp">コピー</button></div><div class="t${k === "設定" ? " s" : ""}">${esc(v)}</div>`).join("") : `<div class="sub">${msg}</div>`);
+  box.querySelectorAll(".cp").forEach((b, j) => { b.onclick = async () => { try { await navigator.clipboard.writeText(parts[j][1]); toast("コピーしました"); } catch { toast("長押しで選んでコピーしてください"); } }; });
+}
+$("pr").onclick = (e) => { if (e.target === $("pr")) $("pr").hidden = true; };
+$("bigPr").onclick = (e) => { e.stopPropagation(); showPrompt(bigList, bigAt); };
 
 // ---------- 大きく見る（左右にスワイプ） ----------
 let bigList = [], bigAt = 0, sx = null;
