@@ -1,10 +1,10 @@
 {
-  "name": "くま記録",
-  "short_name": "くま記録",
+  "name": "マイホーム",
+  "short_name": "マイホーム",
   "start_url": "./kibun.html",
   "display": "standalone",
-  "background_color": "#fbf3ea",
-  "theme_color": "#fbf3ea",
+  "background_color": "#eaf4fc",
+  "theme_color": "#eaf4fc",
   "icons": [
     { "src": "kibun_icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "kibun_icon_maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }

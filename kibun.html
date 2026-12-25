@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="気分">
-<meta name="theme-color" content="#fbf3ea">
+<meta name="apple-mobile-web-app-title" content="ホーム">
+<meta name="theme-color" content="#eaf4fc">
 <link rel="apple-touch-icon" href="kibun_icon.png">
 <link rel="manifest" href="kibun.webmanifest">
-<title>くま記録</title>
+<title>マイホーム</title>
 <style>
   html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   /* 2026-12-09 本人「くまさん（候補 J ミルクティー色）にする。文字のかわいさはいらない、UI だけ」→ 色・形・くまだけ変えた。文字はそのまま */
-  :root { --bg: #fbf3ea; --card: #fffaf4; --line: #efdcc9; --text: #4f3b2e; --sub: #8f7663; --acc: #d0784f;
-          --down: #4f7fc9; --up: #e08a3c; --zero: #b8a594; --track: #f6e6d6; --warn: #d0485a; --shadow: 0 3px 0 #efdcc9; }
+  :root { --bg: #eaf4fc; --card: #ffffff; --line: #cfe2f2; --text: #22344d; --sub: #62788f; --acc: #1a82d2;
+          --down: #4f7fc9; --up: #e08a3c; --zero: #9fb0c0; --track: #e1eef8; --warn: #d0485a; --shadow: 0 2px 10px rgba(40,90,140,.10); }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #1d1814; --card: #29221c; --line: #3e342b; --text: #f1e6dc; --sub: #b8a594; --track: #352c24; --acc: #e8926b; --shadow: 0 3px 0 #120e0b; }
+    :root { --bg: #0e1626; --card: #18243a; --line: #2b3d5a; --text: #e8f1fb; --sub: #9db2ca; --track: #22324c; --acc: #3a9fe8; --shadow: 0 2px 10px rgba(0,0,0,.35); }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
@@ -24,15 +24,15 @@
          padding: max(12px, env(safe-area-inset-top)) 12px calc(110px + env(safe-area-inset-bottom)); }
   main { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
   h1 { margin: 0; font-size: 22px; color: var(--text); }
-  .card { background: var(--card); border: 1.5px solid var(--line); border-radius: 22px; padding: 14px 16px;
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
           display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); }
   .card h2 { margin: 0; font-size: 15px; color: var(--text); }
   .sub { color: var(--sub); font-size: 12px; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .grow { flex: 1; min-width: 0; }
-  button { font: inherit; font-size: 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card);
+  button { font: inherit; font-size: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
            color: var(--text); padding: 8px 12px; min-height: 42px; cursor: pointer; }
-  button.main { background: var(--acc); color: #fff; border: none; font-weight: 700; width: 100%; min-height: 50px; border-radius: 22px; box-shadow: 0 3px 0 #a95a37; font-size: 16px; }
+  button.main { background: linear-gradient(180deg, #4db8ff, #1a82d2); color: #fff; border: none; font-weight: 700; width: 100%; min-height: 50px; border-radius: 12px; box-shadow: 0 3px 0 #1363a5; font-size: 16px; }
   button.sel { background: var(--acc); color: #fff; border-color: var(--acc); font-weight: 700; }
   button.small { min-height: 32px; padding: 4px 10px; font-size: 13px; }
   input, textarea, select { font: inherit; font-size: 16px; padding: 9px 10px; border-radius: 14px; border: 1.5px solid var(--line);
@@ -52,20 +52,6 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button { min-height: 32px; padding: 4px 12px; font-size: 13px; border-radius: 16px; }
   .sum { font-size: 14px; background: var(--track); border-radius: 14px; padding: 9px 12px; line-height: 1.6; }
-  .tabs { position: fixed; left: 14px; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; background: var(--card);
-          border: 1.5px solid var(--line); border-radius: 30px; padding: 6px; z-index: 5; box-shadow: 0 4px 14px rgba(120,80,50,.12); }
-  .tabs button { flex: 1; border: none; background: none; font-size: 12px; min-height: 50px; color: var(--sub); border-radius: 24px; box-shadow: none; }
-  .tabs button.sel { color: var(--acc); font-weight: 800; background: var(--track); }
-  /* くま（見出しの左。CSS だけで描く） */
-  .bear { position: relative; width: 44px; height: 40px; flex: none; }
-  .bear i { position: absolute; border-radius: 50%; display: block; }
-  .bear .e1, .bear .e2 { top: 0; width: 16px; height: 16px; background: #c98a5e; } .bear .e1 { left: 1px; } .bear .e2 { right: 1px; }
-  .bear .f { left: 3px; top: 5px; width: 38px; height: 34px; background: #d9a074; }
-  .bear .m { left: 13px; top: 20px; width: 18px; height: 13px; background: #f6e3cf; }
-  .bear .y1, .bear .y2 { top: 15px; width: 5px; height: 5px; background: #4a3326; } .bear .y1 { left: 13px; } .bear .y2 { right: 13px; }
-  .bear .n { left: 19px; top: 22px; width: 6px; height: 4px; background: #4a3326; }
-  .bear .c1, .bear .c2 { top: 22px; width: 6px; height: 4px; background: #f3a7a0; opacity: .8; } .bear .c1 { left: 6px; } .bear .c2 { right: 6px; }
-  .tabs button .ic { display: block; font-size: 20px; line-height: 1.1; }
   /* 上の切りかえ（2026-12-06 本人「メンタル4つ・お金1つは変」→ 下は こころ／お金 の2つ、中身は上で切りかえ） */
   .seg { display: flex; background: var(--bg); padding: 3px 0; gap: 6px; position: sticky; top: 0; z-index: 4;
          overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -73,10 +59,10 @@
   .seg button { flex: none; }
   /* 2026-12-12 1つのアプリに: アトリエ（index）・絵づくり（yoru）・X窓口（x）を中に埋めこむ */
   .frame { display: block; width: 100%; border: 0; background: transparent; }
-  .seg button { border: 1.5px solid var(--line); background: var(--card); min-height: 34px; padding: 4px 14px; font-size: 13px; color: var(--sub); border-radius: 18px; }
+  .seg button { border: 1.5px solid var(--line); background: var(--card); min-height: 34px; padding: 4px 14px; font-size: 13px; color: var(--sub); border-radius: 10px 3px 10px 3px; }
   .seg button.sel { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 800; }
   .toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-           background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 20px; font-size: 13px;
+           background: rgba(16,30,54,.94); color: #fff; padding: 10px 18px; border-radius: 10px; border-left: 4px solid #ffd23e; font-size: 13px;
            opacity: 0; transition: opacity .3s; pointer-events: none; max-width: 90vw; z-index: 9; }
   .toast.show { opacity: .95; }
   .err { color: var(--warn); font-size: 13px; white-space: pre-wrap; }
@@ -93,11 +79,11 @@
   .msStage { width: 240px; height: 240px; display: grid; place-items: center; position: relative; }
   .msRing { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed var(--line); }
   .msRing2 { position: absolute; inset: 0; border-radius: 50%; border: 2px dotted var(--sub); opacity: .5; transform: scale(.75); }
-  .msBall { width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f6c7a8, var(--acc));
+  .msBall { width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #bfe6ff, var(--acc));
     opacity: .9; transform: scale(.42); transition: transform 3s ease-in-out; }
   .msBall.ph0 { background: radial-gradient(circle at 40% 35%, #cfe6f7, #5f9fd0); }
   .msBall.ph1 { background: radial-gradient(circle at 40% 35%, #fff4b8, #f0b428); }
-  .msBall.ph2 { background: radial-gradient(circle at 40% 35%, #f6c7a8, var(--acc)); }
+  .msBall.ph2 { background: radial-gradient(circle at 40% 35%, #bfe6ff, var(--acc)); }
   .msPop { position: absolute; inset: 0; border-radius: 50%; border: 4px solid #f0b428; opacity: 0; pointer-events: none; }
   .msPop.go { animation: msPop .8s ease-out; }
   @keyframes msPop { from { transform: scale(.95); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }
@@ -119,7 +105,7 @@
   button { transition: transform .12s ease, background-color .2s, color .2s, box-shadow .12s, opacity .2s;
            -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
   button:active { transform: scale(.93); }
-  button.main:active { transform: translateY(3px); box-shadow: 0 0 0 #a95a37; }
+  button.main:active { transform: translateY(3px); box-shadow: 0 0 0 #1363a5; }
   button.sel { animation: pop .3s cubic-bezier(.3,1.6,.5,1); }
   @keyframes pop { 0% { transform: scale(.88); } 60% { transform: scale(1.07); } 100% { transform: scale(1); } }
   .tabs button .ic { transition: transform .3s cubic-bezier(.3,1.7,.5,1); }
@@ -141,31 +127,150 @@
   #diaryList { display: flex; flex-direction: column; gap: 12px; }
   #diaryList .card:active { transform: scale(.98); }
   #diaryList .card { transition: transform .12s; }
-  /* 🏠 ホーム（2026-12-25 本人「よくある真ん中にキャラクターがいて、いろいろなことができるみたいなの」） */
-  #home { --hc: #d9a48a; position: relative; height: clamp(430px, calc(100svh - 250px), 640px); border-radius: 26px; overflow: hidden; border: 1.5px solid var(--line); box-shadow: var(--shadow);
-          background: radial-gradient(circle at 50% 42%, color-mix(in srgb, #fff 16%, color-mix(in srgb, var(--hc) 34%, var(--card))) 0 34%, transparent 34.4%), linear-gradient(color-mix(in srgb, var(--hc) 30%, var(--card)), color-mix(in srgb, var(--hc) 52%, var(--card))); transition: background .3s; }
-  #hmChara { position: absolute; left: 50%; bottom: 0; height: 86%; transform: translateX(-50%); border: none; background: none; padding: 0; border-radius: 0; box-shadow: none; -webkit-tap-highlight-color: transparent; }
-  #hmChara img { height: 100%; width: auto; max-width: none; display: block; transform-origin: 50% 100%; animation: hmIki 4.2s ease-in-out infinite; -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; pointer-events: none; }
-  #hmChara.hop { animation: hmHop .42s cubic-bezier(.3,1.5,.5,1); }
-  #hmChara.kuru { animation: hmKuru .4s cubic-bezier(.2,.8,.25,1); }
-  @keyframes hmIki { 50% { transform: scale(1.006, 1.014); } }
-  @keyframes hmHop { 40% { transform: translateX(-50%) translateY(-14px); } }
-  @keyframes hmKuru { from { opacity: 0; transform: translateX(-34%); } }
-  #hmSay { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 2; background: var(--card); color: var(--text); border-radius: 18px; padding: 10px 14px; font-size: 15px; line-height: 1.5; min-height: 44px; box-shadow: 0 2px 10px rgba(60,40,30,.16); }
-  .hmSide { position: absolute; top: 88px; z-index: 2; display: flex; flex-direction: column; gap: 10px; }
-  .hmSide button { width: 62px; min-height: 62px; padding: 4px 0; border-radius: 20px; font-size: 11px; font-weight: 700; line-height: 1.25; box-shadow: 0 2px 8px rgba(60,40,30,.18); }
-  .hmSide button b { display: block; font-size: 22px; line-height: 1.2; }
-  #hmPick { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 2; display: flex; justify-content: center; gap: 8px; }
-  #hmPick button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; overflow: hidden; border: 2px solid var(--card); background: var(--track) center / cover; opacity: .8; }
-  #hmPick button.sel { border-color: var(--acc); opacity: 1; transform: scale(1.12); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   [hidden] { display: none !important; }
+  /* 🏠 ホーム（2026-12-25 作り直し。本人「美少女がよく出るソシャゲっぽい見た目に」）
+     元は tools/home_chara/ui/（build.py でここに入る）。直すときは ui/ のほうを直す */
+  :root { --navy: #1c2f55; --cy: #35c3f3; --ye: #ffd23e; --pk: #ff6f9c; --glass: rgba(255,255,255,.9); --glassL: rgba(120,170,215,.55);
+          --en: "Avenir Next Condensed", "Avenir Next", "Bahnschrift", "Segoe UI", sans-serif; }
+  @media (prefers-color-scheme: dark) { :root { --glass: rgba(20,32,58,.88); --glassL: rgba(110,160,220,.38); } }
+  .ico { width: 1em; height: 1em; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .ico .f { fill: currentColor; fill-opacity: .2; }
+  body.home { padding: 0 0 calc(80px + env(safe-area-inset-bottom)); }
+  body.home #hdRow { display: none; }
+  body.home #pageToday > :not(#home) { margin: 12px 12px 0; }
+  body.home #app, body.home main { gap: 0; }
+  #home { position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; background: #cfe4f6; color: #fff; isolation: isolate;
+          user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --bot: calc(64px + env(safe-area-inset-bottom)); --top: max(10px, env(safe-area-inset-top)); }
+  #home button { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; border-radius: 0; color: inherit; -webkit-tap-highlight-color: transparent; transition: transform .12s, filter .12s, opacity .2s; }
+  #home button:active { transform: scale(.94); filter: brightness(1.12); }
+  #hmBg { position: absolute; inset: -3%; width: 106%; height: 106%; object-fit: cover; z-index: -3; transform: translate3d(var(--bx, 0px), 0, 0); filter: saturate(.95); }
+  #home::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+          background: linear-gradient(180deg, rgba(20,45,90,.42) 0, rgba(20,45,90,0) 19%, rgba(20,45,90,0) 60%, rgba(16,32,66,.62) 100%); }
+  #hmChara { position: absolute !important; left: 0; right: 0; width: 100%; bottom: calc(var(--bot) - 10px); top: calc(var(--top) + 84px); z-index: -1; touch-action: pan-y; }
+  #home #hmChara:active { transform: none; filter: none; }
+  #hmGl, #hmImg { position: absolute; max-width: none; pointer-events: none; }
+  #hmChara.kuru #hmGl, #hmChara.kuru #hmImg { animation: hmKuru .5s cubic-bezier(.2,.8,.25,1); }
+  @keyframes hmKuru { from { opacity: 0; transform: translateX(46px); } }
+  /* 光の粒 */
+  .hmPt { position: absolute; bottom: 24%; width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px rgba(190,230,255,.9); opacity: 0; pointer-events: none; z-index: -1; animation: hmPt 9s linear infinite; }
+  @keyframes hmPt { 12% { opacity: .8; } 70% { opacity: .45; } 100% { opacity: 0; transform: translate(24px, -52vh) scale(.4); } }
+
+  /* 上の帯 */
+  #hmTop { position: absolute; top: var(--top); left: 0; right: 10px; display: flex; align-items: center; gap: 7px; }
+  #hmDate { position: relative; height: 46px; padding: 0 22px 0 14px; display: flex; align-items: center; gap: 9px; margin-right: auto; color: #fff; isolation: isolate; }
+  #hmDate::before { content: ""; position: absolute; inset: 0 0 0 -20px; z-index: -1; transform: skewX(-14deg); border-radius: 0 7px 7px 0; background: linear-gradient(100deg, #1c2f55, #2b5fa8 78%, #35c3f3); border-right: 4px solid var(--ye); box-shadow: 0 3px 10px rgba(15,35,75,.35); }
+  #hmDate b { font: italic 800 25px/1 var(--en); letter-spacing: .01em; }
+  #hmDate span { font: 700 10px/1.25 var(--en); letter-spacing: .06em; }
+  #hmDate span i { display: block; font-style: normal; opacity: .8; }
+  #home .hmRes { position: relative; height: 27px; min-width: 88px; padding: 0 24px 0 27px; border-radius: 6px; background: rgba(18,32,64,.72); color: #fff; font: 800 14px/27px var(--en); text-align: right; white-space: nowrap; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+  .hmRes .ico { position: absolute; left: -5px; top: -2px; width: 31px; height: 31px; padding: 6px; border-radius: 50%; background: linear-gradient(160deg, #7be0ff, #2391e6); color: #fff; box-shadow: 0 2px 5px rgba(10,30,70,.4), inset 0 0 0 1.5px rgba(255,255,255,.75); stroke-width: 2.1; }
+  .hmRes.y .ico { background: linear-gradient(160deg, #ffe37a, #f7a51d); }
+  .hmRes::after { content: "＋"; position: absolute; right: 3px; top: 4px; width: 18px; height: 19px; border-radius: 4px; background: #fff; color: #2391e6; font: 900 13px/19px sans-serif; text-align: center; }
+  #hmBan { position: absolute; top: calc(var(--top) + 56px); left: 10px; width: 176px; height: 50px; overflow: hidden; text-align: left; border-radius: 8px !important; color: #fff !important; padding: 7px 10px 0 12px !important;
+          background: repeating-linear-gradient(115deg, rgba(255,255,255,.1) 0 9px, transparent 9px 18px), linear-gradient(100deg, #ff6f9c, #ff9d6c 88%) !important; box-shadow: 0 3px 10px rgba(80,20,50,.32), inset 0 0 0 1.5px rgba(255,255,255,.75) !important; }
+  #hmBan small { display: block; font: italic 800 10px/1 var(--en); letter-spacing: .1em; opacity: .95; }
+  #hmBan b { display: block; margin-top: 5px; font-size: 13px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(120,20,50,.45); }
+
+  /* 左右の丸アイコン */
+  .hmSide { position: absolute; top: calc(var(--top) + 120px); display: flex; flex-direction: column; gap: 11px; }
+  .hmSide.l { left: 8px; } .hmSide.r { right: 8px; top: calc(var(--top) + 60px); }
+  #home .hmSide button { position: relative; width: 54px; color: #fff; font-size: 11px; font-weight: 800; line-height: 1; text-shadow: 0 0 3px #17305c, 0 0 3px #17305c, 0 1px 3px #17305c; }
+  .hmSide .ico { width: 46px; height: 46px; padding: 10px; margin: 0 auto 4px; border-radius: 14px; color: #2a5fa6; background: linear-gradient(170deg, #fff, #dcedfb); box-shadow: 0 3px 9px rgba(15,40,85,.32), inset 0 0 0 1.5px #fff, inset 0 -3px 0 rgba(53,195,243,.5); }
+  .hmSide.r .ico { border-radius: 50%; }
+
+  /* 会話ウィンドウ */
+  #hmDlg { position: absolute; left: 12px; right: 12px; bottom: calc(var(--bot) + 94px); min-height: 82px; padding: 22px 18px 13px; border-radius: 12px; background: var(--glass); color: var(--text); text-align: left;
+          box-shadow: 0 6px 20px rgba(12,30,66,.32), inset 0 0 0 1.5px var(--glassL); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); cursor: pointer; }
+  #hmDlg::before { content: ""; position: absolute; right: 0; bottom: 0; width: 96px; height: 100%; border-radius: 0 12px 12px 0; pointer-events: none; opacity: .5; background: linear-gradient(115deg, transparent 50%, rgba(53,195,243,.2) 50.5% 70%, rgba(53,195,243,.36) 70.5%); }
+  #hmName { position: absolute; left: 10px; top: -17px; height: 31px; padding: 0 24px 0 18px; display: flex; align-items: center; gap: 8px; color: #fff; font-size: 16px; font-weight: 800; letter-spacing: .06em; isolation: isolate; }
+  #hmName::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); border-radius: 5px; background: linear-gradient(100deg, var(--hc, #2b6fc4), color-mix(in srgb, var(--hc, #2b6fc4) 60%, #57d5ff)); box-shadow: 0 2px 7px rgba(15,40,85,.35); border-left: 5px solid var(--ye); }
+  #hmName i { font: italic 700 10px/1 var(--en); letter-spacing: .1em; opacity: .9; }
+  #hmSay { position: relative; font-size: 15px; font-weight: 700; line-height: 1.55; min-height: 47px; }
+  #hmSay .ato { opacity: 0; }
+  #hmDlg::after { content: ""; position: absolute; right: 16px; bottom: 11px; border: 6px solid transparent; border-top: 8px solid var(--cy); border-bottom: 0; animation: hmTri 1s ease-in-out infinite; }
+  @keyframes hmTri { 50% { transform: translateY(4px); } }
+
+  /* 大きいボタン4つ */
+  #hmGo { position: absolute; left: 14px; right: 14px; bottom: calc(var(--bot) + 11px); display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 7px; }
+  #home #hmGo button { position: relative; height: 70px; border-radius: 9px; color: var(--text); text-align: left; isolation: isolate; font-size: 14px; font-weight: 800; letter-spacing: .02em; }
+  #hmGo button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 9px; transform: skewX(-8deg); overflow: hidden; box-shadow: 0 4px 12px rgba(10,28,62,.34), inset 0 0 0 1.5px var(--glassL), inset 0 -5px 0 var(--c);
+          background: linear-gradient(118deg, transparent 58%, color-mix(in srgb, var(--c) 26%, transparent) 58.6%), var(--glass); }
+  #hmGo .ico { position: absolute; right: 8px; top: 6px; width: 28px; height: 28px; color: var(--c); stroke-width: 1.6; }
+  #hmGo b { position: absolute; left: 10px; bottom: 22px; }
+  #hmGo small { position: absolute; left: 9px; bottom: 11px; font: italic 700 9px/1 var(--en); letter-spacing: .09em; opacity: .65; }
+  #hmGo button.big { color: #fff !important; font-size: 18px !important; }
+  #hmGo button.big::before { background: linear-gradient(118deg, transparent 60%, rgba(255,255,255,.2) 60.6%), linear-gradient(100deg, #1f7fe0, #35c3f3); box-shadow: 0 4px 14px rgba(20,90,180,.5), inset 0 0 0 1.5px rgba(255,255,255,.7), inset 0 -5px 0 var(--ye); }
+  #hmGo button.big .ico { width: 40px; height: 40px; color: #fff; } #hmGo button.big small { opacity: .95; }
+  #home .bdg::after { content: "!"; position: absolute; right: -3px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: #ff3b5c; color: #fff; border: 2px solid #fff; font: 900 13px/16px sans-serif; text-align: center; box-sizing: border-box; animation: hmBdg 1.6s ease-in-out infinite; }
+  @keyframes hmBdg { 12% { transform: translateY(-4px); } 24% { transform: none; } 34% { transform: translateY(-2px); } 44% { transform: none; } }
+
+  /* 絵だけ見る */
+  #home.kakusu > :not(#hmBg):not(#hmChara):not(.hmPt) { opacity: 0 !important; pointer-events: none; }
+  #home > div, #home > button { transition: opacity .25s; }
+  body.kakusu .tabs { opacity: 0; pointer-events: none; } body.kakusu { overflow: hidden; }
+
+  /* 着替え・メンバーの画面 */
+  #mem { position: fixed; inset: 0; z-index: 30; background: rgba(12,24,52,.55); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); display: flex; flex-direction: column; justify-content: flex-end; }
+  #memIn { max-height: 90%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 14px calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(115deg, transparent 66%, rgba(53,195,243,.1) 66.2%), var(--bg); color: var(--text); border-radius: 16px 16px 0 0; border-top: 4px solid var(--cy); width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box; animation: memUp .28s cubic-bezier(.2,.8,.25,1); }
+  @keyframes memUp { from { transform: translateY(60px); opacity: 0; } }
+  .memH { display: flex; align-items: baseline; gap: 9px; margin: 16px 0 9px; font-size: 17px; font-weight: 800; }
+  .memH::before { content: ""; width: 6px; height: 17px; align-self: center; transform: skewX(-14deg); background: linear-gradient(var(--acc), var(--cy)); }
+  .memH small { font: italic 700 11px/1 var(--en); letter-spacing: .1em; color: var(--sub); }
+  #memX { margin-left: auto; min-height: 36px; padding: 0 16px; border-radius: 8px; font-weight: 700; }
+  .memG { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px 9px; }
+  .memG button.mc { position: relative; aspect-ratio: 222/300; padding: 0; min-height: 0; border: 0; border-radius: 10px; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--hc) 26%, #fff), color-mix(in srgb, var(--hc) 62%, #fff)); box-shadow: 0 2px 8px rgba(20,45,90,.22), inset 0 0 0 2px #fff; color: #fff; text-align: left; }
+  .mc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .mc::before { content: ""; position: absolute; inset: 0; background: linear-gradient(118deg, transparent 55%, rgba(255,255,255,.4) 55.5% 72%, transparent 72.5%); }
+  .mc span { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 9px 7px; font-size: 14px; font-weight: 800; line-height: 1.15; background: linear-gradient(transparent, rgba(20,38,78,.86)); text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .mc small { display: block; font: 600 10px/1.3 sans-serif; opacity: .9; }
+  .memG button.mc.sel { box-shadow: 0 0 0 3px var(--ye), 0 3px 14px rgba(255,190,40,.6); }
+  .mc.sel::after { content: "選択中"; position: absolute; left: 0; top: 0; padding: 3px 9px; font: 800 10px/1.3 sans-serif; color: #4a3500; background: var(--ye); border-radius: 0 0 8px 0; }
+  .mc.add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--acc) !important; background: var(--card) !important; border: 2px dashed var(--line) !important; font-size: 12px; font-weight: 700; box-shadow: none !important; }
+  .mc.add .ico { width: 34px; height: 34px; }
+
+  /* 下のタブ */
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 0 6px env(safe-area-inset-bottom); height: 62px; box-sizing: content-box; background: linear-gradient(180deg, #24407a, #162748); box-shadow: 0 -3px 14px rgba(10,25,60,.28), inset 0 2px 0 rgba(120,200,255,.55); transition: opacity .25s; }
+  .tabs button { flex: 1; position: relative; border: 0; background: none; box-shadow: none; border-radius: 0; min-height: 62px; padding: 7px 0 0; color: #a9c1e6; font-size: 11px; font-weight: 800; line-height: 1.2; }
+  .tabs button + button::before { content: ""; position: absolute; left: 0; top: 17px; bottom: 17px; width: 1px; background: rgba(160,200,255,.2); transform: skewX(-14deg); }
+  .tabs button .ico { width: 26px; height: 26px; margin: 0 auto 3px; transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+  .tabs button.sel { color: #fff; background: none; }
+  .tabs button.sel::after { content: ""; position: absolute; z-index: -1; inset: 2px 3px 0; transform: skewX(-10deg); background: linear-gradient(180deg, rgba(53,195,243,.75), rgba(53,195,243,.12)); border-top: 3px solid var(--ye); }
+  .tabs { isolation: isolate; }
+  .tabs button.sel .ico { transform: translateY(-2px) scale(1.12); filter: drop-shadow(0 0 5px rgba(150,230,255,.9)); }
+
+  /* ほかのページも同じ雰囲気に */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(115deg, transparent 62%, color-mix(in srgb, var(--cy) 9%, transparent) 62.1% 78%, color-mix(in srgb, var(--cy) 15%, transparent) 78.1%); }
+  #title { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: .04em; }
+  #title::before { content: ""; width: 7px; height: 24px; transform: skewX(-14deg); background: linear-gradient(var(--acc), var(--cy)); box-shadow: 5px 0 0 -1px var(--ye); margin-right: 3px; }
+  #title::after { content: attr(data-en); font: italic 700 12px/1 var(--en); letter-spacing: .12em; color: var(--sub); padding-top: 6px; }
+  .card h2::before { content: ""; display: inline-block; width: 5px; height: .95em; margin-right: 8px; vertical-align: -.12em; transform: skewX(-14deg); background: linear-gradient(var(--acc), var(--cy)); }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path class="f" d="M5 10.5V20h14v-9.5L12 4z"/><path d="M3 11.5 12 4l9 7.5M5 10v10h14V10M10 20v-5.5h4V20"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path class="f" d="m4 20 1-4.5L16 4.5l3.5 3.5L8.5 19z"/><path d="m4 20 1-4.500L16 4.500a1.5 1.5 0 0 1 2 0L19.5 6a1.5 1.5 0 0 1 0 2L8.5 19zM14 6.500l3.5 3.500M13 20.500h7"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path class="f" d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/><path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/></symbol>
+<symbol id="i-yen" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="m8.5 7 3.5 5 3.5-5M12 12v5.500M9 12.500h6M9 15h6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 6.500V12l3.5 2.5"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path class="f" d="M6 3v18l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.500V3z"/><path d="M6 3v18l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.500V3zM9 8h6M9 11.500h6M9 15h3"/></symbol>
+<symbol id="i-prog" viewBox="0 0 24 24"><path class="f" d="M4 13h4v7H4zM10 9h4v11h-4zM16 4h4v16h-4z"/><path d="M4 13h4v7H4zM10 9h4v11h-4zM16 4h4v16h-4z"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path class="f" d="M4 5h16v11h-8l-4.5 4V16H4z"/><path d="M4 5h16v11h-8l-4.5 4V16H4zM8 9h8M8 12h5"/></symbol>
+<symbol id="i-lotus" viewBox="0 0 24 24"><path class="f" d="M12 4c3 3 4 6 4 9s-2 6-4 6-4-3-4-6 1-6 4-9z"/><path d="M12 4c3 3 4 6 4 9s-2 6-4 6-4-3-4-6 1-6 4-9zM8 11c-2-1.5-3.5-2-5-2 0 6 4 10 9 10s9-4 9-10c-1.5 0-3 .5-5 2"/></symbol>
+<symbol id="i-dress" viewBox="0 0 24 24"><path class="f" d="M9 3 8 8l2 3-4 9h12l-4-9 2-3-1-5-3 3z"/><path d="M9 3 8 8l2 3-4 9.500h12L14 11l2-3-1-5-3 3zM10 11h4"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path class="f" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-3.500L4 9.500M4 4.500v5h5M4 13a8 8 0 0 0 14.5 3.500l1.5-2M20 19.500v-5h-5"/></symbol>
+<symbol id="i-smile" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 2.5 3 4 3s3-1 4-3M8.5 9v1M15.5 9v1"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path class="f" d="M12 6.500C10 5 7 4.5 3.5 5v13.500c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.500V5C17 4.5 14 5 12 6.500z"/><path d="M12 6.500C10 5 7 4.5 3.5 5v13.500c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.500V5C17 4.5 14 5 12 6.500zM12 6.500V20"/></symbol>
+<symbol id="i-bowl" viewBox="0 0 24 24"><path class="f" d="M3 11.500h18c0 4-2.5 6.5-5 7.500v1.500H8V19c-2.5-1-5-3.5-5-7.500z"/><path d="M3 11.500h18c0 4-2.5 6.5-5 7.500v1.500H8V19c-2.5-1-5-3.5-5-7.500zM9 8.500c-1.5-1.5 1.5-2.5 0-4.500M14 8.500c-1.5-1.5 1.5-2.5 0-4.5"/></symbol>
+<symbol id="i-dumb" viewBox="0 0 24 24"><path class="f" d="M5 7h3v10H5zM16 7h3v10h-3z"/><path d="M5 7h3v10H5zM16 7h3v10h-3zM8 12h8M2.5 10v4M21.5 10v4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><rect class="f" x="3.5" y="4" width="17" height="16" rx="2"/><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M12 8.500v7M8.5 12h7"/></symbol>
+</defs></svg>
+
 <script>/* 2026-12-09 本人「拡大縮小いらない」: ピンチ・ダブルタップで拡大しない */ document.addEventListener("gesturestart", (e) => e.preventDefault()); document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });</script>
 <main>
-  <div class="row"><span class="bear" aria-hidden="true"><i class="e1"></i><i class="e2"></i><i class="f"></i><i class="m"></i><i class="y1"></i><i class="y2"></i><i class="n"></i><i class="c1"></i><i class="c2"></i></span><h1 class="grow" id="title">こころ</h1><span class="sub" id="status"></span><button class="small" id="syncBtn" title="同期" style="margin-left:6px">🔄 同期</button></div>
+  <div class="row" id="hdRow"><h1 class="grow" id="title">こころ</h1><span class="sub" id="status"></span><button class="small" id="syncBtn" title="同期" style="margin-left:6px">🔄 同期</button></div>
   <div class="seg" id="subtabs" hidden></div>
 
   <section id="login" class="card" hidden>
@@ -179,22 +284,34 @@
   <!-- ===== 🏠 今日（2026-12-12 本人「なかよし度・今日のやることはなくして、気分をつける・1週間の描いた時間・お金（値段は隠す）」） ===== -->
   <div id="pageToday" hidden>
     <!-- 2026-12-25 本人「真ん中にキャラクターがいて、いろいろなことができる」。絵は chara/（tools/home_chara で作る） -->
+    <!-- 🏠 2026-12-25 作り直し。元は tools/home_chara/ui/home.html（build.py で入る）。絵は chara/ -->
     <div id="home">
-      <div id="hmSay" aria-live="polite"></div>
-      <div class="hmSide" style="left:10px">
-        <button id="goKibun"><b>🧸</b>気分</button>
-        <button id="tdGoNikki"><b>📓</b>日記</button>
-        <button id="tdGoGohan"><b>🍚</b>ごはん</button>
-        <button id="hmUndou"><b>🏋</b>運動</button>
+      <img id="hmBg" alt="">
+      <button id="hmChara" aria-label="話しかける"><canvas id="hmGl" hidden></canvas><img id="hmImg" alt=""></button>
+      <div id="hmTop">
+        <div id="hmDate"><b id="hmMd"></b><span id="hmWk"></span></div>
+        <button class="hmRes" id="hmDrawT" aria-label="今日描いた時間"><svg class="ico"><use href="#i-pen"/></svg><span>--</span></button>
+        <button class="hmRes y" id="hmYen" aria-label="今月のお金"><svg class="ico"><use href="#i-yen"/></svg><span>--</span></button>
       </div>
-      <button id="hmChara" aria-label="話しかける"><img id="hmImg" alt=""></button>
-      <div class="hmSide" style="right:10px">
-        <button id="tdGoRc"><b>📷</b>レシート</button>
-        <button id="hmWork"><b>✏️</b>進み具合</button>
-        <button id="hmX"><b>🐦</b>X窓口</button>
-        <button id="hmMeisou"><b>🧘</b>瞑想</button>
+      <button id="hmBan"><small>TODAY'S LESSON</small><b>今日のまなび</b></button>
+      <div class="hmSide l">
+        <button id="tdGoRc"><svg class="ico"><use href="#i-cam"/></svg>レシート</button>
+        <button id="hmWork"><svg class="ico"><use href="#i-prog"/></svg>進み具合</button>
+        <button id="hmX"><svg class="ico"><use href="#i-chat"/></svg>X窓口</button>
+        <button id="hmMeisou"><svg class="ico"><use href="#i-lotus"/></svg>瞑想</button>
       </div>
-      <div id="hmPick"></div>
+      <div class="hmSide r">
+        <button id="hmMem"><svg class="ico"><use href="#i-dress"/></svg>着替え</button>
+        <button id="hmEye"><svg class="ico"><use href="#i-eye"/></svg>絵だけ</button>
+        <button id="hmSync"><svg class="ico"><use href="#i-sync"/></svg>更新</button>
+      </div>
+      <div id="hmDlg"><div id="hmName"><span id="hmNm"></span><i id="hmEn"></i></div><div id="hmSay" aria-live="polite"></div></div>
+      <div id="hmGo">
+        <button id="goKibun" class="big" style="--c:#35c3f3"><svg class="ico"><use href="#i-smile"/></svg><b>気分</b><small>MOOD</small></button>
+        <button id="tdGoNikki" style="--c:#ff6f9c"><svg class="ico"><use href="#i-book"/></svg><b>日記</b><small>DIARY</small></button>
+        <button id="tdGoGohan" style="--c:#ff9d2e"><svg class="ico"><use href="#i-bowl"/></svg><b>ごはん</b><small>MEAL</small></button>
+        <button id="hmUndou" style="--c:#22c39a"><svg class="ico"><use href="#i-dumb"/></svg><b>運動</b><small>WORKOUT</small></button>
+      </div>
     </div>
     <!-- 2026-12-18 本人「今日のまなびは熊の記録のところに置いといて」。前の note カードは「邪魔」だったので、たたんだ1行で出す。
          PC の tools/manabi/manabi.py が朝7時に作る → Supabase manabi（step35）→ ここで読む・クイズ・手ごたえ → 次の日の難しさに効く -->
@@ -207,7 +324,7 @@
       <div id="tdDraw"><div class="sub">読みこみ中…</div></div>
     </section>
     <section class="card">
-      <div class="row"><h2 class="grow">🍯 お金</h2><button class="small" id="tdGoMoney">ひらく</button></div>
+      <div class="row"><h2 class="grow">お金</h2><button class="small" id="tdGoMoney">ひらく</button></div>
       <div id="tdMoney"><div class="sub">読みこみ中…</div></div>
     </section>
   </div>
@@ -401,7 +518,7 @@
 <!-- 2026-12-09 本人「レシートを撮るところもう少しわかりやすく」→ ①撮る（大きいボタン）②メモ・うちわけ・レシートなしは開いて使う ③送った結果 の順に -->
       <!-- 2026-12-09 本人「レシートの部分を直して・文字が多い・説明いらない」→ 撮る／選ぶ を横に並べ、説明文をなくした -->
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
-        <label style="display:flex;align-items:center;justify-content:center;gap:6px;border-radius:18px;background:var(--acc);color:#fff;font-weight:800;font-size:16px;min-height:46px;cursor:pointer;box-shadow:0 3px 0 #a95a37">📷 撮る<input type="file" id="rcCam" accept="image/*" capture="environment" hidden></label>
+        <label style="display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:16px;min-height:46px;cursor:pointer;box-shadow:0 3px 0 #1363a5">📷 撮る<input type="file" id="rcCam" accept="image/*" capture="environment" hidden></label>
         <label style="display:flex;align-items:center;justify-content:center;gap:4px;border-radius:18px;border:1.5px solid var(--line);color:var(--text);font-size:13px;min-height:46px;cursor:pointer">🖼 写真から<input type="file" id="rcPick" accept="image/*" multiple hidden></label>
       </div>
       <details id="rcMore">
@@ -513,7 +630,7 @@
       <div class="chips" id="ghDay" style="margin-bottom:8px"></div>
       <input id="ghNote" maxlength="200" placeholder="ひとこと（半分残した など）" style="width:100%;box-sizing:border-box;margin-bottom:8px">
       <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px">
-        <label style="display:flex;align-items:center;justify-content:center;gap:6px;border-radius:18px;background:var(--acc);color:#fff;font-weight:800;font-size:16px;min-height:46px;cursor:pointer;box-shadow:0 3px 0 #a95a37">📷 撮る<input type="file" id="ghCam" accept="image/*" capture="environment" hidden></label>
+        <label style="display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:16px;min-height:46px;cursor:pointer;box-shadow:0 3px 0 #1363a5">📷 撮る<input type="file" id="ghCam" accept="image/*" capture="environment" hidden></label>
         <label style="display:flex;align-items:center;justify-content:center;border-radius:18px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:13px;min-height:46px;cursor:pointer">🖼 写真<input type="file" id="ghPick" accept="image/*" multiple hidden></label>
         <button id="ghText" style="font-weight:700;font-size:13px;padding:4px">✏️ 文字だけ</button>
       </div>
@@ -594,13 +711,18 @@
 </main>
 
 <nav class="tabs" id="tabs" hidden>
-  <!-- 2026-12-12 本人「スマホだと1つのアプリに全部入れたい」→ 今日／描く／こころ／お金／記録 の5つ（前は 2026-12-07「お金を一番左に」） -->
-  <button data-area="kyou"><span class="ic">🏠</span>今日</button>
-  <button data-area="kaku"><span class="ic">✏️</span>描く</button>
-  <button data-area="kokoro"><span class="ic">🧸</span>こころ</button>
-  <button data-area="money"><span class="ic">🍯</span>お金</button>
-  <button data-area="kiroku"><span class="ic">⏰</span>記録</button>
+  <button data-area="kyou"><svg class="ico"><use href="#i-home"/></svg>ホーム</button>
+  <button data-area="kaku"><svg class="ico"><use href="#i-pen"/></svg>描く</button>
+  <button data-area="kokoro"><svg class="ico"><use href="#i-heart"/></svg>こころ</button>
+  <button data-area="money"><svg class="ico"><use href="#i-yen"/></svg>お金</button>
+  <button data-area="kiroku"><svg class="ico"><use href="#i-clock"/></svg>記録</button>
 </nav>
+<div id="mem" hidden role="dialog" aria-label="着替え・メンバー"><div id="memIn">
+  <div class="memH">メンバー <small>MEMBER</small><button id="memX">とじる</button></div><div class="memG" id="memG"></div>
+  <div class="memH"><span id="memFn">衣装</span> <small>COSTUME</small></div><div class="memG" id="memF"></div>
+  <p class="sub" style="margin:14px 2px 0">自分の絵は背景が透明の PNG がきれいです。この端末の中だけに保存します。</p>
+  <input type="file" id="memFile" accept="image/*" hidden></div></div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -2192,11 +2314,11 @@ $("msBtn").onclick = async () => {
 // 下は「こころ」「お金」の2つ。中身は上の切りかえ（2026-12-06）
 // 2026-12-12 1つのアプリに: 下は 今日／描く／こころ／お金／記録 の5つ
 const AREAS = {
-  kyou: { title: "今日", subs: [["pageToday", "今日"]] },
-  kaku: { title: "描く", subs: [["pageWork", "進み具合"], ["pageYoru", "絵づくり"], ["pageX", "X窓口"]] },
-  kokoro: { title: "こころ", subs: [["pageDay", "気分"], ["pageFutari", "ふたり"], ["pageNow", "いま"], ["pageDiaryW", "日記"], ["pageGraph", "ふりかえり"], ["pageCbt", "考え方"]] },
-  money: { title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
-  kiroku: { title: "記録", subs: [["pageTime", "時間"], ["pageYasumi", "YouTube休み"], ["pageUndou", "運動"], ["pageMeisou", "瞑想"], ["pageGohan", "ごはん"], ["s:add", "作品 記録"], ["s:list", "作品 一覧"]] },
+  kyou: { en: "HOME", title: "今日", subs: [["pageToday", "今日"]] },
+  kaku: { en: "ATELIER", title: "描く", subs: [["pageWork", "進み具合"], ["pageYoru", "絵づくり"], ["pageX", "X窓口"]] },
+  kokoro: { en: "MIND", title: "こころ", subs: [["pageDay", "気分"], ["pageFutari", "ふたり"], ["pageNow", "いま"], ["pageDiaryW", "日記"], ["pageGraph", "ふりかえり"], ["pageCbt", "考え方"]] },
+  money: { en: "MONEY", title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
+  kiroku: { en: "LOG", title: "記録", subs: [["pageTime", "時間"], ["pageYasumi", "YouTube休み"], ["pageUndou", "運動"], ["pageMeisou", "瞑想"], ["pageGohan", "ごはん"], ["s:add", "作品 記録"], ["s:list", "作品 一覧"]] },
 };
 const FRAMES = ["pageWork", "pageYoru", "pageX", "pageUndou"];
 let page = "pageDay", mSub = "home", lastSub = { kyou: "pageToday", kaku: "pageWork", kokoro: "pageDay", money: "m:home", kiroku: "pageTime" };
@@ -2233,32 +2355,236 @@ function drawPace() {
   return s + `<div class="grow"><div class="sub">いつもの${d}日まで</div><div style="font-size:22px;font-weight:700">${h(avg)}</div><div class="sub">${past.length}か月の平均</div></div></div>
     <div class="sub" style="margin-top:4px">いつもより ${mark}（${now.s >= avg ? "+" : "−"}${h(Math.abs(now.s - avg))}）</div>`;
 }
-// ===== 🏠 ホームのお姉さん（2026-12-25）。名前・性格は本人と決めている途中 =====
-const HM = [["gin", "#93a9c9"], ["kuro", "#b77f92"], ["cha", "#9dbb8c"], ["kin", "#e0b860"], ["aka", "#c9826c"]];
-const HM_KEY = "kibun_home_chara";
-let hmId = null, hmN = 0;
-storage(() => { hmId = localStorage.getItem(HM_KEY); });
-if (!HM.some(([k]) => k === hmId)) hmId = HM[0][0];
-function hmLines() {
-  const n = jstNow(), hr = n.getHours(), L = [];
-  L.push(hr < 5 ? "まだ起きてるの？ そろそろ休もうね" : hr < 11 ? "おはよう。今日もゆっくりいこうか" : hr < 17 ? "こんにちは。ちょっと休憩する？" : hr < 22 ? "おかえり。今日はどうだった？" : "今日もおつかれさま");
+// ===== 🏠 ホーム（2026-12-25 作り直し・ソシャゲ風）。元は tools/home_chara/ui/home.js（build.py で入る）=====
+// 絵は chara/〇〇.webp（体）＋ 〇〇_表情.webp（顔だけの小さい差分）。動きは WebGL で絵の網目を曲げている（Live2D 風）
+const HM_META = {"gin_a":{"w":535,"h":1192,"fx":0.5327,"fy":0.1544,"chin":0.2466,"ex":{"me":[184,133],"kuchi":[242,234],"egao":[185,136],"tere":[184,136],"bikkuri":[183,135]}},"gin_b":{"w":480,"h":1176,"fx":0.4646,"fy":0.1509,"chin":0.2364,"ex":{"me":[125,122],"kuchi":[200,222],"egao":[123,121],"tere":[125,122],"bikkuri":[127,121]}},"gin_c":{"w":755,"h":1178,"fx":0.4801,"fy":0.1549,"chin":0.2377,"ex":{"me":[262,130],"kuchi":[336,232],"egao":[264,129],"tere":[264,129],"bikkuri":[264,129]}},"cream_a":{"w":621,"h":1176,"fx":0.5008,"fy":0.1454,"chin":0.2364,"ex":{"me":[210,120],"kuchi":[281,218],"egao":[212,122],"tere":[215,122],"bikkuri":[214,122]}},"kuro_a":{"w":486,"h":1197,"fx":0.5576,"fy":0.1587,"chin":0.2498,"ex":{"me":[180,144],"kuchi":[235,239],"egao":[179,144],"tere":[180,145],"bikkuri":[180,145]}},"kuro_b":{"w":496,"h":1190,"fx":0.5343,"fy":0.1605,"chin":0.2487,"ex":{"me":[175,138],"kuchi":[223,237],"egao":[171,137],"tere":[171,136],"bikkuri":[172,136]}},"cha_a":{"w":516,"h":1151,"fx":0.5058,"fy":0.1546,"chin":0.2433,"ex":{"me":[169,126],"kuchi":[234,221],"egao":[165,125],"tere":[165,127],"bikkuri":[166,126]}},"kin_a":{"w":723,"h":1207,"fx":0.5436,"fy":0.1773,"chin":0.2891,"ex":{"me":[284,160],"kuchi":[357,269],"egao":[282,162],"tere":[284,166],"bikkuri":[285,161]}}};
+// せりふは [文, 表情]。表情: egao=笑顔 tere=照れ bikkuri=驚き（なし=ふつう）
+const HM_CH = [
+  { id: "gin", name: "シズク", en: "SHIZUKU", hc: "#5b7fc7", nori: "クールでやさしい", fuku: [["gin_a", "ニット"], ["gin_b", "ドレス"], ["gin_c", "ジャケット"]], L: {
+    yonaka: [["まだ起きてたの。……無理はしないで。"], ["夜は静かでいいけど、寝ないと明日がつらいよ。"]], asa: [["おはよう。よく眠れた？", "egao"], ["朝だね。まず水、飲んで。"]],
+    hiru: [["お昼、ちゃんと食べた？"], ["少し休憩したら。肩、固まってる。"]], yuu: [["おかえり。今日もおつかれさま。", "egao"], ["日が落ちるの、早いね。"]], yoru: [["今日はどんな日だった？"], ["お風呂、先に入ってきたら。"]],
+    kinashi: [["今日の気分、まだ聞いてない。教えて。"]], ki: [["気分、書いてくれたんだ。……ありがとう。", "tere"]],
+    egaku: [["今日は{m}描いたんだ。……すごいね。", "egao"], ["{m}。その手、ちゃんと休ませて。"]], nai: [["ペン、持つだけ持ってみる？"], ["描かない日があってもいいよ。"]],
+    zatsu: [["……なに？ そんなに見て。", "tere"], ["わっ。急に触らないで。", "bikkuri"], ["ここにいるから。好きにしてて。"], ["あなたの絵、きらいじゃない。", "tere"]] } },
+  { id: "cream", name: "ユイナ", en: "YUINA", hc: "#e0a35c", nori: "おっとり", fuku: [["cream_a", "ブラウス"]], L: {
+    yonaka: [["ふぁ……まだ起きてるの〜？"], ["夜ふかしさんだねぇ。あったかくしてね。"]], asa: [["おはよ〜。いい朝だねぇ。", "egao"], ["あと5分……って言いたくなるねぇ。"]],
+    hiru: [["お昼ごはん、なに食べた〜？"], ["ぽかぽかで眠くなっちゃうねぇ。"]], yuu: [["おかえり〜。待ってたよぉ。", "egao"], ["夕焼け、きれいだねぇ。"]], yoru: [["今日もよくがんばったねぇ。", "egao"], ["あったかいもの飲もっか〜。"]],
+    kinashi: [["今日の気分、どんな感じかなぁ？"]], ki: [["気分、ちゃんと書けてえらいねぇ。", "egao"]],
+    egaku: [["{m}も描いたの？ すごいねぇ。", "bikkuri"], ["{m}、おつかれさま〜。", "egao"]], nai: [["今日はのんびりの日かなぁ？"], ["ちょっとだけ落書き、しちゃう〜？"]],
+    zatsu: [["えへへ、なぁに？", "tere"], ["ひゃっ、びっくりしたぁ。", "bikkuri"], ["ゆっくりでいいんだよ〜。", "egao"], ["甘いもの、食べたいねぇ。"]] } },
+  { id: "kuro", name: "レイカ", en: "REIKA", hc: "#6a5aa8", nori: "上品な敬語", fuku: [["kuro_a", "ブラウス"], ["kuro_b", "赤シャツ"]], L: {
+    yonaka: [["こんな時間まで……。お体にさわりますよ。"], ["そろそろお休みになってはいかがですか。"]], asa: [["おはようございます。よい朝ですね。", "egao"], ["今日のご予定は、もうお決まりですか？"]],
+    hiru: [["お昼は召し上がりましたか？"], ["少し、目を休めてくださいね。"]], yuu: [["おかえりなさい。お疲れさまでした。", "egao"], ["夕方は風が冷えますね。"]], yoru: [["今日はどんな一日でしたか？"], ["お茶でもいれましょうか。", "egao"]],
+    kinashi: [["今日のご気分、お聞かせいただけますか？"]], ki: [["ご気分の記録、拝見しました。", "egao"]],
+    egaku: [["{m}も描かれたのですね。お見事です。", "egao"], ["{m}……さすがです。"]], nai: [["一本だけ、線を引いてみませんか？"], ["お休みの日も大切ですよ。"]],
+    zatsu: [["あら、どうかなさいました？"], ["きゃっ……もう、驚かせないでください。", "bikkuri"], ["そんなに見つめられると、照れます。", "tere"], ["続きを楽しみにしていますね。", "egao"]] } },
+  { id: "cha", name: "ナツメ", en: "NATSUME", hc: "#c9743f", nori: "明るくて気さく", fuku: [["cha_a", "カーディガン"]], L: {
+    yonaka: [["え、まだ起きてるの！？ 寝よ寝よ！", "bikkuri"], ["夜ふかし仲間だね。ほどほどにね？"]], asa: [["おはよー！ 朝ごはん食べた？", "egao"], ["起きれてえらい！", "egao"]],
+    hiru: [["お昼なにした？ わたしはパン！"], ["ちょっと外の空気、吸ってこよ？"]], yuu: [["おかえりー！ おつかれ！", "egao"], ["夕飯なににする？"]], yoru: [["今日いちばん楽しかったこと、なに？", "egao"], ["のんびりしよ〜。"]],
+    kinashi: [["ねえねえ、今日の気分は？"]], ki: [["気分書いたね、ナイス！", "egao"]],
+    egaku: [["{m}も描いたの！？ すごっ！", "bikkuri"], ["{m}か〜、いい感じじゃん！", "egao"]], nai: [["5分だけ描いてみよ？ ね？"], ["今日はお休みデーかな？"]],
+    zatsu: [["ん？ どしたの？", "egao"], ["うわっ、びっくりした！", "bikkuri"], ["そんな見ないでよ〜、照れるって。", "tere"], ["困ったら言ってね、聞くよ！", "egao"]] } },
+  { id: "kin", name: "エリナ", en: "ERINA", hc: "#e2a01f", nori: "元気で自信家", fuku: [["kin_a", "ボーダー"]], L: {
+    yonaka: [["ちょっと、もう寝る時間よ！"], ["夜ふかしは肌に悪いんだから。"]], asa: [["おはよう！ 今日もいくわよ！", "egao"], ["いい朝ね。最高の日にしましょ！", "egao"]],
+    hiru: [["お昼ぬいてないでしょうね？"], ["午後もこの調子でいくわよ！", "egao"]], yuu: [["おかえり！ 待ってたんだから。", "egao"], ["今日もやりきった顔してるわね。"]], yoru: [["今日の成果、聞かせなさい！", "egao"], ["明日のために、ちゃんと休むのよ。"]],
+    kinashi: [["今日の気分は？ 早く教えなさいよ！"]], ki: [["気分、確認したわ。いい心がけね。", "egao"]],
+    egaku: [["{m}！ さすが、わたしが見こんだだけあるわ。", "egao"], ["{m}も！？ やるじゃない！", "bikkuri"]], nai: [["さあ、ペンを持って！ 一本でいいわ。"], ["休むなら、思いきり休みなさい！"]],
+    zatsu: [["なによ、わたしに見とれてた？", "egao"], ["ひゃっ！ い、いきなり何！？", "bikkuri"], ["べ、別に照れてないわよ！", "tere"], ["あなたならできるわ。絶対！", "egao"]] } },
+];
+const HM_JIBUN = { id: "jibun", name: "うちの子", en: "MY CHARA", hc: "#2b9fd8", nori: "自分の絵", fuku: [["jibun", ""]], L: { ...HM_CH[0].L, zatsu: [["なに？"], ["ここにいるよ。"], ["今日はなにする？"]] } };
+let hmFuku = null, hmJibun = null, hmPrev = "", hmIx = 0;
+storage(() => { hmFuku = localStorage.getItem("kibun_home_fuku"); });
+if (hmFuku !== "jibun" && !HM_META[hmFuku]) hmFuku = "gin_a";
+const hmWho = () => hmFuku === "jibun" ? HM_JIBUN : HM_CH.find((c) => c.fuku.some((f) => f[0] === hmFuku)) || HM_CH[0];
+const hmHour = () => jstNow().getHours();
+
+function hmLines() {   // いま出すせりふの順番。最初は時間のあいさつ→気分→描いた時間→雑談
+  const L = hmWho().L, h = hmHour(), n = jstNow(), out = [];
+  out.push(...L[h < 5 ? "yonaka" : h < 11 ? "asa" : h < 17 ? "hiru" : h < 20 ? "yuu" : "yoru"]);
   const d = all.days.find((x) => x.day === todayIso());
-  L.push(d && d.mood != null ? "今日の気分、ちゃんとつけてあるね" : "今日の気分がまだみたい。つけておく？");
-  if (jikan) { const o = jikan.byDay[iso(n)]; L.push(o && o.draw ? `今日は ${mm(o.draw)} 描いたんだね。えらい` : "今日はまだ描いてないんだね。描きたくなったらでいいよ"); }
-  return L;
+  out.splice(1, 0, ...(d && d.mood != null ? L.ki : L.kinashi));
+  if (jikan) { const o = jikan.byDay[iso(n)]; out.push(...(o && o.draw ? L.egaku.map(([t, e]) => [t.replace("{m}", mm(o.draw)), e]) : L.nai)); }
+  return out.concat(L.zatsu);
+}
+
+// ---- 会話の文字送り。全文を先に入れて、まだの分を透明にする（高さが変わらない）
+let hmTimer = 0, hmTalking = false, hmFaceT = 0;
+function hmTalk(line) {
+  const [t, e] = line, el = $("hmSay"), cs = [...t]; clearInterval(hmTimer); clearTimeout(hmFaceT);
+  const put = (i) => { el.textContent = ""; const a = document.createElement("span"), b = document.createElement("span"); b.className = "ato"; a.textContent = cs.slice(0, i).join(""); b.textContent = cs.slice(i).join(""); el.append(a, b); };
+  const owari = () => { clearInterval(hmTimer); hmTalking = false; hmGl.face(e || "");
+    hmFaceT = setTimeout(() => hmGl.face(""), 3500); };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { put(cs.length); owari(); return; }
+  let i = 0; hmTalking = true; put(0);
+  hmTimer = setInterval(() => { i++; put(i); if (!e) hmGl.face(i % 5 < 3 ? "kuchi" : ""); else if (i === 1) hmGl.face(e); if (i >= cs.length) owari(); }, 45);
 }
 function renderHome(next) {
-  const L = hmLines(); hmN = next ? (hmN + 1) % L.length : hmN % L.length;
-  $("hmSay").textContent = L[hmN];
-  $("home").style.setProperty("--hc", HM.find(([k]) => k === hmId)[1]);
-  const src = `chara/${hmId}.webp`; if ($("hmImg").getAttribute("src") !== src) $("hmImg").src = src;
-  const pk = $("hmPick");
-  if (!pk.children.length) for (const [k] of HM) { const b = document.createElement("button"); b.dataset.k = k; b.ariaLabel = "この子にする"; b.style.backgroundImage = `url(chara/${k}_face.webp)`;
-    b.onclick = () => { if (hmId === k) return; hmId = k; hmN = 0; storage(() => localStorage.setItem(HM_KEY, k)); renderHome(); hmMove("kuru"); }; pk.appendChild(b); }
-  for (const b of pk.children) b.classList.toggle("sel", b.dataset.k === hmId);
+  const c = hmWho(), n = jstNow(), h = n.getHours(), H = $("home");
+  H.style.setProperty("--hc", c.hc); $("hmNm").textContent = c.name; $("hmEn").textContent = c.en;
+  $("hmMd").textContent = (n.getMonth() + 1) + "/" + n.getDate();
+  $("hmWk").innerHTML = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][n.getDay()] + "<i>" + n.getFullYear() + "</i>";
+  const bg = "chara/bg_" + (h >= 5 && h < 16 ? "hiru" : h >= 16 && h < 19 ? "yuu" : "yoru") + ".webp";
+  if ($("hmBg").getAttribute("src") !== bg) $("hmBg").src = bg;
+  const o = jikan && jikan.byDay[iso(n)];
+  $("hmDrawT").lastElementChild.textContent = jikan ? mm((o && o.draw) || 0) : "--";
+  $("hmYen").lastElementChild.textContent = moneyLoaded ? yen(monthTotal(todayIso().slice(0, 7))) : "--";
+  const t = mbs && mbs[0]; $("hmBan").lastElementChild.textContent = t ? t.title : "今日のまなび";
+  const d = all.days.find((x) => x.day === todayIso()); $("goKibun").classList.toggle("bdg", !(d && d.mood != null));
+  hmGl.load(hmFuku);
+  const ls = hmLines(); if (next) hmIx++; const line = ls[hmIx % ls.length];
+  const key = hmFuku + line[0]; if (key !== hmPrev) { hmPrev = key; hmTalk(line); }
 }
-function hmMove(c) { const e = $("hmChara"); e.classList.remove("hop", "kuru"); void e.offsetWidth; e.classList.add(c); }
-$("hmChara").onclick = () => { renderHome(true); hmMove("hop"); };
+
+// ---- 絵を動かすところ（WebGL）
+const hmGl = (() => {
+  const box = $("hmChara"), cv = $("hmGl"), im = $("hmImg"), GX = 24, GY = 36, PAD = .12;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let gl = null, U = {}, cnt = 0, cur = null, base = null, M = null, tex = {}, exIm = {}, a = "", b = "", mix = 1, tok = 0;
+  let lx = 0, ly = 0, tx = 0, ty = 0, hx = 0, hv = 0, kick = 0, look = 0, blink = 3, blinkOn = false, mouth = "", last = 0, t0 = performance.now(), raf = 0;
+  const VS = `attribute vec2 p; uniform float t,kick,simple; uniform vec2 look,face,pad,asp; uniform float chin,lag; varying vec2 uv;
+void main(){ uv=p; vec2 q=p; float br=sin(t*1.7);
+ float mune=smoothstep(chin-.02,chin+.15,p.y)*(1.-smoothstep(.55,.8,p.y));
+ q.x+=(p.x-face.x)*.010*br*mune; q.y-=.0035*br*(1.-smoothstep(.45,.85,p.y));
+ float h=(1.-smoothstep(chin-.02,chin+.10,p.y))*(1.-simple);
+ float an=(sin(t*.6)*.016+look.x*.028+lag*.02)*h; vec2 c=vec2(face.x,chin); vec2 r=(q-c)*asp;
+ r=vec2(r.x*cos(an)-r.y*sin(an), r.x*sin(an)+r.y*cos(an)); q=c+r/asp;
+ vec2 e=(p-face)*asp; float d=dot(e,e)/.012; float kao=exp(-d)*(1.-simple);
+ q+=vec2(look.x*.011,look.y*.004)*kao; q.x+=look.x*.007*h; q.y+=look.y*.004*h;
+ float yoko=smoothstep(.055,.17,abs(p.x-face.x)*asp.x)*(1.-smoothstep(.42,.68,p.y))*smoothstep(face.y-.06,face.y+.12,p.y)*(1.-simple);
+ q.x+=yoko*(sin(t*1.3-p.y*7.)*.0075-lag*.035); 
+ q.x+=sin(t*.5)*.006*(1.-p.y)*(1.-p.y); q.y+=kick*(1.-p.y)*.02; q.x+=(p.x-face.x)*kick*.012;
+ vec2 o=(q+pad)/(1.+2.*pad); gl_Position=vec4(o.x*2.-1.,1.-o.y*2.,0.,1.); }`;
+  const FS = `precision mediump float; varying vec2 uv; uniform sampler2D A,B; uniform float mx; void main(){ gl_FragColor=mix(texture2D(A,uv),texture2D(B,uv),mx); }`;
+  function init() {
+    if (!still) gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
+    if (!gl) return;
+    const sh = (k, s) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
+    const P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(P);
+    if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { gl = null; return; }
+    gl.useProgram(P);
+    const v = [], ix = []; for (let y = 0; y <= GY; y++) for (let x = 0; x <= GX; x++) v.push(x / GX, y / GY);
+    for (let y = 0; y < GY; y++) for (let x = 0; x < GX; x++) { const i = y * (GX + 1) + x; ix.push(i, i + 1, i + GX + 1, i + 1, i + GX + 2, i + GX + 1); }
+    cnt = ix.length;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
+    const l = gl.getAttribLocation(P, "p"); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+    for (const k of ["t", "kick", "simple", "look", "face", "pad", "asp", "chin", "lag", "A", "B", "mx"]) U[k] = gl.getUniformLocation(P, k);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(U.A, 0); gl.uniform1i(U.B, 1);
+  }
+  const up = (src) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    for (const [k, w] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, w);
+    return x; };
+  function texOf(e) {   // 表情つきの体の絵を1枚作っておく
+    if (tex[e]) return tex[e]; if (!e || !exIm[e]) return tex[""];
+    const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = M.w; c.height = M.h;
+    g.drawImage(base, 0, 0); g.globalCompositeOperation = "source-atop"; g.drawImage(exIm[e], M.ex[e][0], M.ex[e][1]);
+    return tex[e] = up(c);
+  }
+  const img = (src) => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = src; });
+  function place() {
+    if (!M) return; const H = box.clientHeight, W = box.clientWidth; if (!H) return;
+    let s = H / 1216 * 1.12; if (cur === "jibun") s = Math.min(H / M.h * 1.06, W * 1.2 / M.w);
+    const w = M.w * s, h = M.h * s, x = W / 2 - w * (cur === "jibun" ? .5 : M.fx * .6 + .2), y = cur === "jibun" ? H - h : H * .03;
+    im.style.cssText = `width:${w}px;height:${h}px;left:${x}px;top:${y}px`;
+    const px = w * PAD, py = h * .04, W2 = w + 2 * px, H2 = h + 2 * py, k = Math.min(2, devicePixelRatio || 1);
+    cv.style.cssText = `width:${W2}px;height:${H2}px;left:${x - px}px;top:${y - py}px`;
+    const cw = Math.round(W2 * k), ch = Math.round(H2 * k); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  }
+  async function load(id) {
+    if (cur === id) return; cur = id; const my = ++tok;
+    try {
+      let src = "chara/" + id + ".webp", m = HM_META[id];
+      if (id === "jibun") { if (!hmJibun) hmJibun = await hmDb("get"); if (my !== tok) return; if (!hmJibun) { hmFuku = "gin_a"; cur = null; renderHome(); return; } src = hmJibun.url || (hmJibun.url = URL.createObjectURL(hmJibun)); }
+      const i = await img(src); if (my !== tok) return;
+      if (gl) for (const k in tex) gl.deleteTexture(tex[k]);
+      M = m || { w: i.naturalWidth, h: i.naturalHeight, fx: .5, fy: .15, chin: .25, ex: {} };
+      base = i; tex = {}; exIm = {}; a = b = mouth = ""; mix = 1; im.src = src; place();
+      if (gl) { tex[""] = up(i); cv.hidden = false; im.hidden = true; }
+      box.classList.remove("kuru"); void box.offsetWidth; box.classList.add("kuru"); go();
+      for (const e in M.ex) img("chara/" + id + "_" + e + ".webp").then((x) => { if (my === tok) exIm[e] = x; }).catch(() => {});
+    } catch (e) { if (my === tok) cur = null; }
+  }
+  function face(e) { mouth = e; }
+  const seen = () => gl && base && !document.hidden && document.body.classList.contains("home") && window.scrollY < innerHeight * .8;
+  function go() { if (!raf && seen()) { last = 0; raf = requestAnimationFrame(tick); } }
+  function tick(now) {
+    raf = 0; if (!seen()) return; raf = requestAnimationFrame(tick);
+    if (last && now - last < 30) return; const dt = last ? Math.min(.06, (now - last) / 1000) : .033; last = now;
+    if (look > 0 && (look -= dt) <= 0) tx = ty = 0;
+    lx += (tx - lx) * dt * 5; ly += (ty - ly) * dt * 5;
+    hv += ((lx - hx) * 60 - hv * 6) * dt; hx += hv * dt;          // 髪は頭より少しおくれる
+    kick *= Math.exp(-dt * 5);
+    blink -= dt; if (blink <= 0) { blinkOn = !blinkOn; blink = blinkOn ? .13 : 2.6 + Math.random() * 3.4; }
+    const want = !mouth || mouth === "kuchi" ? (blinkOn ? "me" : mouth) : mouth;
+    if (want !== b) { a = b; b = want; mix = 0; }
+    mix = Math.min(1, mix + dt / (/^(egao|tere|bikkuri)$/.test(a + b) || (a && b) ? .12 : .06));
+    draw((now - t0) / 1000);
+  }
+  function draw(t) {
+    const A = texOf(a), B = texOf(b);
+    gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B);
+    gl.uniform1f(U.t, t); gl.uniform1f(U.kick, kick * Math.cos(t * 16)); gl.uniform1f(U.simple, cur === "jibun" ? 1 : 0); gl.uniform1f(U.lag, lx - hx);
+    gl.uniform2f(U.look, lx, ly); gl.uniform2f(U.face, M.fx, M.fy); gl.uniform1f(U.chin, M.chin); gl.uniform1f(U.mx, mix);
+    gl.uniform2f(U.pad, PAD, .04); gl.uniform2f(U.asp, M.w / M.h, 1);
+    gl.drawElements(gl.TRIANGLES, cnt, gl.UNSIGNED_SHORT, 0);
+  }
+  function lookAt(x, y) { const r = box.getBoundingClientRect(); tx = Math.max(-1, Math.min(1, (x / r.width - .5) * 2.2)); ty = Math.max(-1, Math.min(1, (y - r.top) / r.height * 2.4 - .6)); look = 2; $("home").style.setProperty("--bx", (-tx * 5).toFixed(1) + "px"); go(); }
+  cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; gl = null; cv.hidden = true; im.hidden = false; });
+  cv.addEventListener("webglcontextrestored", () => { tex = {}; init(); if (gl && base) { tex[""] = up(base); cv.hidden = false; im.hidden = true; go(); } });
+  document.addEventListener("visibilitychange", go); addEventListener("scroll", go, { passive: true });
+  new ResizeObserver(() => { place(); go(); }).observe(box);
+  init();
+  return { load, face, lookAt, go, kick: () => { kick = 1; go(); }, reload: () => { cur = null; } };
+})();
+$("home").addEventListener("pointermove", (e) => hmGl.lookAt(e.clientX, e.clientY), { passive: true });
+$("home").addEventListener("pointerdown", (e) => hmGl.lookAt(e.clientX, e.clientY), { passive: true });
+for (let i = 0; i < 9; i++) { const s = document.createElement("i"); s.className = "hmPt"; s.style.cssText = `left:${6 + i * 11}%;animation-delay:${-i * 2.3}s;animation-duration:${8 + i % 4 * 2}s`; $("home").append(s); }
+
+// ---- 自分の絵（この iPhone の中だけに保存。ネットには送らない）
+function hmDb(op, v) {
+  return new Promise((ok, ng) => { const r = indexedDB.open("kibun_home", 1); r.onupgradeneeded = () => r.result.createObjectStore("e"); r.onerror = () => ng(r.error);
+    r.onsuccess = () => { const t = r.result.transaction("e", op === "get" ? "readonly" : "readwrite"), s = t.objectStore("e"), q = op === "get" ? s.get("jibun") : op === "put" ? s.put(v, "jibun") : s.delete("jibun");
+      t.oncomplete = () => { ok(q.result); r.result.close(); }; t.onerror = () => ng(t.error); }; });
+}
+$("memFile").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const u = URL.createObjectURL(f), i = new Image(); await new Promise((ok, ng) => { i.onload = ok; i.onerror = ng; i.src = u; });
+    const k = Math.min(1, 1500 / i.naturalHeight, 1500 / i.naturalWidth), c = document.createElement("canvas"); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
+    c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+    const bl = await new Promise((ok) => c.toBlob(ok, "image/png")); await hmDb("put", bl);
+    hmJibun = bl; hmGl.reload(); hmSet("jibun"); toast("この端末に入れました");
+  } catch (x) { toast("この絵は読めませんでした"); }
+};
+
+// ---- 着替え・メンバー
+function hmSet(id) { hmFuku = id; storage(() => localStorage.setItem("kibun_home_fuku", id)); hmIx = 0; hmPrev = ""; haptic(); renderHome(); memDraw(); }
+function memDraw() {
+  const w = hmWho(), g = $("memG"), f = $("memF"); g.textContent = ""; f.textContent = "";
+  const card = (src, name, sub, hc, sel, fn) => { const b = document.createElement("button"); b.className = "mc" + (sel ? " sel" : ""); b.style.setProperty("--hc", hc); b.setAttribute("aria-pressed", sel);
+    const i = document.createElement("img"); i.alt = ""; i.src = src; const s = document.createElement("span"); s.textContent = name; const m = document.createElement("small"); m.textContent = sub; s.append(m); b.append(i, s); b.onclick = fn; return b; };
+  for (const c of HM_CH) { const on = c === w, id = on ? hmFuku : c.fuku[0][0]; g.append(card(`chara/${id}_card.webp`, c.name, c.nori, c.hc, on, () => hmSet(id))); }
+  if (hmJibun) g.append(card(hmJibun.url || (hmJibun.url = URL.createObjectURL(hmJibun)), HM_JIBUN.name, "自分の絵", HM_JIBUN.hc, w === HM_JIBUN, () => hmSet("jibun")));
+  const add = document.createElement("button"); add.className = "mc add"; add.innerHTML = `<svg class="ico"><use href="#i-plus"/></svg>${hmJibun ? "絵を入れかえる" : "自分の絵"}`; add.onclick = () => $("memFile").click(); if (!hmJibun) g.append(add);
+  for (const [id, n] of w.fuku) if (id !== "jibun") f.append(card(`chara/${id}_card.webp`, n, "", w.hc, id === hmFuku, () => hmSet(id)));
+  else { const del = document.createElement("button"); del.className = "mc add"; del.textContent = "この絵を外す"; del.onclick = async () => { await hmDb("del"); hmJibun = null; hmSet("gin_a"); }; f.append(add, del); }
+  $("memFn").textContent = w.name + (w === HM_JIBUN ? "" : "の衣装");
+}
+$("hmMem").onclick = () => { memDraw(); $("mem").hidden = false; document.body.style.overflow = "hidden"; if (!hmJibun) hmDb("get").then((v) => { if (v) { hmJibun = v; memDraw(); } }, () => {}); };
+const memClose = () => { $("mem").hidden = true; document.body.style.overflow = ""; };
+$("memX").onclick = memClose; $("mem").onclick = (e) => { if (e.target === $("mem")) memClose(); };
+
+const hmNext = () => { hmGl.kick(); haptic(); renderHome(true); };
+const hmHide = (on) => { $("home").classList.toggle("kakusu", on); document.body.classList.toggle("kakusu", on); };
+$("hmChara").onclick = () => { if ($("home").classList.contains("kakusu")) hmHide(false); else hmNext(); };
+$("hmDlg").onclick = hmNext;
+$("hmEye").onclick = () => { window.scrollTo(0, 0); hmHide(true); };
+$("hmSync").onclick = () => $("syncBtn").click();
+$("hmDrawT").onclick = () => show("pageTime");
+$("hmYen").onclick = () => show("m:home");
+$("hmBan").onclick = () => { $("mbCard").open = true; $("mbCard").scrollIntoView({ behavior: "smooth" }); };
 $("hmUndou").onclick = () => show("pageUndou");
 $("hmWork").onclick = () => show("pageWork");
 $("hmX").onclick = () => show("pageX");
@@ -2278,10 +2604,10 @@ function renderToday() {
         const hm = Math.round(o.manga / max * 100), hr = Math.round(o.renshuu / max * 100);
         return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
           <div style="font-size:10px;color:var(--sub)">${o.draw ? (o.draw >= 60 ? (o.draw / 60).toFixed(1) + "h" : o.draw + "m") : ""}</div>
-          <div style="width:100%;height:${hr}%;background:#9cc8e0;border-radius:4px 4px 0 0"></div>
+          <div style="width:100%;height:${hr}%;background:#ffb84d;border-radius:4px 4px 0 0"></div>
           <div style="width:100%;height:${hm}%;background:var(--acc);border-radius:${hr ? 0 : "4px 4px"} 0 0"></div>
           <div style="font-size:11px;${i === 6 ? "font-weight:800" : "color:var(--sub)"}">${W[d.getDay()]}</div></div>`;
-      }).join("") + `</div><div class="sub" style="margin-top:4px"><span style="color:var(--acc)">■</span> 漫画　<span style="color:#9cc8e0">■</span> 練習</div>` + drawPace();
+      }).join("") + `</div><div class="sub" style="margin-top:4px"><span style="color:var(--acc)">■</span> 漫画　<span style="color:#ffb84d">■</span> 練習</div>` + drawPace();
   }
   // お金（金額は隠す）
   const me = $("tdMoney");   // 2026-12-12 本人「¥ ••••• いらない、普通に」→ 隠さない
@@ -2302,7 +2628,7 @@ $("tdGoTime").onclick = () => show("pageTime");
 let mbs = null, mbIdx = 0;
 async function reloadManabi() {
   try { mbs = await rpc("manabi_list", { token: token(), n: 14 }); } catch (e) { mbs = mbs || []; }
-  renderManabi();
+  renderManabi(); if (page === "pageToday") renderHome();
 }
 const MB_RATE = { easy: "かんたん", good: "ちょうどいい", hard: "むずかしい" };
 function renderManabi() {
@@ -2377,7 +2703,8 @@ function show(p) {
   if (p === "pageGohan") { ghOff = 0; ghMsg(""); renderGohan(); reloadGohan(); }
   if (p === "pageDiary") { renderDiary(); reload().then(() => page === "pageDiary" && renderDiary()).catch(() => {}); }
   if (p === "pageSakuhin") { renderSakuhin(); if (!sk || sk.err) reloadSakuhin(); }
-  $("title").textContent = AREAS[area].title;
+  $("title").textContent = AREAS[area].title; $("title").dataset.en = AREAS[area].en;
+  document.body.classList.toggle("home", p === "pageToday"); if (p !== "pageToday") hmHide(false);
   const seg = $("subtabs"); seg.hidden = AREAS[area].subs.length < 2; seg.innerHTML = "";
   if (p === "pageTime") { renderTime(); renderSagyou(); reloadJikan().then(() => page === "pageTime" && renderTime()); reloadSagyou(); }
   if (p === "pageYasumi") { renderYasumi(); reloadYasumi(); }

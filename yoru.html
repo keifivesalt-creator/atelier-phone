@@ -22,6 +22,9 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
          padding: max(12px, env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom)); }
+  /* ホームの色に合わせる（2026-12-25） */
+  html.embed { --bg: transparent; --card: #ffffff; --line: #cfe2f2; --text: #22344d; --sub: #62788f; --acc: #1a82d2; --chip: #e1eef8; --shadow: 0 2px 10px rgba(40,90,140,.10); }
+  @media (prefers-color-scheme: dark) { html.embed { --card: #18243a; --line: #2b3d5a; --text: #e8f1fb; --sub: #9db2ca; --acc: #3a9fe8; --chip: #22324c; --shadow: 0 2px 10px rgba(0,0,0,.35); } }
   .embed body { padding: 4px 2px 120px; }
   .embed .noembed { display: none !important; }
   main { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
