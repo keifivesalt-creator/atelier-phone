@@ -244,6 +244,27 @@
   #title { position: relative; display: flex; align-items: baseline; gap: 10px; font-size: 24px; font-weight: 800; padding-left: 13px; }
   #title::before { content: ""; position: absolute; left: 1px; top: 14%; bottom: 10%; width: 5px; transform: skewX(-12deg); border-radius: 2px; background: var(--cy); }
   #title::after { content: attr(data-en); font: italic 700 12.5px/1 var(--en); letter-spacing: .06em; color: var(--acc); }
+
+  /* お金・記録・こころの中（2026-12-25） */
+  main .card { border-radius: 12px; border-top: 3px solid #cfe6f5; box-shadow: 0 2px 8px rgba(30,70,120,.07); }
+  .card h2 { font-size: 16px; font-weight: 800; }
+  .card h2:not([style*="center"]) { position: relative; padding-left: 12px; }
+  .card h2:not([style*="center"])::before { content: ""; position: absolute; left: 1px; top: 12%; bottom: 12%; width: 4px; transform: skewX(-12deg); border-radius: 1px; background: var(--cy); }
+  .sgm { display: flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--track); }
+  #mViews { margin-bottom: 10px; }
+  .sgm button.small { flex: 1; border: 0; background: none; box-shadow: none; border-radius: 7px; color: var(--sub); font-weight: 600; white-space: nowrap; }
+  .sgm button.small.sel, .card .chips button.sel { color: #fff; background: #2b4c7d; border-color: #2b4c7d; }
+  .card .chips button { border-radius: 8px; }
+  #mPrev, #mNext, #lPrev, #lNext, #tPrev, #tNext, #tPerPrev, #tPerNext { position: relative; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; font-size: 0; border: 0; background: var(--track); }
+  #mPrev::before, #lPrev::before, #tPrev::before, #tPerPrev::before, #mNext::before, #lNext::before, #tNext::before, #tPerNext::before { content: ""; position: absolute; left: 15px; top: 13px; width: 8px; height: 8px; border: solid var(--acc); border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); }
+  #mNext::before, #lNext::before, #tNext::before, #tPerNext::before { left: 11px; transform: rotate(225deg); }
+  .mTot { display: grid; grid-template-columns: 1fr auto; align-items: baseline; margin: 12px 0 6px; padding: 11px 14px; border-radius: 10px; color: #fff; background: linear-gradient(100deg, #2b4c7d, #3b6296); border-left: 5px solid var(--cy); }
+  .mTot span { font-size: 13px; } .mTot b { font-size: 23px; } .mTot small { grid-column: 1 / 3; margin-top: 3px; font-size: 12px; color: #d5e6f6; }
+  .mRow { display: grid; grid-template-columns: 10px 1fr 40px 82px; gap: 0 8px; align-items: center; padding: 10px 2px 9px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 15px; }
+  .mRow i { width: 6px; height: 18px; transform: skewX(-12deg); border-radius: 1px; background: var(--c); }
+  .mRow b { font-size: 16px; text-align: right; } .mRow .pc { font-size: 12px; text-align: right; color: var(--sub); }
+  .mRow .br { grid-column: 2 / 5; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--track); overflow: hidden; } .mRow .br div { height: 100%; border-radius: 3px; background: var(--c); }
+  .mRow.zero { color: var(--sub); } .mRow.zero i { opacity: .35; } .mRow.zero b { font-weight: 400; } .mRow.zero .br { display: none; }
 </style>
 </head>
 <body>
@@ -520,7 +541,7 @@
       <!-- 2026-12-09 本人「レシートの部分を直して・文字が多い・説明いらない」→ 撮る／選ぶ を横に並べ、説明文をなくした -->
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
         <label style="display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:16px;min-height:46px;cursor:pointer;box-shadow:0 3px 0 #0c6496">📷 撮る<input type="file" id="rcCam" accept="image/*" capture="environment" hidden></label>
-        <label style="display:flex;align-items:center;justify-content:center;gap:4px;border-radius:18px;border:1.5px solid var(--line);color:var(--text);font-size:13px;min-height:46px;cursor:pointer">🖼 写真から<input type="file" id="rcPick" accept="image/*" multiple hidden></label>
+        <label style="display:flex;align-items:center;justify-content:center;gap:4px;border-radius:12px;border:1px solid var(--line);color:var(--text);font-size:13px;min-height:46px;cursor:pointer">🖼 写真から<input type="file" id="rcPick" accept="image/*" multiple hidden></label>
       </div>
       <details id="rcMore">
         <summary style="font-weight:700;font-size:13px;color:var(--sub);cursor:pointer;padding:0">✏ メモ・手で入れる</summary>
@@ -542,7 +563,7 @@
       <div id="mTips" style="line-height:1.8"></div>
     </section>
     <section class="card m-graph">
-      <div class="row" id="mViews"><button class="small sel" data-mv="month">月</button><button class="small" data-mv="year">年</button><button class="small" data-mv="all">くらべる</button></div>
+      <div class="sgm" id="mViews"><button class="small sel" data-mv="month">月</button><button class="small" data-mv="year">年</button><button class="small" data-mv="all">くらべる</button></div>
       <div class="row"><button class="small" id="mPrev">◀</button><h2 class="grow" style="text-align:center" id="mMonth"></h2><button class="small" id="mNext">▶</button></div>
       <div id="mSum" class="sum"></div>
       <div id="mChart"></div>
@@ -563,8 +584,8 @@
     <!-- 2026-12-09 本人「時間の一番上をグラフに」 -->
     <section class="card">
       <div class="row"><h2 class="grow">毎日の時間</h2>
-        <button class="small sel" data-trange="7">1週</button><button class="small" data-trange="30">1か月</button>
-        <button class="small" data-trange="90">3か月</button></div>
+        <div class="sgm"><button class="small sel" data-trange="7">1週</button><button class="small" data-trange="30">1か月</button>
+        <button class="small" data-trange="90">3か月</button></div></div>
       <!-- 2026-12-09 本人「1週間のグラフは矢印で先週が見れるように」→ ◀▶ で 週（月曜はじまり）／月／3か月 ずつ戻る・進む -->
       <div class="row">
         <button class="small" id="tPerPrev">◀</button>
@@ -1495,9 +1516,9 @@ function renderPeriod(key, income) {
   const list = money.items.filter((it) => it.day.startsWith(key) && Math.sign(it.amount) === sign);
   const by = {}; for (const it of list) by[it.category] = (by[it.category] || 0) + Math.abs(it.amount);
   const total = Object.values(by).reduce((a, v) => a + v, 0);
-  const names = income ? Object.keys(by).sort((a, b) => by[b] - by[a]) : CATS.slice();
+  const names = income ? Object.keys(by).sort() : CATS.concat(Object.keys(by).filter((n) => !CATS.includes(n)).sort());
   const colors = catColorMap(names, income);
-  const entries = names.filter((n) => by[n]).map((n) => [n, by[n]]).sort((a, b) => b[1] - a[1]);
+  const entries = names.filter((n) => by[n]).map((n) => [n, by[n]]);
   $("mChart").innerHTML = donutSvg(entries, total, colors, income ? "収入" : "支出");
   // 合計の下にひとこと（先月・いつもの月と比べて）
   let cmp = "";
@@ -1514,19 +1535,15 @@ function renderPeriod(key, income) {
   }
   $("mSum").innerHTML = ""; $("mSum").style.display = "none";
   // 一覧（アプリと同じ: 合計 → カテゴリーごと。押すと中身）
-  // 2026-12-09 本人「見づらい」→ 多い順・割合（%）と細い棒・0円のカテゴリーは下に1行でまとめる
-  const row = (dot, label, v, extra = "") => `<div style="border-bottom:1px solid var(--line);padding:9px 2px 7px;cursor:pointer" ${extra}><div class="row">` +
-    `${dot ? `<span style="color:${dot};font-size:14px">●</span>` : ""}<span class="grow" style="font-size:15px">${label}</span>` +
-    (dot && total ? `<span class="sub" style="width:38px;text-align:right">${Math.round(v / total * 100)}%</span>` : "") +
-    `<b style="font-size:16px;min-width:76px;text-align:right">${yen(v)}</b><span class="sub">›</span></div>` +
-    (dot && total ? `<div style="height:5px;border-radius:3px;background:var(--track);margin:5px 0 0 22px"><div style="height:5px;border-radius:3px;width:${(v / total * 100).toFixed(1)}%;background:${dot}"></div></div>` : "") + `</div>`;
-  let h = `<div class="row" style="padding:10px 2px 2px"><span class="grow" style="font-size:15px">合計</span><b style="font-size:22px">${yen(total)}</b></div>` +
-    (cmp ? `<div class="sub" style="padding:0 2px 8px;border-bottom:1px solid var(--line)">${cmp}</div>` : "");
-  const zero = names.filter((n) => !by[n]);
-  for (const n of names.filter((n) => by[n]).sort((a, b) => by[b] - by[a])) {
+  // 2026-12-25 本人「金額の順じゃなく固定」→ いつも CATS の順。0円も同じ場所にうすく出す（月を変えても位置が動かない）
+  const row = (dot, label, v, extra = "") => `<div class="mRow${v ? "" : " zero"}" style="--c:${dot}" ${extra}><i></i><span class="grow">${label}</span>` +
+    `<span class="pc">${total && v ? Math.round(v / total * 100) + "%" : ""}</span><b>${yen(v)}</b>` +
+    `<div class="br"><div style="width:${total ? (v / total * 100).toFixed(1) : 0}%"></div></div></div>`;
+  let h = `<div class="mTot"><span>合計</span><b>${yen(total)}</b>${cmp ? `<small>${cmp}</small>` : ""}</div>`;
+  for (const n of names) {
     h += row(colors[n], n, by[n] || 0, `data-cat="${n}"`);
     if (mOpenCat === n) {
-      const its = list.filter((it) => it.category === n).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+      const its = list.filter((it) => it.category === n).sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
       h += `<div style="padding:2px 0 8px 18px">` + (its.length ? its.map((it) => `<div class="row" data-id="${it.id}" style="padding:3px 0;cursor:pointer"><span class="sub" style="width:40px">${+it.day.slice(5, 7)}/${+it.day.slice(8)}</span>` +
         `<span class="grow" style="font-size:13px">${String([it.store, it.memo].filter(Boolean).join(" ") || "（メモなし）").replace(/</g, "&lt;").slice(0, 40)}</span><span style="font-size:13px">${yen(Math.abs(it.amount))}</span></div>`).join("") : '<div class="sub">なし</div>') + "</div>";
     }
@@ -1584,7 +1601,7 @@ function renderYear() {
     return `<tr><td style="color:${CAT_COLOR[c]}">${c}</td><td><b>${yen(a)}</b>${diff}</td><td>${yen(b)}</td><td>${yen(d)}</td></tr>`; }).join("") + "</table>";
   const grp = groupTotals(money.items.filter((it) => it.day.startsWith(String(y))));
   if (Object.keys(grp).length) $("mBars").innerHTML = `<div class="sub" style="margin-top:6px">${y}年の中身（店名・メモからわかった分だけ）</div>` +
-    hbars(Object.entries(grp).sort((a, b) => b[1] - a[1]).map(([g, v]) => [g, v, "#74818c", yen(v)]));
+    hbars(Object.entries(grp).map(([g, v]) => [g, v, "#74818c", yen(v)]));
 }
 // ---- くらべる（全部の年） ----
 function renderAll() {
