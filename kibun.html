@@ -141,6 +141,23 @@
   #diaryList { display: flex; flex-direction: column; gap: 12px; }
   #diaryList .card:active { transform: scale(.98); }
   #diaryList .card { transition: transform .12s; }
+  /* 🏠 ホーム（2026-12-25 本人「よくある真ん中にキャラクターがいて、いろいろなことができるみたいなの」） */
+  #home { --hc: #d9a48a; position: relative; height: clamp(430px, calc(100svh - 250px), 640px); border-radius: 26px; overflow: hidden; border: 1.5px solid var(--line); box-shadow: var(--shadow);
+          background: radial-gradient(circle at 50% 42%, color-mix(in srgb, #fff 16%, color-mix(in srgb, var(--hc) 34%, var(--card))) 0 34%, transparent 34.4%), linear-gradient(color-mix(in srgb, var(--hc) 30%, var(--card)), color-mix(in srgb, var(--hc) 52%, var(--card))); transition: background .3s; }
+  #hmChara { position: absolute; left: 50%; bottom: 0; height: 86%; transform: translateX(-50%); border: none; background: none; padding: 0; border-radius: 0; box-shadow: none; -webkit-tap-highlight-color: transparent; }
+  #hmChara img { height: 100%; width: auto; max-width: none; display: block; transform-origin: 50% 100%; animation: hmIki 4.2s ease-in-out infinite; -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; pointer-events: none; }
+  #hmChara.hop { animation: hmHop .42s cubic-bezier(.3,1.5,.5,1); }
+  #hmChara.kuru { animation: hmKuru .4s cubic-bezier(.2,.8,.25,1); }
+  @keyframes hmIki { 50% { transform: scale(1.006, 1.014); } }
+  @keyframes hmHop { 40% { transform: translateX(-50%) translateY(-14px); } }
+  @keyframes hmKuru { from { opacity: 0; transform: translateX(-34%); } }
+  #hmSay { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 2; background: var(--card); color: var(--text); border-radius: 18px; padding: 10px 14px; font-size: 15px; line-height: 1.5; min-height: 44px; box-shadow: 0 2px 10px rgba(60,40,30,.16); }
+  .hmSide { position: absolute; top: 88px; z-index: 2; display: flex; flex-direction: column; gap: 10px; }
+  .hmSide button { width: 62px; min-height: 62px; padding: 4px 0; border-radius: 20px; font-size: 11px; font-weight: 700; line-height: 1.25; box-shadow: 0 2px 8px rgba(60,40,30,.18); }
+  .hmSide button b { display: block; font-size: 22px; line-height: 1.2; }
+  #hmPick { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 2; display: flex; justify-content: center; gap: 8px; }
+  #hmPick button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; overflow: hidden; border: 2px solid var(--card); background: var(--track) center / cover; opacity: .8; }
+  #hmPick button.sel { border-color: var(--acc); opacity: 1; transform: scale(1.12); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   [hidden] { display: none !important; }
 </style>
@@ -161,12 +178,23 @@
 
   <!-- ===== 🏠 今日（2026-12-12 本人「なかよし度・今日のやることはなくして、気分をつける・1週間の描いた時間・お金（値段は隠す）」） ===== -->
   <div id="pageToday" hidden>
-    <button class="main" id="goKibun">🧸 今日の気分をつける</button>
-    <!-- 2026-12-12 本人「お金のところ・日記のところもショートカット欲しい」 -->
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-      <button id="tdGoRc" style="min-height:52px;font-weight:700;font-size:15px;padding:4px">📷 レシート</button>
-      <button id="tdGoGohan" style="min-height:52px;font-weight:700;font-size:15px;padding:4px">🍚 ごはん</button>
-      <button id="tdGoNikki" style="min-height:52px;font-weight:700;font-size:15px;padding:4px">📓 日記</button>
+    <!-- 2026-12-25 本人「真ん中にキャラクターがいて、いろいろなことができる」。絵は chara/（tools/home_chara で作る） -->
+    <div id="home">
+      <div id="hmSay" aria-live="polite"></div>
+      <div class="hmSide" style="left:10px">
+        <button id="goKibun"><b>🧸</b>気分</button>
+        <button id="tdGoNikki"><b>📓</b>日記</button>
+        <button id="tdGoGohan"><b>🍚</b>ごはん</button>
+        <button id="hmUndou"><b>🏋</b>運動</button>
+      </div>
+      <button id="hmChara" aria-label="話しかける"><img id="hmImg" alt=""></button>
+      <div class="hmSide" style="right:10px">
+        <button id="tdGoRc"><b>📷</b>レシート</button>
+        <button id="hmWork"><b>✏️</b>進み具合</button>
+        <button id="hmX"><b>🐦</b>X窓口</button>
+        <button id="hmMeisou"><b>🧘</b>瞑想</button>
+      </div>
+      <div id="hmPick"></div>
     </div>
     <!-- 2026-12-18 本人「今日のまなびは熊の記録のところに置いといて」。前の note カードは「邪魔」だったので、たたんだ1行で出す。
          PC の tools/manabi/manabi.py が朝7時に作る → Supabase manabi（step35）→ ここで読む・クイズ・手ごたえ → 次の日の難しさに効く -->
@@ -2205,7 +2233,38 @@ function drawPace() {
   return s + `<div class="grow"><div class="sub">いつもの${d}日まで</div><div style="font-size:22px;font-weight:700">${h(avg)}</div><div class="sub">${past.length}か月の平均</div></div></div>
     <div class="sub" style="margin-top:4px">いつもより ${mark}（${now.s >= avg ? "+" : "−"}${h(Math.abs(now.s - avg))}）</div>`;
 }
+// ===== 🏠 ホームのお姉さん（2026-12-25）。名前・性格は本人と決めている途中 =====
+const HM = [["gin", "#93a9c9"], ["kuro", "#b77f92"], ["cha", "#9dbb8c"], ["kin", "#e0b860"], ["aka", "#c9826c"]];
+const HM_KEY = "kibun_home_chara";
+let hmId = null, hmN = 0;
+storage(() => { hmId = localStorage.getItem(HM_KEY); });
+if (!HM.some(([k]) => k === hmId)) hmId = HM[0][0];
+function hmLines() {
+  const n = jstNow(), hr = n.getHours(), L = [];
+  L.push(hr < 5 ? "まだ起きてるの？ そろそろ休もうね" : hr < 11 ? "おはよう。今日もゆっくりいこうか" : hr < 17 ? "こんにちは。ちょっと休憩する？" : hr < 22 ? "おかえり。今日はどうだった？" : "今日もおつかれさま");
+  const d = all.days.find((x) => x.day === todayIso());
+  L.push(d && d.mood != null ? "今日の気分、ちゃんとつけてあるね" : "今日の気分がまだみたい。つけておく？");
+  if (jikan) { const o = jikan.byDay[iso(n)]; L.push(o && o.draw ? `今日は ${mm(o.draw)} 描いたんだね。えらい` : "今日はまだ描いてないんだね。描きたくなったらでいいよ"); }
+  return L;
+}
+function renderHome(next) {
+  const L = hmLines(); hmN = next ? (hmN + 1) % L.length : hmN % L.length;
+  $("hmSay").textContent = L[hmN];
+  $("home").style.setProperty("--hc", HM.find(([k]) => k === hmId)[1]);
+  const src = `chara/${hmId}.webp`; if ($("hmImg").getAttribute("src") !== src) $("hmImg").src = src;
+  const pk = $("hmPick");
+  if (!pk.children.length) for (const [k] of HM) { const b = document.createElement("button"); b.dataset.k = k; b.ariaLabel = "この子にする"; b.style.backgroundImage = `url(chara/${k}_face.webp)`;
+    b.onclick = () => { if (hmId === k) return; hmId = k; hmN = 0; storage(() => localStorage.setItem(HM_KEY, k)); renderHome(); hmMove("kuru"); }; pk.appendChild(b); }
+  for (const b of pk.children) b.classList.toggle("sel", b.dataset.k === hmId);
+}
+function hmMove(c) { const e = $("hmChara"); e.classList.remove("hop", "kuru"); void e.offsetWidth; e.classList.add(c); }
+$("hmChara").onclick = () => { renderHome(true); hmMove("hop"); };
+$("hmUndou").onclick = () => show("pageUndou");
+$("hmWork").onclick = () => show("pageWork");
+$("hmX").onclick = () => show("pageX");
+$("hmMeisou").onclick = () => show("pageMeisou");
 function renderToday() {
+  renderHome();
   // 1週間の描いた時間（漫画＋練習、今日をいれて7日）
   const el = $("tdDraw");
   if (!jikan) el.innerHTML = '<div class="sub">読みこみ中…</div>';
