@@ -2382,9 +2382,9 @@ const AREAS = {
   kaku: { en: "ATELIER", title: "描く", subs: [["pageWork", "進み具合"], ["pageYoru", "絵づくり"]] },
   kokoro: { en: "MIND", title: "こころ", subs: [["pageDay", "気分"], ["pageFutari", "ふたり"], ["pageDiaryW", "日記"], ["pageGraph", "ふりかえり"], ["pageCbt", "考え方"]] },
   money: { en: "MONEY", title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
-  kiroku: { en: "LOG", title: "記録", subs: [["pageGohan", "ごはん"], ["pageMeisou", "運動と瞑想"], ["pageTime", "時間"]] },
+  kiroku: { en: "LOG", title: "記録", subs: [["pageGohan", "ごはん"], ["pageMeisou", "運動と瞑想"], ["pageTime", "時間"], ["s:add", "作品"], ["s:list", "作品一覧"]] },
 };
-// 2026-12-27 タブの見直し: X窓口・作品（s:add / s:list）はタブから外しただけ。戻すときは上の subs に足す（X窓口は ALIAS からも消して FRAMES に入れる）
+// 2026-12-27 タブの見直し: X窓口はタブから外しただけ（収集タスク XWatch_Poll も同日に止めた）。戻すときは上の subs に足し、ALIAS から消して FRAMES に入れる。作品は本人「いります」で戻した
 const FRAMES = ["pageWork", "pageYoru"];
 const ALIAS = { pageNow: "pageDay", pageYasumi: "pageTime", pageUndou: "pageMeisou", pageX: "pageWork" }; // 前の名前 → いまのページ
 const WITH = { pageDay: "pageNow", pageTime: "pageYasumi", pageMeisou: "pageUndou" }; // いっしょに下へ出すページ
@@ -2796,7 +2796,7 @@ function show(p) {
   const area = areaOf(p);
   if (p === "pageMoney") p = "m:" + mSub;
   if (p === "pageSakuhin") p = "s:" + sSub;
-  if (!p.startsWith("s:")) lastSub[area] = p;
+  lastSub[area] = p;
   const moneyFirst = page !== "pageMoney" && area === "money";
   if (area === "money") { mSub = p.slice(2); p = "pageMoney"; }
   if (p.startsWith("s:")) { sSub = p.slice(2); p = "pageSakuhin"; }
