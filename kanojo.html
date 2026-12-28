@@ -7,7 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="うさぎ日記">
 <meta name="theme-color" content="#fff0f4">
-<link rel="apple-touch-icon" href="kibun_icon.png">
+<link rel="apple-touch-icon" href="usagi_icon.png">
+<link rel="icon" href="usagi_icon.png">
 <title>🐰 うさぎのきもち日記</title>
 <!-- 2026-12-11 彼女さん用（感情の上下を減らしたい）。データは Supabase（atelier_agent/supabase/step20_futari.sql の kanojo_*）。
      合言葉は彼女さん専用（kanojo_token）。彼の合言葉では中身は読めない。ふたりで見せ合うのは「その日つけたか」だけ（futari_status）
@@ -84,6 +85,21 @@
     <input id="tokenInput" type="password" autocomplete="off" placeholder="合言葉">
     <button id="tokenSave">保存して開く</button>
   </div>
+
+  <!-- いけん箱 #7「このアプリインストールしたい」 -->
+  <details class="card" id="instCard" hidden>
+    <summary>📲 ホーム画面に入れる（アプリみたいに使える）</summary>
+    <div id="instIos" hidden>
+      <div class="sub" style="margin-top:8px">この説明を<b>ひらいたまま</b>やってね</div>
+      <ol style="margin:8px 0;padding-left:1.4em;line-height:1.9"><li>Safari の共有ボタン（□に↑）をおす<br><span class="sub">見あたらないときは「…」の中にあるよ</span></li><li>「ホーム画面に追加」をえらぶ</li><li>右上の「追加」をおす</li></ol>
+      <div class="sub">LINE の中でひらいているときは、先に Safari でひらいてね。<br>入れたアプリで合言葉をきかれたら、下でコピーして貼りつけてね</div>
+      <button id="instCopy">合言葉をコピー</button>
+    </div>
+    <div id="instOther" hidden>
+      <button class="main" id="instBtn" hidden>ホーム画面に入れる</button>
+      <div class="sub" id="instHow" style="margin-top:8px">ブラウザのメニュー（︙）→「ホーム画面に追加」か「アプリをインストール」をおしてね</div>
+    </div>
+  </details>
 
   <button class="calm" id="calmBtn">🫧 いま、しんどい</button>
   <!-- 2026-12-11 本人「ストレス解消とか必要じゃない？」: 運動・筋弛緩法・書いて捨てる・笑う/歌う・人に話す -->
@@ -233,6 +249,23 @@ function storage(fn, fb = null) { try { return fn(); } catch { return fb; } }
   if (m) { storage(() => localStorage.setItem(TOKEN_KEY, m[1])); history.replaceState(null, "", location.pathname); }
 })();
 const token = () => storage(() => localStorage.getItem(TOKEN_KEY));
+// ホーム画面に入れる。iPhone はアプリ側に保存データが引きつがれないことがあるので、説明をひらいている間だけ URL に合言葉を戻す
+// （manifest があると start_url が優先されて合言葉が落ちるため、iPhone には manifest を付けない）
+(function () {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (!ios) { const l = document.createElement("link"); l.rel = "manifest"; l.href = "kanojo.webmanifest"; document.head.appendChild(l); }
+  if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) return;
+  const card = $("instCard"); card.hidden = false; $(ios ? "instIos" : "instOther").hidden = false;
+  if (ios) {
+    card.addEventListener("toggle", () => { const t = token(); history.replaceState(null, "", location.pathname + (card.open && t ? "#t=" + t : "")); });
+    $("instCopy").onclick = async () => { try { if (!token()) throw 0; await navigator.clipboard.writeText(token()); toast("コピーしたよ"); } catch { toast("コピーできなかった…"); } };
+    return;
+  }
+  let ev = null;
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); ev = e; $("instBtn").hidden = false; $("instHow").hidden = true; });
+  $("instBtn").onclick = async () => { if (!ev) return; const e = ev; ev = null; $("instBtn").hidden = true; $("instHow").hidden = false; await e.prompt(); };
+  addEventListener("appinstalled", () => { card.hidden = true; toast("入ったよ🐰"); });
+})();
 async function rpc(name, body) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, { method: "POST",
     headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
