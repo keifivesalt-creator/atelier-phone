@@ -681,6 +681,7 @@
       <div class="chips" id="ghFav"></div>
       <div class="chips" id="ghSupp" style="margin-top:8px"></div>
       <div class="chips" id="ghPro" style="margin-top:6px" hidden></div>
+      <div id="ghBuy" style="margin-top:6px;max-height:340px;overflow-y:auto" hidden></div>
       <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px">
         <select id="ghMenu" style="min-width:0;width:100%"></select><button id="ghMenuAdd">入れる</button>
       </div>
@@ -2331,6 +2332,7 @@ function ghKcal() {
   const sec = (gh.undou || []).filter((x) => iso(new Date(x.start)) >= from).reduce((a, x) => a + Number(x.seconds || 0), 0);
   return Math.round((bmr * 1.5 + sec / 3600 * 8 * b.w / 7) / 50) * 50;
 }
+let ghBuyOpen = false; // 「買ったもの」（レシートの商品）を開いているか
 let ghProOpen = false; // プロテインの杯数えらびを開いているか
 const ghIsSupp = (r) => !!(r.detail && r.detail.n && r.detail.n.supp); // サプリ類（1回分で1件）。食事の数には入れない
 const ghNutOf = (r) => r.detail && r.detail.n && r.kcal != null ? { ...r.detail.n, p: Number(r.p || 0) } : null;
@@ -2364,7 +2366,7 @@ function ghRecommend(t) {
   take("h", 3, "自炊"); const add3 = out.slice(); // 自炊が中心（本人）
   take("c", 2, "買い足すだけ"); take("o", 1, "外食なら");
   const now = {}; for (const [k, , , g] of GH_T) now[k] = Math.max(0, 1 - t.per[k] / g);
-  const km = gh.menu.filter((m) => m.n && !m.n.supp && !recent.includes(m.short || m.name)).map((m) => ({ m, s: GH_T.reduce((a, [k, , , g]) => a + Math.min(now[k], (k === "p" ? Number(m.p || 0) : Number(m.n[k] || 0)) / g), 0) - (t.salt > GH_SALT ? Number(m.salt || 0) / GH_SALT * 0.6 : 0) + (m.fav ? 0.1 : 0) })).sort((a, b) => b.s - a.s)[0];
+  const km = gh.menu.filter((m) => m.n && !m.n.supp && !m.n.buy && !recent.includes(m.short || m.name)).map((m) => ({ m, s: GH_T.reduce((a, [k, , , g]) => a + Math.min(now[k], (k === "p" ? Number(m.p || 0) : Number(m.n[k] || 0)) / g), 0) - (t.salt > GH_SALT ? Number(m.salt || 0) / GH_SALT * 0.6 : 0) + (m.fav ? 0.1 : 0) })).sort((a, b) => b.s - a.s)[0];
   return { out, add3, kanzen: km && km.m };
 }
 function renderGohanNut(day, done) {
@@ -2410,7 +2412,19 @@ function renderGohan() {
     b.textContent = (cups ? "✔ " : "🥤 ") + "プロテイン" + (cups ? ` ${cups}杯` : ""); if (cups) b.className = "sel"; b.onclick = () => { ghProOpen = !ghProOpen; pb.hidden = !ghProOpen; }; sb.appendChild(b);
     for (const m of pro) { const c = document.createElement("button"); c.textContent = `${m.n.scoop}杯（P${ghN(m.p)}g）`; c.onclick = () => { ghProOpen = false; pb.hidden = true; ghMenuSend(m); }; pb.appendChild(c); }
   }
-  const sel = $("ghMenu"), rest = gh.menu.filter((m) => !(m.n && m.n.scoop));
+  // 買ったもの: レシートから Claude が調べた商品（tools/kakeibo/shohin_worker.py）。押すと1食分を記録
+  const buy = gh.menu.filter((x) => x.n && x.n.buy).sort((a, b) => String(b.n.last || "").localeCompare(String(a.n.last || "")) || b.id - a.id), bb = $("ghBuy"), by = bb.scrollTop; bb.innerHTML = ""; bb.hidden = !ghBuyOpen || !buy.length;
+  if (buy.length) {
+    const b = document.createElement("button"); b.textContent = "🛒 買ったもの"; b.onclick = () => { ghBuyOpen = !ghBuyOpen; bb.hidden = !ghBuyOpen; }; sb.appendChild(b);
+    bb.innerHTML = `<div class="sub" style="font-size:12px">レシートの食べもの（新しい順）。押すと1食分を記録。量がちがうときは、先に上のひとことに「2枚」など</div>`;
+    for (const m of buy) {
+      const on = gh.rows.filter((r) => r.menu_id === m.id && r.day === ghDayOf(ghOff)).length, d = document.createElement("div"); d.setAttribute("role", "button"); d.style.cssText = "padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer";
+      d.innerHTML = `<div style="font-size:14px">${on ? `✔${on > 1 ? on : ""} ` : ""}<b>${escH(m.short || m.name)}</b> ${ghN(m.kcal)}kcal</div><div class="sub" style="font-size:12px">P${ghN(m.p)}・F${ghN(m.f)}・C${ghN(m.c)}・塩${Number(m.salt || 0).toFixed(1)}g（${m.n.est ? "推定" : "ネットの値"}）${m.n.last ? "・" + escH(String(m.n.last).slice(5).replace("-", "/")) : ""}</div>${m.n.desc ? `<div class="sub" style="font-size:12px">${escH(m.n.desc)}</div>` : ""}`;
+      d.onclick = () => { ghBuyOpen = false; bb.hidden = true; ghMenuSend(m); }; bb.appendChild(d);
+    }
+    bb.scrollTop = by;
+  }
+  const sel = $("ghMenu"), rest = gh.menu.filter((m) => !(m.n && (m.n.scoop || m.n.buy)));
   if (sel.options.length !== rest.length + 1 && document.activeElement !== sel) sel.innerHTML = `<option value="">ほかの品…</option>` + rest.map((m) => `<option value="${m.id}">${escH(m.name)}（${ghN(m.kcal)}kcal）</option>`).join("");
   // えらんだ日の合計
   const day = ghDayOf(ghOff), rows = gh.rows.filter((r) => r.day === day), done = rows.filter((r) => r.status === "done"), wait = rows.filter((r) => r.status === "new").length;
