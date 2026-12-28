@@ -2387,7 +2387,7 @@ function renderGohanNut(day, done) {
 }
 function ghMealHtml(r) { // 1食のくわしい分析
   const d = r.detail || {}, n = ghNutOf(r), it = r.items || [], pf = ghPfc(Number(r.p || 0), Number(r.f || 0), Number(r.c || 0)), ls = (v, m) => (v || []).map((x) => `<div>${m} ${escH(x)}</div>`).join("");
-  return (it.length ? it.map((i) => `<div style="display:flex;gap:8px;font-size:13px;margin-top:4px"><span style="flex:1;min-width:0">${escH(i.name)}${i.qty ? ` <span class="sub">${escH(i.qty)}</span>` : ""}</span><span class="sub" style="font-size:12px;white-space:nowrap">${ghN(i.kcal)}kcal${i.p != null ? `・P${ghN(i.p)} F${ghN(i.f)} C${ghN(i.c)}` : ""}</span></div>`).join("") : "")
+  return (it.length ? it.map((i) => `<div style="display:flex;gap:8px;font-size:13px;margin-top:4px"><span style="flex:1;min-width:0">${escH(i.name)}${i.qty ? ` <span class="sub">${escH(i.qty)}</span>` : ""}${i.guess ? ` <span class="sub" style="font-size:11px">見えない分・推定</span>` : ""}</span><span class="sub" style="font-size:12px;white-space:nowrap">${ghN(i.kcal)}kcal${i.p != null ? `・P${ghN(i.p)} F${ghN(i.f)} C${ghN(i.c)}` : ""}</span></div>`).join("") : "")
     + `<div style="font-size:14px;line-height:1.7;margin-top:8px">${ls(d.good, "◯")}${ls(d.lack, "△")}${d.tip ? `<div>➕ ${escH(d.tip)}</div>` : ""}</div>`
     + (n ? `<div class="sub" style="margin-top:8px">この1食で1日の目安の何%か</div>${ghBars((k) => Number(n[k] || 0), Number(r.salt || 0))}${pf ? `<div class="sub" style="font-size:12px;margin-top:6px">P ${pf[0]}%・F ${pf[1]}%・C ${pf[2]}%（カロリーの内わけ）</div>` : ""}` : `<div class="sub" style="margin-top:6px">栄養の分析はまだありません</div>`);
 }
