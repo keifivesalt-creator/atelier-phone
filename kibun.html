@@ -324,6 +324,7 @@
 <symbol id="i-plus" viewBox="0 0 24 24"><rect class="f" x="3.5" y="4" width="17" height="16" rx="2"/><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M12 8.500v7M8.5 12h7"/></symbol>
 </defs></svg>
 
+<script src="cam.js?v=1"></script>
 <script>/* 2026-12-09 本人「拡大縮小いらない」: ピンチ・ダブルタップで拡大しない */ document.addEventListener("gesturestart", (e) => e.preventDefault()); document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });</script>
 <main>
   <div class="row" id="hdRow"><h1 class="grow" id="title">こころ</h1><span class="sub" id="status"></span><button class="small" id="syncBtn" title="同期" style="margin-left:6px">🔄 同期</button></div>
@@ -1323,6 +1324,7 @@ async function sendReceipts(files) {
   if (ok) { $("rcNote").value = ""; rcRows = []; renderRcSplit(); toast(`${ok}枚送りました。数分で入ります`); await reloadMoney(); renderMoney(); }
 }
 $("rcCam").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) sendReceipts(f); };
+if (window.quietCam) quietCam($("rcCam"), sendReceipts); // 音の出ないカメラ（cam.js）
 $("rcPick").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) sendReceipts(f); };
 function renderMoney() {
   // レシートの状態
@@ -2305,6 +2307,7 @@ function ghPhotos(files) {
   });
 }
 for (const id of ["ghCam", "ghPick"]) $(id).onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) ghPhotos(f); };
+if (window.quietCam) quietCam($("ghCam"), ghPhotos);
 $("ghText").onclick = () => { const note = $("ghNote").value.trim();
   if (!note) { toast("食べたものを書いてね"); $("ghNote").focus(); return; }
   ghRun(async () => { if (await ghSend({ note }, note)) $("ghNote").value = ""; }); };
