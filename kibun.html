@@ -2332,8 +2332,7 @@ $("ghText").onclick = () => { const note = $("ghNote").value.trim();
   if (!note) { toast("食べたものを書いてね"); $("ghNote").focus(); return; }
   ghRun(async () => { if (await ghSend({ note }, note)) $("ghNote").value = ""; }); };
 function ghMenuSend(m) {
-  if (m.n && m.n.supp) return ghRun(async () => { // のんだもの: 1日1件だけ。ひとことは付けない
-    if (gh.rows.some((r) => r.menu_id === m.id && r.day === ghDayOf(ghOff))) { toast("この日はもう記録ずみ（消すのは下の「記録」から）"); return; }
+  if (m.n && m.n.supp) return ghRun(async () => { // のんだもの: 1回分で1件（飲んだ回数だけ押す）。ひとことは付けない
     await ghSend({ menu: m.id }, m.short); });
   const note = $("ghNote").value.trim();
   return ghRun(async () => { if (await ghSend({ menu: m.id, note: note || null }, m.short || m.name)) $("ghNote").value = ""; }); }
@@ -2356,7 +2355,7 @@ function ghKcal() {
   const sec = (gh.undou || []).filter((x) => iso(new Date(x.start)) >= from).reduce((a, x) => a + Number(x.seconds || 0), 0);
   return Math.round((bmr * 1.5 + sec / 3600 * 8 * b.w / 7) / 50) * 50;
 }
-const ghIsSupp = (r) => !!(r.detail && r.detail.n && r.detail.n.supp); // サプリ類（1日分で1件）。食事の数には入れない
+const ghIsSupp = (r) => !!(r.detail && r.detail.n && r.detail.n.supp); // サプリ類（1回分で1件）。食事の数には入れない
 const ghNutOf = (r) => r.detail && r.detail.n && r.kcal != null ? { ...r.detail.n, p: Number(r.p || 0) } : null;
 const ghFmt = (v) => v >= 10 ? Math.round(v) : Math.round(v * 10) / 10;
 function ghBars(val, salt) { // val(k)=量。目安との比を棒にする
@@ -2395,7 +2394,7 @@ function renderGohanNut(day, done) {
   const rs = done.filter(ghNutOf), nc = $("ghNutCard"), rc = $("ghRecCard");
   const sum = (f) => rs.reduce((a, r) => a + Number(f(r) || 0), 0), pf = ghPfc(sum((r) => r.p), sum((r) => r.f), sum((r) => r.c));
   nc.hidden = !rs.length;
-  if (rs.length) $("ghNut").innerHTML = `<div class="sub">${rs.filter((r) => !ghIsSupp(r)).length}食分${rs.filter(ghIsSupp).map((r) => "＋" + escH(r.name)).join("")}。1日の目安に対して</div>` + ghBars((k) => sum((r) => ghNutOf(r)[k]), sum((r) => r.salt))
+  if (rs.length) $("ghNut").innerHTML = `<div class="sub">${rs.filter((r) => !ghIsSupp(r)).length}食分${[...new Set(rs.filter(ghIsSupp).map((r) => r.name))].map((x) => `＋${escH(x)}${rs.filter((r) => r.name === x).length}回`).join("")}。1日の目安に対して</div>` + ghBars((k) => sum((r) => ghNutOf(r)[k]), sum((r) => r.salt))
     + (pf ? `<div style="font-size:13px;margin-top:10px">カロリーの内わけ　P <b>${pf[0]}%</b>・F <b>${pf[1]}%</b>・C <b>${pf[2]}%</b><div class="sub" style="font-size:12px">目標 P 13〜20%・F 20〜30%・C 50〜65%</div></div>` : "") + (done.length > rs.length ? `<div class="sub" style="margin-top:6px">${done.length - rs.length}件は栄養の分析なし</div>` : "");
   const t = ghTrend(); rc.hidden = false;
   if (!t) { $("ghRec").innerHTML = `<div class="sub">あと少し記録がたまると出ます（7日で3食以上）</div>`; return; }
@@ -2426,7 +2425,7 @@ function renderGohan() {
   const fav = $("ghFav"); fav.innerHTML = "";
   for (const m of gh.menu.filter((x) => x.fav)) { const b = document.createElement("button"); b.textContent = m.short || m.name; b.onclick = () => ghMenuSend(m); fav.appendChild(b); }
   const sb = $("ghSupp"); sb.innerHTML = "";
-  for (const m of gh.menu.filter((x) => x.n && x.n.supp)) { const on = gh.rows.some((r) => r.menu_id === m.id && r.day === ghDayOf(ghOff)), b = document.createElement("button"); b.textContent = (on ? "✔ " : "💊 ") + m.short; if (on) b.className = "sel"; b.onclick = () => ghMenuSend(m); sb.appendChild(b); }
+  for (const m of gh.menu.filter((x) => x.n && x.n.supp)) { const on = gh.rows.filter((r) => r.menu_id === m.id && r.day === ghDayOf(ghOff)).length, b = document.createElement("button"); b.textContent = (on ? "✔ " : "💊 ") + m.short + (on ? ` ${on}回` : ""); if (on) b.className = "sel"; b.onclick = () => ghMenuSend(m); sb.appendChild(b); }
   const sel = $("ghMenu");
   if (sel.options.length !== gh.menu.length + 1 && document.activeElement !== sel) sel.innerHTML = `<option value="">ほかの品…</option>` + gh.menu.map((m) => `<option value="${m.id}">${escH(m.name)}（${ghN(m.kcal)}kcal）</option>`).join("");
   // えらんだ日の合計
