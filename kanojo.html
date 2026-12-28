@@ -74,6 +74,10 @@
   .ring { width: 220px; height: 220px; margin: 10px auto; border-radius: 50%; background: radial-gradient(circle, var(--acc2) 0%, transparent 70%);
           display: grid; place-items: center; font-size: 20px; font-weight: 700; transform: scale(.55); transition: transform 4s ease-in-out; }
   input[type=range] { padding: 0; }
+  /* いけん箱 #8: ごはんは別タブ（kanojo.html?p=gohan）。日記にはリンクだけ */
+  body.gohan main > :not(h1):not(#needToken):not(#ghCard):not(#ghBack) { display: none !important; }
+  body:not(.gohan) #ghCard, body:not(.gohan) #ghBack { display: none; }
+  #ghLink, #ghBack { display: block; text-decoration: none; color: var(--text); }
 </style>
 </head>
 <body>
@@ -147,8 +151,8 @@
   </div>
 
   <!-- ごはんの記録（2026-12-28 くまのお願い「彼女の方にも食事のやつができるように」）。推定は PC の gohan_worker.py -->
+  <a class="card" id="ghLink" href="kanojo.html?p=gohan" target="_blank" rel="noopener"><b>🍚 ごはんを記録する</b> <span class="sub">別のタブでひらくよ</span></a>
   <div class="card" id="ghCard">
-    <h2>🍚 ごはん</h2>
     <div class="bar" id="ghDay"></div>
     <div class="bar"><button class="main" id="ghCamB" style="flex:1">📷 とる</button><button id="ghPickB" style="flex:1">🖼 写真から</button></div>
     <input type="file" id="ghCam" accept="image/*" capture="environment" hidden><input type="file" id="ghPick" accept="image/*" multiple hidden>
@@ -160,6 +164,8 @@
     <details id="ghRecD" hidden><summary class="lbl" style="cursor:pointer">🌱 次に食べるといいもの</summary><div id="ghRec"></div></details>
     <div class="sub">写真はくまのパソコンのAIが読むよ。写真と記録は、くまのパソコンとGoogleドライブにも残るよ</div>
   </div>
+
+  <a class="card" id="ghBack" href="kanojo.html">🐰 きもち日記へ</a>
 
   <div class="card">
     <h2>🐰🐻 ふたりの記録</h2>
@@ -246,15 +252,19 @@ const $ = (id) => document.getElementById(id);
 function storage(fn, fb = null) { try { return fn(); } catch { return fb; } }
 (function () {
   const m = location.hash.match(/[#&]t=([A-Za-z0-9_\-]+)/);
-  if (m) { storage(() => localStorage.setItem(TOKEN_KEY, m[1])); history.replaceState(null, "", location.pathname); }
+  if (m) { storage(() => localStorage.setItem(TOKEN_KEY, m[1])); history.replaceState(null, "", location.pathname + location.search); }
 })();
 const token = () => storage(() => localStorage.getItem(TOKEN_KEY));
+const GOHAN = new URLSearchParams(location.search).get("p") === "gohan";
+if (GOHAN) { document.body.classList.add("gohan"); document.title = "🍚 うさぎのごはん"; document.querySelector("h1").textContent = "🍚 うさぎのごはん"; }
+// iPhone のアプリから別タブを開くと保存データが別になることがあるので、おした時だけ合言葉をつける（開いた側ですぐ URL から消える）
+for (const id of ["ghLink", "ghBack"]) $(id).addEventListener("click", (e) => { const t = token(), a = e.currentTarget; if (t) a.hash = "t=" + t; setTimeout(() => { a.hash = ""; }, 1000); });
 // ホーム画面に入れる。iPhone はアプリ側に保存データが引きつがれないことがあるので、説明をひらいている間だけ URL に合言葉を戻す
 // （manifest があると start_url が優先されて合言葉が落ちるため、iPhone には manifest を付けない）
 (function () {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   if (!ios) { const l = document.createElement("link"); l.rel = "manifest"; l.href = "kanojo.webmanifest"; document.head.appendChild(l); }
-  if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) return;
+  if (GOHAN || navigator.standalone || matchMedia("(display-mode: standalone)").matches) return;
   const card = $("instCard"); card.hidden = false; $(ios ? "instIos" : "instOther").hidden = false;
   if (ios) {
     card.addEventListener("toggle", () => { const t = token(); history.replaceState(null, "", location.pathname + (card.open && t ? "#t=" + t : "")); });
@@ -752,7 +762,7 @@ function ghShrink(file) { // 長辺1600の JPEG（base64）
     im.onerror = () => { URL.revokeObjectURL(u); ng(new Error("画像を開けない")); }; im.src = u; });
 }
 async function ghLoad() { // ここが失敗しても、ほかの記録には影響させない
-  if (!token()) return;
+  if (!GOHAN || !token()) return;
   try { gh = await rpc("kanojo_gohan_get", { token: token(), days: 14 }); } catch { if (!gh) gh = { err: true, rows: [] }; }
   ghRender();
 }
