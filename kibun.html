@@ -363,6 +363,7 @@
         <button id="hmWork"><svg class="ico"><use href="#i-prog"/></svg><span>進み具合</span></button>
         <button id="hmX" hidden><svg class="ico"><use href="#i-chat"/></svg><span>X窓口</span></button>
         <button id="hmMeisou"><svg class="ico"><use href="#i-lotus"/></svg><span>瞑想</span></button>
+<button id="hmMemo"><svg class="ico"><use href="#i-book"/></svg><span>漫画メモ</span></button>
       </div>
       <div class="hmSide r">
         <button id="hmMem"><svg class="ico"><use href="#i-dress"/></svg><span>着替え</span></button>
@@ -2281,6 +2282,15 @@ const GH_FOOD=[["納豆","1パック","c",0,{"kcal":83.0,"p":7.4,"f":4.5,"c":5.4
 ["きのこと豆腐のみそ汁","1杯","h",50,{"kcal":69.0,"p":6.3,"f":3.3,"c":6.0,"fiber":3.2,"k":241.0,"ca":60.0,"fe":1.4,"zn":0.7,"va":0.0,"vd":0.5,"b1":0.11,"b2":0.08,"vc":0.0,"salt":1.5}],
 ["わかめと卵のスープ","1杯","h",20,{"kcal":71.0,"p":6.6,"f":5.3,"c":1.0,"fiber":0.8,"k":74.0,"ca":41.0,"fe":0.9,"zn":0.6,"va":89.0,"vd":1.2,"b1":0.03,"b2":0.16,"vc":0.0,"salt":0.6}],
 ["クリームシチュー","1皿250g","h",60,{"kcal":310.0,"p":15.5,"f":20.0,"c":19.5,"fiber":3.0,"k":400.0,"ca":95.0,"fe":1.0,"zn":1.5,"va":132.0,"vd":0.2,"b1":0.1,"b2":0.25,"vc":18.0,"salt":1.8}],
+["豚こまと玉ねぎの炒め物","豚80g","h",80,{"kcal":192.0,"p":16.1,"f":11.8,"c":7.4,"fiber":1.2,"k":399.0,"ca":19.0,"fe":0.7,"zn":2.4,"va":4.0,"vd":0.2,"b1":0.56,"b2":0.2,"vc":7.0,"salt":0.9}],
+["豚汁","1杯","h",60,{"kcal":143.0,"p":12.0,"f":8.6,"c":6.6,"fiber":2.1,"k":358.0,"ca":66.0,"fe":1.4,"zn":1.5,"va":148.0,"vd":0.1,"b1":0.32,"b2":0.13,"vc":6.0,"salt":1.5}],
+["小松菜のおひたし","小鉢","h",80,{"kcal":32.0,"p":2.1,"f":1.7,"c":3.2,"fiber":2.3,"k":136.0,"ca":157.0,"fe":2.0,"zn":0.4,"va":208.0,"vd":0.0,"b1":0.05,"b2":0.06,"vc":17.0,"salt":0.4}],
+["にら玉","卵2個","h",50,{"kcal":159.0,"p":13.8,"f":10.4,"c":3.6,"fiber":2.1,"k":346.0,"ca":73.0,"fe":1.9,"zn":1.3,"va":395.0,"vd":3.8,"b1":0.08,"b2":0.44,"vc":6.0,"salt":1.0}],
+["もやしと卵の炒め物","もやし半袋","h",100,{"kcal":86.0,"p":8.0,"f":5.1,"c":2.8,"fiber":1.5,"k":105.0,"ca":35.0,"fe":1.1,"zn":0.8,"va":105.0,"vd":1.9,"b1":0.06,"b2":0.23,"vc":2.0,"salt":0.8}],
+["蒸しキャベツと豚こま","豚70g","h",120,{"kcal":168.0,"p":14.5,"f":10.5,"c":6.1,"fiber":2.4,"k":358.0,"ca":53.0,"fe":0.7,"zn":2.1,"va":10.0,"vd":0.1,"b1":0.49,"b2":0.18,"vc":22.0,"salt":0.9}],
+["肉じゃが","小鉢","h",60,{"kcal":174.0,"p":10.1,"f":6.0,"c":22.2,"fiber":4.3,"k":587.0,"ca":21.0,"fe":1.0,"zn":1.4,"va":148.0,"vd":0.1,"b1":0.36,"b2":0.15,"vc":22.0,"salt":1.1}],
+["オートミールの卵おじや","オートミール30g","h",0,{"kcal":179.0,"p":10.5,"f":6.8,"c":21.2,"fiber":2.8,"k":159.0,"ca":38.0,"fe":2.0,"zn":1.2,"va":105.0,"vd":1.9,"b1":0.09,"b2":0.22,"vc":0.0,"salt":0.8}],
+["さば缶と大根の煮物","缶半分","h",100,{"kcal":180.0,"p":20.3,"f":10.3,"c":4.3,"fiber":1.3,"k":477.0,"ca":270.0,"fe":1.7,"zn":1.7,"va":0.0,"vd":10.4,"b1":0.16,"b2":0.39,"vc":11.0,"salt":0.9}],
 ["しらす","ご飯に大さじ3","h",0,{"kcal":17.0,"p":3.7,"f":0.3,"c":0.0,"fiber":0.0,"k":26.0,"ca":42.0,"fe":0.1,"zn":0.3,"va":28.0,"vd":1.8,"b1":0.02,"b2":0.0,"vc":0.0,"salt":0.6}],
 ["麦ごはん","白米に押し麦を混ぜる","h",0,{"kcal":71.0,"p":1.3,"f":0.3,"c":17.1,"fiber":2.5,"k":23.0,"ca":4.0,"fe":0.2,"zn":0.2,"va":0.0,"vd":0.0,"b1":0.01,"b2":0.0,"vc":0.0,"salt":0.0}],
 ["あさりの水煮缶","半分","h",0,{"kcal":31.0,"p":6.1,"f":0.7,"c":0.6,"fiber":0.0,"k":3.0,"ca":33.0,"fe":9.0,"zn":1.0,"va":2.0,"vd":0.0,"b1":0.0,"b2":0.03,"vc":0.0,"salt":0.3}],
@@ -2327,7 +2337,20 @@ const ghN = (v) => v == null ? "?" : Math.round(v);
 // 1日の目安＝日本人の食事摂取基準（2025年版）18〜29歳男性（推奨量か目安量・目標量）。mhlw.go.jp/content/10904750/001734207.pdf
 const GH_T = [["p", "タンパク質", "g", 65], ["fiber", "食物繊維", "g", 20], ["ca", "カルシウム", "mg", 800], ["fe", "鉄", "mg", 7], ["zn", "亜鉛", "mg", 9], ["k", "カリウム", "mg", 3000],
   ["va", "ビタミンA", "µg", 850], ["b1", "ビタミンB1", "mg", 1.1], ["b2", "ビタミンB2", "mg", 1.6], ["vc", "ビタミンC", "mg", 100], ["vd", "ビタミンD", "µg", 9]];
-const GH_KCAL = 2600, GH_SALT = 7.5;
+const GH_SALT = 7.5;
+// 1食分の材料費の目安（円・スーパーの値段からのおおよそ）。自炊の品だけ
+const GH_YEN = { "鶏むね肉（皮なし）": 110, "ツナとキャベツのサラダ": 110, "ほうれん草のおひたし": 90, "かぼちゃの煮物": 90, "きのこと豆腐のみそ汁": 90, "わかめと卵のスープ": 50, "クリームシチュー": 220, "しらす": 100, "麦ごはん": 40, "あさりの水煮缶": 160,
+  "豚こまと玉ねぎの炒め物": 170, "豚汁": 130, "小松菜のおひたし": 70, "にら玉": 120, "もやしと卵の炒め物": 60, "蒸しキャベツと豚こま": 170, "肉じゃが": 150, "オートミールの卵おじや": 60, "さば缶と大根の煮物": 170 };
+// 疲れ・睡眠・気分を大事にしたい（本人）→ 関わりのある栄養が足りないときは少し優先
+const GH_W = { fe: 1.3, b1: 1.3, p: 1.2, vd: 1.2 };
+// 1日に使うカロリーのめやす＝基礎代謝（国立健康・栄養研究所の式・男性）×1.5 ＋ 運動の記録（8METs・直近7日の平均）。体の数値は DB から来る
+function ghKcal() {
+  const b = gh.body; if (!b || !b.h || !b.w || !b.birth) return 2600;
+  const t = ghDayOf(0), age = Number(t.slice(0, 4)) - Number(b.birth.slice(0, 4)) - (t.slice(5) < b.birth.slice(5) ? 1 : 0);
+  const bmr = (0.0481 * b.w + 0.0234 * b.h - 0.0138 * age - 0.4235) * 1000 / 4.186, from = ghDayOf(6);
+  const sec = (gh.undou || []).filter((x) => iso(new Date(x.start)) >= from).reduce((a, x) => a + Number(x.seconds || 0), 0);
+  return Math.round((bmr * 1.5 + sec / 3600 * 8 * b.w / 7) / 50) * 50;
+}
 const ghNutOf = (r) => r.detail && r.detail.n && r.kcal != null ? { ...r.detail.n, p: Number(r.p || 0) } : null;
 const ghFmt = (v) => v >= 10 ? Math.round(v) : Math.round(v * 10) / 10;
 function ghBars(val, salt) { // val(k)=量。目安との比を棒にする
@@ -2337,27 +2360,27 @@ function ghBars(val, salt) { // val(k)=量。目安との比を棒にする
   return GH_T.map(([k, l, u, t]) => row(l, val(k), t, u)).join("") + (salt == null ? "" : row("塩分（上限）", salt, GH_SALT, "g", true));
 }
 function ghPfc(p, f, c) { const e = p * 4 + f * 9 + c * 4; return e ? [p * 4 / e, f * 9 / e, c * 4 / e].map((x) => Math.round(x * 100)) : null; }
-// 直近7日のかたより。記録もれがあっても比べられるように「食べた分のカロリーあたり」で 2600kcal にそろえる
+// 直近7日のかたより。記録もれがあっても比べられるように「食べた分のカロリーあたり」で 1日に使うカロリー（ghKcal）にそろえる
 function ghTrend() {
   const from = ghDayOf(6), rs = gh.rows.filter((r) => r.status === "done" && r.day >= from && ghNutOf(r));
   const sum = (f) => rs.reduce((a, r) => a + Number(f(r) || 0), 0), kcal = sum((r) => r.kcal);
   if (rs.length < 3 || kcal < 1000) return null;
-  const per = {}; for (const [k] of GH_T) per[k] = sum((r) => ghNutOf(r)[k]) / kcal * GH_KCAL;
-  return { n: rs.length, per, salt: sum((r) => r.salt) / kcal * GH_KCAL, pfc: ghPfc(sum((r) => r.p), sum((r) => r.f), sum((r) => r.c)), noveg: rs.filter((r) => r.veg === "none").length, veg: rs.filter((r) => r.veg).length };
+  const need = ghKcal(), per = {}; for (const [k] of GH_T) per[k] = sum((r) => ghNutOf(r)[k]) / kcal * need;
+  return { n: rs.length, need, per, salt: sum((r) => r.salt) / kcal * need, pfc: ghPfc(sum((r) => r.p), sum((r) => r.f), sum((r) => r.c)), noveg: rs.filter((r) => r.veg === "none").length, veg: rs.filter((r) => r.veg).length };
 }
 // おすすめ＝足りない栄養を1食分でどれだけ埋めるか（計算だけ。AI は使わない）
 function ghRecommend(t) {
   const lack = {}; for (const [k, , , g] of GH_T) lack[k] = Math.max(0, 1 - t.per[k] / g);
   const needVeg = t.veg && t.noveg / t.veg >= 0.4, day = ghDayOf(0), recent = gh.rows.filter((r) => r.day >= ghDayOf(1)).map((r) => (r.name || "") + (r.items || []).map((i) => i.name).join("")).join("");
-  const score = (name, n, veg) => { let s = 0; for (const [k, , , g] of GH_T) s += Math.min(lack[k], (n[k] || 0) / g);
-    if (needVeg) s += veg / 350; if (t.salt > GH_SALT) s -= (n.salt || 0) / GH_SALT * 0.6;
+  const score = (name, n, veg) => { let s = 0; for (const [k, , , g] of GH_T) s += Math.min(lack[k], (n[k] || 0) / g) * (GH_W[k] || 1);
+    s -= (GH_YEN[name] || 0) / 1000 * 0.5; if (needVeg) s += veg / 350; if (t.salt > GH_SALT) s -= (n.salt || 0) / GH_SALT * 0.6;
     let h = 0; for (const ch of day + name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return s * (0.88 + (h % 25) / 100); }; // 日がわりで少しゆらす
   const why = (n) => GH_T.filter(([k, , , g]) => lack[k] > 0.05 && (n[k] || 0) / g >= 0.08).sort((a, b) => Math.min(lack[b[0]], n[b[0]] / b[3]) - Math.min(lack[a[0]], n[a[0]] / a[3])).slice(0, 3).map(([k, l, , g]) => `${l} ${Math.round(n[k] / g * 100)}%`);
   const out = [], take = (where, max, tag) => { for (let i = 0; i < max; i++) {
     const c = GH_FOOD.filter((f) => f[2] === where && !recent.includes(f[0].replace(/（.*/, "")) && !out.some((o) => o.name === f[0] || o.name.slice(0, 2) === f[0].slice(0, 2))).map((f) => ({ name: f[0], qty: f[1], n: f[4], veg: f[3], tag, s: score(f[0], f[4], f[3]) })).filter((x) => x.s > 0.05 && why(x.n).length).sort((a, b) => b.s - a.s)[0];
     if (!c) return; c.why = why(c.n); out.push(c); for (const [k, , , g] of GH_T) lack[k] = Math.max(0, lack[k] - (c.n[k] || 0) / g); } };
-  take("c", 3, "コンビニ・スーパー"); const add3 = out.slice();
-  take("h", 1, "家で"); take("o", 1, "外食・主菜");
+  take("h", 3, "自炊"); const add3 = out.slice(); // 自炊が中心（本人）
+  take("c", 2, "買い足すだけ"); take("o", 1, "外食なら");
   const now = {}; for (const [k, , , g] of GH_T) now[k] = Math.max(0, 1 - t.per[k] / g);
   const km = gh.menu.filter((m) => m.n && !recent.includes(m.short || m.name)).map((m) => ({ m, s: GH_T.reduce((a, [k, , , g]) => a + Math.min(now[k], (k === "p" ? Number(m.p || 0) : Number(m.n[k] || 0)) / g), 0) - (t.salt > GH_SALT ? Number(m.salt || 0) / GH_SALT * 0.6 : 0) + (m.fav ? 0.1 : 0) })).sort((a, b) => b.s - a.s)[0];
   return { out, add3, kanzen: km && km.m };
@@ -2371,15 +2394,16 @@ function renderGohanNut(day, done) {
   const t = ghTrend(); rc.hidden = false;
   if (!t) { $("ghRec").innerHTML = `<div class="sub">あと少し記録がたまると出ます（7日で3食以上）</div>`; return; }
   const lk = GH_T.filter(([k, , , g]) => t.per[k] / g < 0.8).sort((a, b) => t.per[a[0]] / a[3] - t.per[b[0]] / b[3]), ok = GH_T.filter(([k, , , g]) => t.per[k] / g >= 1), c = ghRecommend(t);
-  const li = (x) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:8px;align-items:baseline"><b style="flex:1;min-width:0">${escH(x.name)} <span class="sub" style="font-weight:400;font-size:12px">${escH(x.qty)}・${Math.round(x.n.kcal)}kcal</span></b><span class="sub" style="font-size:11px;white-space:nowrap">${x.tag}</span></div><div class="sub" style="font-size:12px">1日分の ${x.why.join("・")}</div></div>`;
+  const li = (x) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:8px;align-items:baseline"><b style="flex:1;min-width:0">${escH(x.name)} <span class="sub" style="font-weight:400;font-size:12px">${escH(x.qty)}・${Math.round(x.n.kcal)}kcal</span></b><span class="sub" style="font-size:11px;white-space:nowrap">${x.tag}${GH_YEN[x.name] ? `・約${GH_YEN[x.name]}円` : ""}</span></div><div class="sub" style="font-size:12px">1日分の ${x.why.join("・")}</div></div>`;
   const care = []; if (t.salt > GH_SALT * 1.1) care.push(`塩分が多め（1日 ${t.salt.toFixed(1)}g ペース・目標 ${GH_SALT}g 未満）。汁は残す、ふりかけは半分に`); if (t.pfc && t.pfc[1] > 30) care.push(`脂質が ${t.pfc[1]}%（目標 20〜30%）。揚げ物は1日1回まで`); if (t.veg && t.noveg / t.veg >= 0.4) care.push(`野菜なしが ${t.veg}食中 ${t.noveg}食`);
   const eff = lk.slice(0, 4).map(([k, l, , g]) => { const a = t.per[k] / g; return [l, a, a + c.add3.reduce((s, x) => s + (x.n[k] || 0) / g, 0)]; }).filter((e) => e[2] - e[1] >= 0.05);
   $("ghRec").innerHTML = `<div style="font-size:14px;line-height:1.7">${lk.length ? `<b>足りない：</b>${lk.slice(0, 5).map(([k, l, , g]) => `${l} ${Math.round(t.per[k] / g * 100)}%`).join("・")}` : "大きく足りないものはなし"}${ok.length ? `<br><b>足りてる：</b>${ok.map((x) => x[1]).join("・")}` : ""}${care.map((x) => `<br>⚠ ${x}`).join("")}</div>`
     + `<div style="margin-top:8px">${c.out.map(li).join("")}</div>`
     + (eff.length ? `<div style="font-size:13px;margin-top:8px"><b>${c.add3.map((x) => escH(x.name)).join("＋")}</b> を足すと<br>${eff.map((e) => `${e[0]} ${Math.round(e[1] * 100)}→${Math.round(e[2] * 100)}%`).join("・")}</div>` : "")
+    + (c.add3.length ? `<div class="sub" style="font-size:12px;margin-top:4px">自炊の${c.add3.length}品で 材料費 約${c.add3.reduce((a, x) => a + (GH_YEN[x.name] || 0), 0)}円${gh.body && gh.body.budget ? `（1日${gh.body.budget}円のうち）` : ""}</div>` : "")
     + (c.kanzen ? `<div style="font-size:13px;margin-top:8px">完全メシなら <b>${escH(c.kanzen.short || c.kanzen.name)}</b>（${ghN(c.kanzen.kcal)}kcal）</div>` : "")
     + `<details style="margin-top:10px"><summary class="sub" style="cursor:pointer">直近7日の栄養（${t.n}食）</summary>${ghBars((k) => t.per[k], t.salt)}</details>`
-    + `<div class="sub" style="font-size:11px;margin-top:8px">食事の値は写真や文字からの推定。7日分は、記録もれがあってもいいように 2600kcal 食べた場合にそろえています。目安は日本人の食事摂取基準 2025年版（18〜29歳男性）。アレルギーや治療中の食事制限は考えていません。</div>`;
+    + `<div class="sub" style="font-size:11px;margin-top:8px">食事の値は写真や文字からの推定。7日分は、記録もれがあってもいいように 1日${t.need}kcal（体格・年齢と運動の記録から計算。座って過ごす時間が長い前提）食べた場合にそろえています。おすすめは、疲れ・睡眠・気分に関わりのある鉄・ビタミンB1・タンパク質・ビタミンD を少し優先（効き目を約束するものではありません）。材料費はおおよそ。目安は日本人の食事摂取基準 2025年版（18〜29歳男性）。アレルギーや治療中の食事制限は考えていません。</div>`;
 }
 function ghMealHtml(r) { // 1食のくわしい分析
   const d = r.detail || {}, n = ghNutOf(r), it = r.items || [], pf = ghPfc(Number(r.p || 0), Number(r.f || 0), Number(r.c || 0)), ls = (v, m) => (v || []).map((x) => `<div>${m} ${escH(x)}</div>`).join("");
@@ -2777,6 +2801,11 @@ $("hmUndou").onclick = () => show("pageUndou");
 $("hmWork").onclick = () => show("pageWork");
 $("hmX").onclick = () => show("pageX");
 $("hmMeisou").onclick = () => show("pageMeisou");
+// 漫画メモ＝Google スプレッドシートのアプリで開く。アプリで開けないときは、もう一度押すとブラウザで開く
+let memoAt = 0;
+$("hmMemo").onclick = () => { const u = "docs.google.com/spreadsheets/d/1-gOE83Rma2XM_pZMkkwbFjRpRxQTxsXFoQcBXCXxv0Q/edit", again = Date.now() - memoAt < 15000; memoAt = again ? 0 : Date.now();
+  location.href = (again ? "https://" : "googlesheets://") + u;
+  if (!again) setTimeout(() => { if (!document.hidden) toast("開かないときは、もう一度押してね"); }, 2500); };
 $("hmE").onclick = () => show("pageYoru");
 // 絵づくり（yoru.html）の「ホームに立たせる」から。絵はもう IndexedDB に入っている
 window.addEventListener("message", (e) => {
