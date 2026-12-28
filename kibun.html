@@ -2818,7 +2818,7 @@ $("hmE").onclick = () => show("pageYoru");
 // 絵づくり（yoru.html）の「ホームに立たせる」から。絵はもう IndexedDB に入っている
 window.addEventListener("message", (e) => {
   const d = e.data; if (e.origin !== location.origin || !d || d.t !== "home-jibun" || !isJ(d.id)) return;
-  hmJload(true).then(() => { if (!hmJ.has(d.id)) return; hmSet(d.id); show("pageToday"); toast("ホームに立たせました"); });
+  hmJload(true).then(() => { if (!hmJ.has(d.id)) return; hmSet(d.id); toast("ホームに立たせました"); });
 });
 function renderToday() {
   renderHome();

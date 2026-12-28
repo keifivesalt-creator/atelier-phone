@@ -530,7 +530,7 @@ $("bigHome").onclick = async (e) => {
     let id = "jibun:" + Date.now() + "-" + h;   // 同じ絵がもうあればそれを使う
     await new Promise((ok, ng) => { const r = indexedDB.open("kibun_home", 1); r.onupgradeneeded = () => r.result.createObjectStore("e"); r.onerror = () => ng(r.error);
       r.onsuccess = () => { const t = r.result.transaction("e", "readwrite"), s = t.objectStore("e"), q = s.getAllKeys(); q.onsuccess = () => { const old = q.result.find((k) => String(k).endsWith("-" + h)); if (old) id = old; else s.put(png, id); }; t.oncomplete = () => { r.result.close(); ok(); }; t.onerror = t.onabort = () => ng(t.error || new Error("空き容量が足りないかも")); }; });
-    $("big").style.display = "none"; window.parent.postMessage({ t: "home-jibun", id }, location.origin);
+    window.parent.postMessage({ t: "home-jibun", id }, location.origin);
   } catch (x) { toast("入れられませんでした: " + (x.message || x)); }
   b.disabled = false; b.textContent = "ホームに立たせる";
 };
