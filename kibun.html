@@ -268,6 +268,7 @@
   .mRow.zero { color: var(--sub); } .mRow.zero i { opacity: .35; } .mRow.zero b { font-weight: 400; } .mRow.zero .br { display: none; }
   /* ◆ホーム以外のタブ（2026-12-26 ブルアカ風。元は tools/home_chara/ui/tabs.css、入れるのは ui/tabs.py） */
   html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  img { pointer-events: none; -webkit-touch-callout: none; -webkit-user-drag: none; } /* 長押しで「画像をコピー」を出さない。タップは親が受ける */
   :root { --jp: "M PLUS 1", -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; --num: "Saira Semi Condensed", "M PLUS 1", "Avenir Next Condensed", -apple-system, "Hiragino Sans", sans-serif; }
   html, body { font-family: var(--jp); font-weight: 500; }
   h1, h2, h3, button { font-feature-settings: "palt"; letter-spacing: .025em; }
@@ -2995,6 +2996,7 @@ function haptic() {
   } catch (e) { /* 触覚がない端末は何もしない */ }
 }
 document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("button, #diaryList .card")) haptic(); }, true);
+document.addEventListener("contextmenu", (e) => { if (!(e.target.closest && e.target.closest("input, textarea, [contenteditable], a[href]"))) e.preventDefault(); }); // 長押しメニュー（文字の入力欄とリンクは残す）
 
 async function reload() {
   all = await rpc("kibun_get", { token: token(), days: 800 });
