@@ -57,6 +57,7 @@
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   .grid img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 8px; background: var(--chip); }
   .more { grid-column: 1 / -1; }
+  #pDone.lk > :not(#list) { display: none !important; }
   #toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: #333; color: #fff; padding: 8px 14px;
            border-radius: 10px; opacity: 0; transition: opacity .3s; pointer-events: none; font-size: 14px; z-index: 20; }
   #toast.show { opacity: .92; }
@@ -174,7 +175,7 @@
   </div>
 
   <!-- ===== できたもの ===== -->
-  <div id="pDone" hidden style="display:flex;flex-direction:column;gap:12px">
+  <div id="pDone" class="lk" hidden style="display:flex;flex-direction:column;gap:12px">
     <div class="row"><div class="seg grow" id="filt"><button data-f="all" class="on">全部</button><button data-f="one">1枚絵</button><button data-f="manga">漫画</button></div>
       <button id="reload" style="flex:none">🔄</button></div>
     <div class="sub">絵は7日で消えます（PC には残ります）</div>
@@ -447,7 +448,12 @@ const goneBtn = document.createElement("button"); goneBtn.className = "more gone
 goneBtn.onclick = () => { opened.has("gone") ? opened.delete("gone") : opened.add("gone"); render(); };
 let cards = new Map();   // key → { sig, el }。中身が同じカードは作り直さない
 function render() {
-  if (!loaded) return;
+  const op = Kakusu.open(); $("pDone").classList.toggle("lk", !op);
+  if (!op) {   // 隠している間は結果のカードも頼んだ文も出さない（2026-12-29 本人「結果の画像も消してほしい」）
+    cards = new Map(); const b = document.createElement("button"); b.className = "more"; b.textContent = "🔒 開く"; b.onclick = () => Kakusu.unlock();
+    $("list").replaceChildren(b); return;
+  }
+  if (!loaded) { $("list").innerHTML = '<div class="sub">読みこみ中…</div>'; return; }
   const gs = splitGroups(groups), byReq = new Map(), ids = new Set(reqs.map((r) => Number(r.id)));
   for (const g of gs) if (g.req_id != null) {
     const id = Number(g.req_id), o = byReq.get(id);

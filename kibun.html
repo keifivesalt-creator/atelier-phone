@@ -202,6 +202,23 @@
   #home .bdg::after { content: ""; position: absolute; left: calc(50% + 15px); top: -2px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: #ff5a3c; animation: hmBdg 2s infinite; }
   @keyframes hmBdg { 50% { transform: scale(.8); } }
 
+  /* 隠している間（#home.lk）: キャラを出さず、空いた所に行き先を大きく並べる（2026-12-29 本人「キャラクター全部出ないように」「空間が残るからいい感じな配列に」） */
+  #home.lk #hmChara, #home.lk #hmDlg, #home.lk #hmMem, #home.lk #hmEye, #home.lk .hmPt { display: none !important; }
+  #home.lk { display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; padding: calc(var(--top) + 116px) 16px calc(var(--bot) + 16px); }
+  #home.lk #hmGo { order: 1; position: relative; bottom: auto; height: auto; flex: 1; min-height: 0; padding: 0; display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 12px; }
+  #home.lk #hmGo::before { display: none; }
+  #home.lk #hmGo button { justify-content: center; min-width: 0; background: var(--glass); border-radius: 16px; box-shadow: 0 2px 8px rgba(30,70,120,.18); }
+  #home.lk #hmGo .ico { width: 68px; height: 68px; padding: 12px; border-radius: 20px; }
+  #home.lk #hmGo b { margin-top: 10px; font-size: 16.5px; }
+  #home.lk #hmGo small { display: block; margin-top: 3px; font: italic 600 11px/1 var(--en); letter-spacing: .06em; color: #6b86a3; }
+  #home.lk #hmGo .bdg::after { left: calc(50% + 25px); top: calc(50% - 56px); }
+  #home.lk .hmSide.l { order: 2; position: relative; left: auto; top: auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+  #home.lk .hmSide.l button { width: auto; height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; background: var(--glass); border-radius: 14px; box-shadow: 0 2px 6px rgba(30,70,120,.18); }
+  #home.lk .hmSide.l button[hidden] { display: none; }
+  #home.lk .hmSide.l button::before { display: none; }
+  #home.lk .hmSide.l .ico { position: static; width: 34px; height: 34px; }
+  #home.lk .hmSide.l span { position: static; font-size: 12.5px; color: var(--navy); }
+
   /* 絵だけ見る */
   #home.kakusu > :not(#hmBg):not(#hmChara):not(.hmPt) { opacity: 0 !important; pointer-events: none; }
   #home > div, #home > button { transition: opacity .25s; }
@@ -347,7 +364,7 @@
   <div id="pageToday" hidden>
     <!-- 2026-12-25 本人「真ん中にキャラクターがいて、いろいろなことができる」。絵は chara/（tools/home_chara で作る） -->
     <!-- 🏠 2026-12-25 作り直し（ブルアカ風）。元は tools/home_chara/ui/home.html（build.py で入る）。絵は chara/ -->
-    <div id="home">
+    <div id="home" class="lk">
       <img id="hmBg" alt="">
       <button id="hmChara" aria-label="話しかける"><canvas id="hmGl" hidden></canvas><img id="hmImg" alt=""></button>
       <div id="hmTop">
@@ -362,7 +379,7 @@
         <button id="hmE"><svg class="ico"><use href="#i-e"/></svg><span>絵をつくる</span></button>
       </div>
       <div class="hmSide r">
-        <button id="hmLock" hidden><svg class="ico"><use href="#i-lock"/></svg><span>自分の絵</span></button>
+        <button id="hmLock" hidden><svg class="ico"><use href="#i-lock"/></svg><span>開く</span></button>
         <button id="hmMem"><svg class="ico"><use href="#i-dress"/></svg><span>着替え</span></button>
         <button id="hmEye"><svg class="ico"><use href="#i-eye"/></svg><span>絵だけ</span></button>
         <button id="hmSync"><svg class="ico"><use href="#i-sync"/></svg><span>更新</span></button>
@@ -2742,7 +2759,7 @@ async function hmDotLoad(force) { // ごはん・運動・瞑想の今日の分�
   await Promise.all([reloadGohan(), reloadMeisou()]); if (page === "pageToday") hmDots();
 }
 function renderHome(next) {
-  $("hmLock").hidden = Kakusu.open(); $("hmDlg").hidden = !Kakusu.open();   // かくしている間はセリフも出さない
+  const op = Kakusu.open(); $("hmLock").hidden = op; $("home").classList.toggle("lk", !op);   // かくしている間はキャラもセリフも出さない
   const c = hmWho(), n = jstNow(), h = n.getHours(), H = $("home");
   H.style.setProperty("--hc", c.hc); $("hmNm").textContent = c.name; $("hmEn").textContent = c.en;
   $("hmMd").textContent = (n.getMonth() + 1) + "/" + n.getDate();
@@ -2753,6 +2770,7 @@ function renderHome(next) {
   $("hmDrawT").lastElementChild.textContent = jikan ? mm((o && o.draw) || 0) : "--";
   $("hmYen").lastElementChild.textContent = moneyLoaded ? yen(monthTotal(todayIso().slice(0, 7))) : "--";
   hmDots();
+  if (!op) return;
   hmGl.load(hmShown());
   const ls = hmLines(); if (next) hmIx++; const line = ls[hmIx % ls.length];
   const key = hmShown() + line[0]; if (key !== hmPrev) { hmPrev = key; hmTalk(line); }
@@ -2920,8 +2938,9 @@ $("memX").onclick = memClose; $("mem").onclick = (e) => { if (e.target === $("me
 
 $("hmLock").onclick = () => Kakusu.unlock();
 Kakusu.on((v) => {
-  if (isJ(hmFuku)) { hmGl.wipe(); hmIx = 0; hmPrev = ""; renderHome(); }
-  if (!$("mem").hidden) memDraw(); else if (!v) { $("memG").textContent = ""; $("memF").textContent = ""; }
+  hmGl.wipe(); hmIx = 0; hmPrev = "";
+  if (!v) { clearInterval(hmTimer); clearTimeout(hmFaceT); hmTalking = false; hmHide(false); memClose(); $("memG").textContent = ""; $("memF").textContent = ""; }
+  if (page === "pageToday") renderHome();   // ほかの画面にいるときは、ホームにもどったときに描く
 });
 
 const hmNext = () => { hmGl.kick(); haptic(); renderHome(true); };
