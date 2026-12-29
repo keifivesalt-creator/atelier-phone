@@ -168,6 +168,7 @@
 
   /* 左の帯（行き先）と、右上の白い札（この子の操作） */
   body:has(#pageToday:not([hidden])) #kakusuBtn { top: calc(max(12px, env(safe-area-inset-top)) + 112px) !important; bottom: auto !important; right: 16px !important; }  /* ホームでは下のボタンにかぶるので右上へ */
+  body:has(#mem:not([hidden])) #kakusuBtn { display: none !important; }  /* 着替えの「とじる」にかぶるので */
   .hmSide { position: absolute; display: flex; }
   .hmSide.l { left: 0; top: calc(var(--top) + 70px); flex-direction: column; gap: 7px; }
   #home .hmSide.l button { position: relative; width: 84px; height: 50px; }
@@ -345,7 +346,7 @@
 </defs></svg>
 
 <script src="cam.js?v=1"></script>
-<script src="kakusu.js?v=1"></script>
+<script src="kakusu.js?v=2"></script>
 <script src="save.js?v=1"></script>
 <script>/* 2026-12-09 本人「拡大縮小いらない」: ピンチ・ダブルタップで拡大しない */ document.addEventListener("gesturestart", (e) => e.preventDefault()); document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });</script>
 <main>
@@ -793,6 +794,7 @@
   <div class="memH">メンバー <small>MEMBER</small><button id="memX">とじる</button></div><div class="memG" id="memG"></div>
   <div class="memH"><span id="memFn">衣装</span> <small>COSTUME</small></div><div class="memG" id="memF"></div>
   <p class="sub" style="margin:14px 2px 0">自分の絵は背景が透明の PNG がきれいです。この端末の中だけに保存します。</p>
+  <button id="memHome" type="button" style="margin:12px 2px 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:13px">📍 外で隠す（家の場所を決める）</button>
   <input type="file" id="memFile" accept="image/*" multiple hidden></div></div>
 
 <div class="toast" id="toast"></div>
@@ -2937,6 +2939,7 @@ const memClose = () => { $("mem").hidden = true; document.body.style.overflow = 
 $("memX").onclick = memClose; $("mem").onclick = (e) => { if (e.target === $("mem")) memClose(); };
 
 $("hmLock").onclick = () => Kakusu.unlock();
+$("memHome").onclick = () => Kakusu.home();
 Kakusu.on((v) => {
   hmGl.wipe(); hmIx = 0; hmPrev = "";
   if (!v) { clearInterval(hmTimer); clearTimeout(hmFaceT); hmTalking = false; hmHide(false); memClose(); $("memG").textContent = ""; $("memF").textContent = ""; }
