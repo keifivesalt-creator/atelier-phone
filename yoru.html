@@ -320,24 +320,30 @@ $("send").onclick = async () => {
   const text = $("odai").value.trim();
   if (!text) { toast("中身を書いてください"); return; }
   const parts = text.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
-  const count = Math.max(1, Math.min(200, +$("count").value || 4));
+  const count = Math.max(1, Math.min(200, +$("count").value || 4)), rest = [...parts], neg = $("neg").value.trim() || null, md = mode, sm = same;
+  $("send").disabled = true;   // 二度押しで二重に頼まない
+  // 送れた分を欄から消す（途中で切れても、押し直して重ならない）。待っている間に書きかえた文はさわらない
+  let shown = $("odai").value;
+  const left = () => { if ($("odai").value !== shown) return; shown = $("odai").value = rest.join("\n\n"); if (shown) ls("yoru_draft", shown); else storage(() => localStorage.removeItem("yoru_draft")); };
   try {
-    for (const p of parts) await rpc("yoru_add2", { token: token(), odai: p, count, mode, neg: $("neg").value.trim() || null, same });
-    $("odai").value = ""; storage(() => localStorage.removeItem("yoru_draft"));
+    for (const p of parts) { await rpc("yoru_add2", { token: token(), odai: p, count, mode: md, neg, same: sm }); rest.shift(); left(); }
     toast(mode === "今すぐ" ? `${parts.length}件 頼みました（5分以内に開始）` : `${parts.length}件 寝てる間の分に入れました`);
     load();
-  } catch (e) { toast(e.invalid ? "合言葉がちがいます" : "頼めませんでした"); }
+  } catch (e) { toast(e.invalid ? "合言葉がちがいます" : rest.length < parts.length ? `${parts.length - rest.length}件だけ頼めました。残りは欄に残っています` : "頼めませんでした"); if (rest.length < parts.length) load(); }
+  finally { $("send").disabled = false; }
 };
 $("mgSend").onclick = async () => {
   const name = ($("mgSel").value === NEW ? $("mgNew").value : $("mgSel").value).trim();
   const pages = ($("mgPages").value.match(/\d+/g) || []).filter((n) => +n >= 1 && +n <= 99);
   if (!name || !pages.length) { toast("作品とページ番号を入れてください"); return; }
+  $("mgSend").disabled = true;
   try {
     const note = $("mgNote").value.trim().replace(/\s+/g, " ");
     await rpc("yoru_add", { token: token(), odai: `${name} ${pages.join(" ")}${note ? " " + note : ""}`, count: 1, mode: "漫画" });
     rememberWork(name); fillWorks(name); $("mgNew").value = ""; $("mgPages").value = ""; $("mgNote").value = "";
     toast(`${pages.length}ページ 頼みました`); load();
   } catch (e) { toast(e.invalid ? "合言葉がちがいます" : "頼めませんでした"); }
+  finally { $("mgSend").disabled = false; }
 };
 
 // ---------- できたもの ----------
@@ -481,8 +487,9 @@ function showBusy() {
 async function load() {
   if (!token()) { $("needToken").hidden = false; return; }
   try {
-    const [d, gs] = await Promise.all([rpc("yoru_list", { token: token() }), rpc("yoru_imgs", { token: token() }).catch(() => [])]);
-    reqs = (d && d.reqs) || []; groups = gs || []; loaded = true;
+    const [d, gs] = await Promise.all([rpc("yoru_list", { token: token() }), rpc("yoru_imgs", { token: token() }).catch(() => null)]);
+    reqs = (d && d.reqs) || []; groups = gs || groups;   // 絵の一覧だけ読めなかったときは、前のを残す
+    loaded = true;
     showBusy();
     if (!$("pDone").hidden) render();
   } catch (e) { if (e.invalid) $("needToken").hidden = false; else toast("読めませんでした"); }
@@ -507,6 +514,7 @@ function splitPrompt(t) {
   return [["プロンプト", t.trim()], ["ネガティブ", neg.trim()], ["設定", set.trim()]].filter((x) => x[1]);
 }
 async function showPrompt(urls, i) {
+  if (!Kakusu.open() && !await Kakusu.unlock()) return;   // 隠している間は、文字も出さない
   const n = urls.length, no = ++prNo, box = $("prBox"); i = (i + n) % n;
   const head = `<div class="top"><b>${n > 1 ? `${i + 1} / ${n}枚目` : "使ったプロンプト"}</b>${n > 1 ? '<button class="pv">‹</button><button class="nx">›</button>' : ""}<button class="cl">閉じる</button></div>`;
   const put = (h) => { box.innerHTML = head + h; box.querySelector(".cl").onclick = () => { $("pr").hidden = true; };

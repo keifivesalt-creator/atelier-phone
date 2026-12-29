@@ -3060,8 +3060,21 @@ start();
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
-  if (hiddenAt && Date.now() - hiddenAt > 600000 && !$("tabs").hidden) show("pageToday");
+  if (hiddenAt && Date.now() - hiddenAt > 600000 && !$("tabs").hidden) { show("pageToday"); comeBack(true); } else comeBack(false);
 });
+// 裏に残ったまま日付が変わると、「気分」の欄が昨日のままで、昨日の分として保存してしまう → 今日に進める（書きかけがある日はそのまま。2026-12-29）
+let openDay = todayIso();
+setInterval(() => { if (!document.hidden) comeBack(false); }, 60000);   // 開いたまま朝5時をまたいだとき
+async function comeBack(long) {
+  if (!form || $("tabs").hidden) return;
+  const clean = () => Save.same(formNow(), dayBase), now = todayIso(), old = openDay;
+  if (now === old && !long) return;
+  openDay = now;
+  if (now !== old && form.day === old && clean()) loadForm(now);
+  try { await reload(); } catch { return; }
+  if (clean()) loadForm(form.day);
+  if (page === "pageToday") renderToday();
+}
 
 // ---------- ふたりの記録（2026-12-11。つけたかどうかだけ。futari_status は日付しか返さない） ----------
 async function loadFutari() {
