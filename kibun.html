@@ -2479,6 +2479,7 @@ function ghKcal() {
   return Math.round((bmr * 1.5 + sec / 3600 * 8 * b.w / 7) / 50) * 50;
 }
 let ghBuyOpen = false; // 「買ったもの」（レシートの商品）を開いているか
+const ghBuyNut = new Set(); // 買ったもののうち、栄養の棒を開いている品
 let ghProOpen = false; // プロテインの杯数えらびを開いているか
 const ghIsSupp = (r) => !!(r.detail && r.detail.n && r.detail.n.supp); // サプリ類（1回分で1件）。食事の数には入れない
 const ghNutOf = (r) => r.detail && r.detail.n && r.kcal != null ? { ...r.detail.n, p: Number(r.p || 0) } : null;
@@ -2567,6 +2568,13 @@ function renderGohan() {
       const on = gh.rows.filter((r) => r.menu_id === m.id && r.day === ghDayOf(ghOff)).length, d = document.createElement("div"); d.setAttribute("role", "button"); d.style.cssText = "padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer";
       d.innerHTML = `<div style="font-size:14px">${on ? `✔${on > 1 ? on : ""} ` : ""}<b>${escH(m.short || m.name)}</b> ${ghN(m.kcal)}kcal</div><div class="sub" style="font-size:12px">P${ghN(m.p)}・F${ghN(m.f)}・C${ghN(m.c)}・塩${Number(m.salt || 0).toFixed(1)}g（${m.n.est ? "推定" : /表示/.test(m.n.src || "") ? "袋の表示" : "ネットの値"}）${m.n.last ? "・" + escH(String(m.n.last).slice(5).replace("-", "/")) : ""}</div>${m.n.desc ? `<div class="sub" style="font-size:12px">${escH(m.n.desc)}</div>` : ""}`;
       d.onclick = () => { ghBuyOpen = false; bb.hidden = true; ghMenuSend(m); }; bb.appendChild(d);
+      // P・F・C のほかの栄養。目安の10%以上のものを多い順に3つ、押すと全部（食べる前に見られる。記録はしない）
+      if (GH_T.some(([k]) => k !== "p" && m.n[k] != null)) {
+        const top = GH_T.filter(([k]) => k !== "p").map(([k, l, , t]) => [l, Math.round(Number(m.n[k] || 0) / t * 100)]).filter((x) => x[1] >= 10).sort((a, b) => b[1] - a[1]).slice(0, 3), nb = document.createElement("div"), box = document.createElement("div");
+        nb.setAttribute("role", "button"); nb.style.cssText = "font-size:13px;padding:8px 0;color:var(--acc);cursor:pointer"; box.style.cssText = "padding-bottom:8px;cursor:default"; box.innerHTML = `<div class="sub" style="font-size:12px">1食分で1日の目安の何%か</div>` + ghBars((k) => Number((k === "p" ? m.p : m.n[k]) || 0), Number(m.salt || 0));
+        const show = () => { const o = ghBuyNut.has(m.id); box.hidden = !o; nb.setAttribute("aria-expanded", o); nb.textContent = `${o ? "▾" : "▸"} 栄養${top.length ? "　" + top.map((x) => `${x[0]} ${x[1]}%`).join("・") : "を見る"}`; };
+        nb.onclick = (e) => { e.stopPropagation(); ghBuyNut.has(m.id) ? ghBuyNut.delete(m.id) : ghBuyNut.add(m.id); show(); }; box.onclick = (e) => e.stopPropagation(); show(); d.append(nb, box);
+      }
     }
     bb.scrollTop = by;
   }
