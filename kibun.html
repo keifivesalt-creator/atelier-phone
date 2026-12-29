@@ -3036,12 +3036,20 @@ async function reload() {
   all = await rpc("kibun_get", { token: token(), days: 800 });
   $("status").textContent = "同期 " + new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
 }
+let startFailed = false, starting = false;   // 圏外で開いたとき、電波が戻ったら自分で読み直す（2026-12-29）
+function retryStart() { if (startFailed && !starting && !document.hidden) start(); }
+window.addEventListener("online", retryStart);
+setInterval(retryStart, 15000);
 async function start() {
+  starting = true;
+  try { await start1(); } finally { starting = false; }
+}
+async function start1() {
   if (!token()) { $("login").hidden = false; return; }
-  try { await reload(); }
+  try { await reload(); startFailed = false; }
   catch (e) {
     if (e.invalid || e.status === 403) { storage(() => localStorage.removeItem(TOKEN_KEY)); $("login").hidden = false; $("loginErr").textContent = "合言葉がちがうようです"; return; }
-    $("status").textContent = "読みこめませんでした"; toast("通信できませんでした。電波を確認してください"); return;
+    $("status").textContent = "読みこめませんでした（つながったら自動で読み直します）"; if (!startFailed) toast("通信できませんでした。電波を確認してください"); startFailed = true; return;
   }
   $("login").hidden = true; $("tabs").hidden = false;
   loadForm(todayIso());
@@ -3060,6 +3068,7 @@ start();
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
+  retryStart();
   if (hiddenAt && Date.now() - hiddenAt > 600000 && !$("tabs").hidden) { show("pageToday"); comeBack(true); } else comeBack(false);
 });
 // 裏に残ったまま日付が変わると、「気分」の欄が昨日のままで、昨日の分として保存してしまう → 今日に進める（書きかけがある日はそのまま。2026-12-29）

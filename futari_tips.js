@@ -82,10 +82,13 @@
       el.querySelector(".add button").onclick = () => add(inp.value);
       inp.onkeydown = (e) => { if (e.key === "Enter") add(inp.value); };
     }
+    let busy = false;   // 二度押しで2つ足さないように
     async function add(body) {
-      body = (body || "").trim(); if (!body) return;
+      body = (body || "").trim(); if (!body || busy) return;
+      busy = true;
       try { await rpc("futari_tip_add", { token: token(), kind, body }); toast("足したよ"); await load(); }
       catch (e) { toast(/too many/.test(e.message) ? "50こまでです。どれか消してね" : "足せませんでした"); }
+      finally { busy = false; }
     }
     async function del(id) {
       try { await rpc("futari_tip_del", { token: token(), id }); await load(); }
@@ -101,10 +104,13 @@
     el.classList.add("iken");
     el.innerHTML = `<div class="add"><textarea placeholder="ここが使いにくい・こうしてほしい など" maxlength="1000"></textarea><button>📮 送る</button></div><div class="list"></div>`;
     const ta = el.querySelector("textarea");
-    el.querySelector(".add button").onclick = async () => {
-      const body = ta.value.trim(); if (!body) return;
+    const send = el.querySelector(".add button");
+    send.onclick = async () => {
+      const body = ta.value.trim(); if (!body || send.disabled) return;
+      send.disabled = true;
       try { await rpc("futari_iken_add", { token: token(), body }); ta.value = ""; toast("送ったよ 📮"); await load(); }
       catch (e) { toast("送れませんでした"); }
+      finally { send.disabled = false; }
     };
     async function load() {
       try { data = await rpc("futari_iken_list", { token: token() }); draw(); opt.onLoad && opt.onLoad(true); }

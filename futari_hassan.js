@@ -80,8 +80,9 @@
     show(`<h1>${title}</h1><div class="big">${msg}</div>
       <div class="ring" id="hsRing" style="transform:scale(1);font-size:22px">${Math.floor(sec / 60)}:00</div>
       <button class="go" id="hsGo">スタート</button><button id="hsDone">おわった</button>`);
-    $h("hsGo").onclick = () => { let r = sec; $h("hsGo").style.display = "none";
-      S.timer = setInterval(() => { r--; $h("hsRing").textContent = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`;
+    $h("hsGo").onclick = () => { const end = Date.now() + sec * 1000; $h("hsGo").style.display = "none";
+      // 数える回数ではなく時計で見る（歩いている間に画面を消すと、回数だと止まってしまう。2026-12-29）
+      S.timer = setInterval(() => { const r = Math.max(0, Math.ceil((end - Date.now()) / 1000)); $h("hsRing").textContent = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`;
         if (r <= 0) { clearInterval(S.timer); $h("hsRing").textContent = "おつかれさま"; S.to = setTimeout(after, 1200); } }, 1000); };
     $h("hsDone").onclick = after;
   }
@@ -119,6 +120,7 @@
       <button class="go" id="hsFin">記録してとじる</button><button id="hsAgain">ほかのもやる</button>`);
     $h("hsAfter").value = Math.max(0, S.before - 1); $h("hsAfterV").textContent = $h("hsAfter").value; bind("hsAfter");
     const save = async () => {
+      $h("hsFin").disabled = $h("hsAgain").disabled = true;   // 二度押しで2件にならないように
       const a = +$h("hsAfter").value;
       try { await rpc("futari_hassan_add", { token: token(), kind: S.kind, before: S.before, after: a }); } catch (e) { /* 記録できなくても続ける */ }
       if (OPT.onSave) { try { await OPT.onSave(S.kind, S.before, a); } catch (e) { /* 同上 */ } }
