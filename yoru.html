@@ -189,6 +189,7 @@
   <button class="home" id="bigHome" hidden>ホームに立たせる</button>
   <span id="bigPrev" class="nav" style="left:0">‹</span><span id="bigNext" class="nav" style="right:0">›</span></div>
 <div id="pr" hidden><div id="prBox"></div></div>
+<script src="kakusu.js?v=1"></script>
 <script>
 const SUPABASE_URL = "https://raolgxkcevpxgosoiuvb.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_BOpNY_JzqQLtWUzg6R7UkA_15G0BG0t";
@@ -358,6 +359,11 @@ function imgAuto() {
 // お題ごとの開きぐあいを覚える（1分ごとの更新で閉じないように）。key は お題、first は最初に見せる枚数
 const opened = new Set();
 function thumbs(urls, key, first, odai = "") {
+  if (!Kakusu.open()) {   // 隠している間は、絵を読みこみもしない（kakusu.js）
+    const b = document.createElement("button"); b.className = "more"; b.style.width = "100%";
+    b.textContent = `🔒 ${urls.length}枚 タップして見る`; b.onclick = () => { opened.add("s" + key); Kakusu.unlock(); };
+    return b;
+  }
   if (!imgAuto() && !opened.has("s" + key)) {
     const b = document.createElement("button"); b.className = "more"; b.style.width = "100%";
     b.textContent = `📷 ${urls.length}枚 タップで表示`;
@@ -456,7 +462,7 @@ function render() {
   const next = new Map(), auto = imgAuto(); let top = true;
   for (const x of rows) {
     x.first = top ? 6 : 3; if (x.g) top = false;   // いちばん新しいお題は2段、あとは1段
-    const sig = JSON.stringify([auto, x.first, x.r, x.g]), old = cards.get(x.key);
+    const sig = JSON.stringify([auto, Kakusu.open(), x.first, x.r, x.g]), old = cards.get(x.key);
     next.set(x.key, old && old.sig === sig ? old : { sig, el: card(x) });
   }
   const els = [...next.values()].map((c) => c.el);
@@ -514,9 +520,13 @@ $("bigPr").onclick = (e) => { e.stopPropagation(); showPrompt(bigList, bigAt); }
 
 // ---------- 大きく見る（左右にスワイプ） ----------
 let bigList = [], bigAt = 0, sx = null;
-function showBig(list, i, odai) { if (odai != null) $("bigOdai").textContent = odai; bigList = list; bigAt = (i + list.length) % list.length; $("bigImg").src = bigList[bigAt];
+function showBig(list, i, odai) { if (!Kakusu.open() || !list.length) return; if (odai != null) $("bigOdai").textContent = odai; bigList = list; bigAt = (i + list.length) % list.length; $("bigImg").src = bigList[bigAt];
   $("bigCnt").textContent = `${bigAt + 1} / ${bigList.length}`; $("big").style.display = "flex"; }
 $("big").onclick = (e) => { if (e.target.classList.contains("nav")) return; $("big").style.display = "none"; };
+Kakusu.on((v) => {
+  if (!v) { $("big").style.display = "none"; $("bigImg").removeAttribute("src"); bigList = []; prNo++; $("pr").hidden = true; $("prBox").innerHTML = ""; }
+  render();
+});
 // ホーム（kibun.html）の「自分の絵」に足す（何枚でも）。同じ端末の IndexedDB だけに保存する
 $("bigHome").hidden = window.parent === window;
 $("bigHome").onclick = async (e) => {

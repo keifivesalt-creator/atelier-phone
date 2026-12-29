@@ -167,6 +167,7 @@
   .hmRes .ico { width: 19px; height: 19px; color: #1b9fe0; stroke-width: 1.9; } .hmRes.y .ico { color: #eb9a00; }
 
   /* 左の帯（行き先）と、右上の白い札（この子の操作） */
+  body:has(#pageToday:not([hidden])) #kakusuBtn { top: calc(max(12px, env(safe-area-inset-top)) + 112px) !important; bottom: auto !important; right: 16px !important; }  /* ホームでは下のボタンにかぶるので右上へ */
   .hmSide { position: absolute; display: flex; }
   .hmSide.l { left: 0; top: calc(var(--top) + 70px); flex-direction: column; gap: 7px; }
   #home .hmSide.l button { position: relative; width: 84px; height: 50px; }
@@ -314,6 +315,7 @@
 <symbol id="i-chat" viewBox="0 0 24 24"><path class="f" d="M4 5h16v11h-8l-4.5 4V16H4z"/><path d="M4 5h16v11h-8l-4.5 4V16H4zM8 9h8M8 12h5"/></symbol>
 <symbol id="i-lotus" viewBox="0 0 24 24"><path class="f" d="M12 4c3 3 4 6 4 9s-2 6-4 6-4-3-4-6 1-6 4-9z"/><path d="M12 4c3 3 4 6 4 9s-2 6-4 6-4-3-4-6 1-6 4-9zM8 11c-2-1.5-3.5-2-5-2 0 6 4 10 9 10s9-4 9-10c-1.5 0-3 .5-5 2"/></symbol>
 <symbol id="i-dress" viewBox="0 0 24 24"><path class="f" d="M9 3 8 8l2 3-4 9h12l-4-9 2-3-1-5-3 3z"/><path d="M9 3 8 8l2 3-4 9.500h12L14 11l2-3-1-5-3 3zM10 11h4"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path class="f" d="M5 11h14v9H5z"/><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3M12 14.5v2.5"/></symbol>
 <symbol id="i-eye" viewBox="0 0 24 24"><path class="f" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-3.500L4 9.500M4 4.500v5h5M4 13a8 8 0 0 0 14.5 3.500l1.5-2M20 19.500v-5h-5"/></symbol>
 <symbol id="i-smile" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 2.5 3 4 3s3-1 4-3M8.5 9v1M15.5 9v1"/></symbol>
@@ -325,6 +327,7 @@
 </defs></svg>
 
 <script src="cam.js?v=1"></script>
+<script src="kakusu.js?v=1"></script>
 <script src="save.js?v=1"></script>
 <script>/* 2026-12-09 本人「拡大縮小いらない」: ピンチ・ダブルタップで拡大しない */ document.addEventListener("gesturestart", (e) => e.preventDefault()); document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });</script>
 <main>
@@ -358,6 +361,7 @@
         <button id="hmE"><svg class="ico"><use href="#i-e"/></svg><span>絵をつくる</span></button>
       </div>
       <div class="hmSide r">
+        <button id="hmLock" hidden><svg class="ico"><use href="#i-lock"/></svg><span>自分の絵</span></button>
         <button id="hmMem"><svg class="ico"><use href="#i-dress"/></svg><span>着替え</span></button>
         <button id="hmEye"><svg class="ico"><use href="#i-eye"/></svg><span>絵だけ</span></button>
         <button id="hmSync"><svg class="ico"><use href="#i-sync"/></svg><span>更新</span></button>
@@ -2071,6 +2075,13 @@ async function reloadSakuhin() {
   try { sk = await rpc("sakuhin_get", { token: token() }); } catch (e) { if (!sk) sk = { err: e.message }; }
   if (page === "pageSakuhin") renderSakuhin();
 }
+// 表紙。隠している間は同じ大きさの🔒にして、画像は読みこまない（kakusu.js）
+const sCov = (u, st) => !u ? "" : Kakusu.open() ? `<img data-cov="${escH(u)}" data-st="${st}" src="${escH(u)}" style="${st}">` :
+  `<span data-cov="${escH(u)}" data-st="${st}" data-kakusu role="button" aria-label="絵を見る" style="${st}${st.includes("height") ? "" : ";height:80px"};flex:none;display:inline-flex;align-items:center;justify-content:center;background:#e3f2fb">🔒</span>`;
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-kakusu]")) { e.preventDefault(); e.stopPropagation(); Kakusu.unlock(); } }, true);
+Kakusu.on(() => document.querySelectorAll("[data-cov]").forEach((x) => {
+  const t = document.createElement("template"); t.innerHTML = sCov(x.dataset.cov, x.dataset.st); x.replaceWith(t.content);
+}));
 function sGrab() {
   if (!$("sTitle")) return;
   sF.title = $("sTitle").value; sF.day = $("sDay").value; sF.memo = $("sMemo").value;
@@ -2100,7 +2111,7 @@ async function sSearch() {
     for (const h of hits) {
       const b = document.createElement("button"); b.className = "small";
       b.style.cssText = "display:flex;gap:8px;align-items:center;width:100%;text-align:left;margin:3px 0";
-      b.innerHTML = (h.cover ? `<img src="${escH(h.cover)}" style="width:32px;height:44px;object-fit:cover;border-radius:6px">` : "") +
+      b.innerHTML = sCov(h.cover, "width:32px;height:44px;object-fit:cover;border-radius:6px") +
         `<span><b>${escH(h.title)}</b><br><span class="sub">${escH(h.sub)}</span></span>`;
       b.onclick = () => { sGrab(); Object.assign(sF, { title: h.title, src: h.src, src_id: h.src_id, cover: h.cover || null }); box.innerHTML = ""; renderSForm(); };
       box.appendChild(b);
@@ -2110,7 +2121,7 @@ async function sSearch() {
 function renderSForm() {
   const f = sF, sc = sScore(f), noPlus = f.base === 5 && f.kind !== "game";
   $("sForm").innerHTML =
-    (f.cover ? `<img src="${escH(f.cover)}" style="float:right;width:56px;border-radius:8px;margin-left:8px">` : "") +
+    sCov(f.cover, "float:right;width:56px;border-radius:8px;margin-left:8px") +
     `<div class="sub">${S_KIND[f.kind]}${f.id ? "（直す）" : ""}</div>` +
     `<input id="sTitle" value="${escH(f.title)}" placeholder="作品名" style="width:100%;margin:4px 0">` +
     `<div class="chips">${Object.entries(S_STATUS).map(([k, v]) => `<button data-st="${k}" class="${f.status === k ? "sel" : ""}">${v}</button>`).join("")}</div>` +
@@ -2185,7 +2196,7 @@ function renderSList() {
   $("sItems").innerHTML = xs.length ? "" : '<div class="sub" style="padding:8px">まだありません。「記録」からつけてみてください</div>';
   for (const s of xs) {
     const c = document.createElement("section"); c.className = "card"; c.style.cssText = "display:flex;flex-direction:row;gap:10px;align-items:center;text-align:left;cursor:pointer;margin-top:8px";
-    c.innerHTML = (s.cover ? `<img src="${escH(s.cover)}" style="width:44px;height:62px;object-fit:cover;border-radius:8px">` : "") +
+    c.innerHTML = sCov(s.cover, "width:44px;height:62px;object-fit:cover;border-radius:8px") +
       `<div style="flex:1;min-width:0"><b>${escH(s.title)}</b>${s.again ? " 🔁" : ""}` +
       `<div class="sub">${S_KIND[s.kind]}・${S_STATUS[s.status]}${s.day ? "・" + s.day.slice(0, 7).replace("-", "/") : ""}</div>` +
       `<div class="sub">${(s.tags || []).join(" / ")}</div></div>` +
@@ -2665,7 +2676,9 @@ let hmFuku = null, hmJ = null, hmPrev = "", hmIx = 0;
 storage(() => { hmFuku = localStorage.getItem("kibun_home_fuku"); });
 const isJ = (id) => /^jibun(:|$)/.test(id || "");   // 自分の絵の id は "jibun"（昔の1枚）か "jibun:<時刻>-<絵のハッシュ>"
 if (!isJ(hmFuku) && !HM_CH.some((c) => c.fuku.some((f) => f[0] === hmFuku))) hmFuku = "gin_d";   // なくなった服（昔の gin_a など）もここで新しい服へ
-const hmWho = () => isJ(hmFuku) ? HM_JIBUN : HM_CH.find((c) => c.fuku.some((f) => f[0] === hmFuku)) || HM_CH[0];
+// 「自分の絵」は、隠している間ギンの絵に替える（選んだ絵の記録は変えない）
+const hmShown = () => isJ(hmFuku) && !Kakusu.open() ? "gin_d" : hmFuku;
+const hmWho = () => isJ(hmShown()) ? HM_JIBUN : HM_CH.find((c) => c.fuku.some((f) => f[0] === hmShown())) || HM_CH[0];
 const hmHour = () => jstNow().getHours();
 
 function hmLines() {   // いま出すせりふの順番。最初は時間のあいさつ→気分→描いた時間→雑談
@@ -2714,9 +2727,10 @@ function renderHome(next) {
   $("hmDrawT").lastElementChild.textContent = jikan ? mm((o && o.draw) || 0) : "--";
   $("hmYen").lastElementChild.textContent = moneyLoaded ? yen(monthTotal(todayIso().slice(0, 7))) : "--";
   hmDots();
-  hmGl.load(hmFuku);
+  $("hmLock").hidden = hmShown() === hmFuku;
+  hmGl.load(hmShown());
   const ls = hmLines(); if (next) hmIx++; const line = ls[hmIx % ls.length];
-  const key = hmFuku + line[0]; if (key !== hmPrev) { hmPrev = key; hmTalk(line); }
+  const key = hmShown() + line[0]; if (key !== hmPrev) { hmPrev = key; hmTalk(line); }
 }
 
 // ---- 絵を動かすところ（WebGL）
@@ -2784,7 +2798,7 @@ void main(){ uv=p; vec2 q=p; float br=sin(t*1.7);
       if (gl) for (const k in tex) gl.deleteTexture(tex[k]);
       M = m || { w: i.naturalWidth, h: i.naturalHeight, fx: .5, fy: .15, chin: .25, ex: {} };
       base = i; tex = {}; exIm = {}; a = b = mouth = ""; mix = 1; im.src = src; place();
-      if (gl) { tex[""] = up(i); cv.hidden = false; im.hidden = true; }
+      if (gl) { tex[""] = up(i); cv.hidden = false; im.hidden = true; } else im.hidden = false;
       box.classList.remove("kuru"); void box.offsetWidth; box.classList.add("kuru"); go();
       for (const e in M.ex) img("chara/" + id + "_" + e + ".webp").then((x) => { if (my === tok) exIm[e] = x; }).catch(() => {});
     } catch (e) { if (my === tok) cur = null; }
@@ -2820,7 +2834,8 @@ void main(){ uv=p; vec2 q=p; float br=sin(t*1.7);
   document.addEventListener("visibilitychange", go); addEventListener("scroll", go, { passive: true });
   new ResizeObserver(() => { place(); go(); }).observe(box);
   init();
-  return { load, face, lookAt, go, kick: () => { kick = 1; go(); }, reload: () => { cur = null; } };
+  return { load, face, lookAt, go, kick: () => { kick = 1; go(); }, reload: () => { cur = null; },
+    wipe: () => { tok++; cur = null; base = null; if (gl) for (const k in tex) gl.deleteTexture(tex[k]); tex = {}; exIm = {}; cv.hidden = true; im.hidden = true; im.removeAttribute("src"); } };
 })();
 $("home").addEventListener("pointermove", (e) => hmGl.lookAt(e.clientX, e.clientY), { passive: true });
 $("home").addEventListener("pointerdown", (e) => hmGl.lookAt(e.clientX, e.clientY), { passive: true });
@@ -2855,7 +2870,7 @@ $("memFile").onchange = async (e) => {
     c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
     id = await hmJadd(await new Promise((ok) => c.toBlob(ok, "image/png")));
   } catch (x) { ng++; }
-  if (id) hmSet(id); if (fs.length) toast(ng ? ng + "枚は入れられませんでした" : "この端末に入れました");
+  if (id) hmSet(id); if (fs.length) toast(ng ? ng + "枚は入れられませんでした" : Kakusu.open() ? "この端末に入れました" : "この端末に入れました。🔒を押すと見えます");
 };
 
 // ---- 着替え・メンバー
@@ -2864,11 +2879,12 @@ function memDraw() {
   const w = hmWho(), g = $("memG"), f = $("memF"); g.textContent = ""; f.textContent = "";
   const card = (src, name, sub, hc, sel, fn) => { const b = document.createElement("button"); b.className = "mc" + (sel ? " sel" : ""); b.style.setProperty("--hc", hc); b.setAttribute("aria-pressed", sel);
     const i = document.createElement("img"); i.alt = ""; i.src = src; const s = document.createElement("span"); s.textContent = name; const m = document.createElement("small"); m.textContent = sub; s.append(m); b.append(i, s); b.onclick = fn; return b; };
-  for (const c of HM_CH) { const on = c === w, id = on ? hmFuku : c.fuku[0][0]; g.append(card(`chara/${id}_card.webp`, c.name, c.nori, c.hc, on, () => hmSet(id))); }
+  for (const c of HM_CH) { const on = c === w, id = on ? hmShown() : c.fuku[0][0]; g.append(card(`chara/${id}_card.webp`, c.name, c.nori, c.hc, on, () => hmSet(id))); }
   const js = hmJ ? [...hmJ.keys()] : [];
-  if (js.length) { const on = w === HM_JIBUN, id = on && hmJ.has(hmFuku) ? hmFuku : js[js.length - 1]; g.append(card(hmJurl(id), HM_JIBUN.name, js.length + "枚", HM_JIBUN.hc, on, () => { if (!on) hmSet(id); })); }
+  if (js.length && !Kakusu.open()) { const b = document.createElement("button"); b.className = "mc add"; b.innerHTML = `<svg class="ico"><use href="#i-lock"/></svg>自分の絵 ${js.length}枚`; b.onclick = () => Kakusu.unlock(); g.append(b); }
+  else if (js.length) { const on = w === HM_JIBUN, id = on && hmJ.has(hmFuku) ? hmFuku : js[js.length - 1]; g.append(card(hmJurl(id), HM_JIBUN.name, js.length + "枚", HM_JIBUN.hc, on, () => { if (!on) hmSet(id); })); }
   const add = document.createElement("button"); add.className = "mc add"; add.innerHTML = `<svg class="ico"><use href="#i-plus"/></svg>${js.length ? "絵を足す" : "自分の絵"}`; add.onclick = () => $("memFile").click(); if (!js.length) g.append(add);
-  if (w !== HM_JIBUN) for (const [id, n] of w.fuku) f.append(card(`chara/${id}_card.webp`, n, "", w.hc, id === hmFuku, () => hmSet(id)));
+  if (w !== HM_JIBUN) for (const [id, n] of w.fuku) f.append(card(`chara/${id}_card.webp`, n, "", w.hc, id === hmShown(), () => hmSet(id)));
   else { js.forEach((id, i) => f.append(card(hmJurl(id), String(i + 1), "", w.hc, id === hmFuku, () => hmSet(id))));
     const del = document.createElement("button"); del.className = "mc add"; del.textContent = "選んだ絵を外す"; del.onclick = () => hmJdel(hmFuku).catch(() => toast("外せませんでした")); if (js.length) f.append(add, del); }
   $("memFn").textContent = w.name + (w === HM_JIBUN ? "" : "の衣装");
@@ -2876,6 +2892,12 @@ function memDraw() {
 $("hmMem").onclick = () => { memDraw(); $("mem").hidden = false; document.body.style.overflow = "hidden"; hmJload(true).then(memDraw, () => {}); };
 const memClose = () => { $("mem").hidden = true; document.body.style.overflow = ""; };
 $("memX").onclick = memClose; $("mem").onclick = (e) => { if (e.target === $("mem")) memClose(); };
+
+$("hmLock").onclick = () => Kakusu.unlock();
+Kakusu.on((v) => {
+  if (isJ(hmFuku)) { hmGl.wipe(); hmIx = 0; hmPrev = ""; renderHome(); }
+  if (!$("mem").hidden) memDraw(); else if (!v) { $("memG").textContent = ""; $("memF").textContent = ""; }
+});
 
 const hmNext = () => { hmGl.kick(); haptic(); renderHome(true); };
 const hmHide = (on) => { $("home").classList.toggle("kakusu", on); document.body.classList.toggle("kakusu", on); };
