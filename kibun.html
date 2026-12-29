@@ -325,6 +325,7 @@
 </defs></svg>
 
 <script src="cam.js?v=1"></script>
+<script src="save.js?v=1"></script>
 <script>/* 2026-12-09 本人「拡大縮小いらない」: ピンチ・ダブルタップで拡大しない */ document.addEventListener("gesturestart", (e) => e.preventDefault()); document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });</script>
 <main>
   <div class="row" id="hdRow"><h1 class="grow" id="title">こころ</h1><span class="sub" id="status"></span><button class="small" id="syncBtn" title="同期" style="margin-left:6px">🔄 同期</button></div>
@@ -515,7 +516,7 @@
         <textarea id="note" class="grow" placeholder="今日いちばん○○だったこと" style="min-height:96px"></textarea>
         <button id="micBtn" style="flex:none;width:56px;font-size:24px">🎤</button>
       </div>
-      <div class="sub" id="micMsg"></div>
+      <div class="sub" id="micMsg"></div><div id="micBox"></div>
       <!-- 2026-12-10 本人「その場で文字を見て修正したい」→ 欄のすぐ下で保存（下の大きい保存と同じ） -->
       <div class="row" style="margin-top:6px"><span class="sub grow">すぐ文字にしたいときは、欄を押してキーボードのマイク</span><button class="small" id="saveNote">保存</button></div>
     </section>
@@ -568,7 +569,7 @@
         <div id="rcSplit" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div>
         <button class="small" id="rcSplitAdd" style="width:100%;margin-top:6px">＋ 金額</button>
       </details>
-      <div id="rcList"></div>
+      <div id="rcBox"></div><div id="rcList"></div>
     </section>
     <section class="card" id="mEditCard" hidden>
       <div class="row"><h2 class="grow">直す</h2><button class="small" id="mCancel">やめる</button></div>
@@ -955,18 +956,74 @@ function renderTags() {
 $("tagAdd").onclick = () => { const v = $("tagNew").value.trim(); if (v && !form.tags.includes(v)) form.tags.push(v); $("tagNew").value = ""; renderTags(); };
 
 // ---------- 1日のフォーム ----------
+// ---- 録音・レシートの控え（送る前に端末へ保存 → 送れたら消す。save.js） ----
+const outBusy = new Set();
+async function outPut(kind, name, params, extra) { const it = await Save.outbox.put(kind, name, params, extra); outBusy.add(it.key); return it; }
+async function outSend(it) {
+  outBusy.add(it.key);
+  try { const r = await rpc(it.rpc, { token: token(), ...it.params }); await Save.outbox.del(it.key); return r; }
+  finally { outBusy.delete(it.key); }
+}
+async function outDraw(kind, el, onSent) {
+  const list = (await Save.outbox.list(kind)).filter((x) => !outBusy.has(x.key));
+  el.innerHTML = "";
+  if (!list.length) return;
+  const t = document.createElement("div"); t.className = "sub"; t.textContent = `⚠️ 送れていないかもしれない分が ${list.length}件 あります`; el.append(t);
+  for (const it of list) {
+    const row = document.createElement("div"); row.style.cssText = "display:flex;gap:6px;align-items:center;margin:4px 0;font-size:13px";
+    const nm = document.createElement("span"); nm.style.flex = "1";
+    nm.textContent = `${it.extra.label || ""}（${new Date(it.at).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}）`;
+    const re = document.createElement("button"); re.textContent = "もう一度送る";
+    const rm = document.createElement("button"); rm.textContent = "消す"; let sure = false;
+    re.onclick = async () => {
+      re.disabled = rm.disabled = true; re.textContent = "送っています…";
+      try { const r = await outSend(it); toast("送りました"); await onSent(r, it); }
+      catch (e) { toast("送れませんでした: " + String(e.message || e).slice(0, 60)); }
+      outDraw(kind, el, onSent);
+    };
+    rm.onclick = async () => { if (!sure) { sure = true; rm.textContent = "本当に消す"; return; } await Save.outbox.del(it.key); outDraw(kind, el, onSent); };
+    row.append(nm, re, rm); el.append(row);
+  }
+}
+// ---- 記録の行 ⇔ 画面の形。保存は「開いたとき・直した分・いまのサーバー」の3つを合わせる（save.js） ----
+let dayBase = null; const dayDrafts = {};   // dayBase = 開いたときの値、dayDrafts = 日付を変えたときの書きかけ
+const copy = (v) => JSON.parse(JSON.stringify(v));
+function formOf(day, d) {
+  d = d || {}; const s = d.sleep || {}, x = d.extra || {};
+  return copy({ day, mood: d.mood ?? null, anxiety: d.anxiety ?? null, irritability: d.irritability ?? null, energy: d.energy ?? null,
+    sleep: { ...s, bed: s.bed || "", try: s.try || "", latency: s.latency ?? null, wake: s.wake || "", up: s.up || "",
+             quality: s.quality ?? null, awake: s.awake || [], naps: s.naps || [] },
+    tags: d.tags || [], note: (d.note || "").trim(),
+    extra: { ...x, urge: x.urge ?? null, urge_kind: x.urge_kind ?? null, urge_note: (x.urge_note || "").trim() } });
+}
+function formNow() {   // いま画面にある値
+  const p = copy(form); p.note = $("note").value.trim(); p.extra.urge_note = $("urgeNote").value.trim(); return p;
+}
+function squash(p) {   // 送る形（空の項目は null）
+  const blank = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
+  const full = (l) => (l || []).filter((r) => r.from && r.to);
+  const sleep = { ...p.sleep, awake: full(p.sleep.awake), naps: full(p.sleep.naps) };
+  return { ...p, sleep: Object.values(sleep).every(blank) ? null : sleep, tags: p.tags.length ? p.tags : null,
+           extra: Object.values(p.extra).every(blank) ? null : p.extra };
+}
+async function fetchDay(day) {   // その日の、いまサーバーにある記録
+  const n = Save.daysBack(day, todayIso());
+  if (n - 3 >= 800) throw new Error("800日より前の記録は、ここからは直せません");
+  const r = await rpc("kibun_get", { token: token(), days: Math.min(800, n) });
+  return r.days.find((x) => x.day === day) || null;
+}
 function loadForm(day) {
-  const d = all.days.find((x) => x.day === day) || {};
-  const s = d.sleep || {};
-  form = { day, mood: d.mood ?? null, anxiety: d.anxiety ?? null, irritability: d.irritability ?? null, energy: d.energy ?? null,
-           sleep: { bed: s.bed || "", try: s.try || "", latency: s.latency ?? null, wake: s.wake || "", up: s.up || "",
-                    quality: s.quality ?? null, awake: (s.awake || []).map((r) => ({ ...r })), naps: (s.naps || []).map((r) => ({ ...r })) },
-           tags: [...(d.tags || [])], note: d.note || "",
-           extra: { urge: d.extra?.urge ?? null, urge_kind: d.extra?.urge_kind ?? null, urge_note: d.extra?.urge_note || "" } };
+  if (form && dayBase) {
+    const p = formNow();
+    if (Save.same(p, dayBase)) delete dayDrafts[form.day]; else dayDrafts[form.day] = { base: dayBase, p };
+  }
+  const d = all.days.find((x) => x.day === day) || {}, dr = dayDrafts[day];
+  form = formOf(day, d); dayBase = copy(form);
+  if (dr) form = copy(Save.mergeDay(dr.base, dr.p, dayBase));
   $("day").value = day; $("day").max = iso(jstNow());
   { const lim = iso(addDays(fromIso(day), 1)) > iso(jstNow()); $("nextDay").style.opacity = lim ? ".3" : ""; }
   const dd = fromIso(day);
-  $("dayInfo").textContent = `${dd.getMonth() + 1}/${dd.getDate()}（${WEEK[dd.getDay()]}）` + (d.updated_at ? "　保存済み（直すと上書き）" : "　まだ記録なし");
+  $("dayInfo").textContent = `${dd.getMonth() + 1}/${dd.getDate()}（${WEEK[dd.getDay()]}）` + (d.updated_at ? "　保存済み（直すと上書き）" : "　まだ記録なし") + (dr ? "　✏️ 書きかけ（まだ保存していません）" : "");
   renderMoods();
   buttons($("anxiety"), SCALE4.map((t, i) => [i, `${i} ${t}`]), () => form.anxiety, (v) => { form.anxiety = v; });
   buttons($("irritability"), SCALE4.map((t, i) => [i, `${i} ${t}`]), () => form.irritability, (v) => { form.irritability = v; });
@@ -1012,34 +1069,45 @@ $("saveQuick").onclick = () => $("saveDay").onclick();
   async function send(blob, mime, day) {
     if (blob.size < 2000) { msg("短すぎて送りませんでした。もう一度どうぞ"); return; }
     msg("送っています…");
+    let it = null;
     try {
-      const id = await rpc("kibun_add_voice", { token: token(), day, audio: await toB64(blob), mime });
-      setPending([...getPending(), { id, day }]);
-      msg("⏳ 文字にしています…（1分くらい・PC がついているとき）");
-      poll(true);
-    } catch (e) { msg("送れませんでした（" + String(e.message || e).slice(0, 80) + "）。もう一度押してください"); }
+      it = await outPut("voice", "kibun_add_voice", { day, audio: await toB64(blob), mime }, { label: `${+day.slice(5, 7)}/${+day.slice(8)} の録音` });
+      sent(await outSend(it), day);
+    } catch (e) {
+      msg("送れませんでした（" + String(e.message || e).slice(0, 80) + "）。" + (!it ? "もう一度録音してください" : it.kept ? "録音は残してあります。下の「もう一度送る」で送れます" : "このページを閉じずに、下の「もう一度送る」を押してください"));
+    }
+    drawVoiceBox();
   }
+  function sent(id, day) {
+    setPending([...getPending(), { id, day }]);
+    msg("⏳ 文字にしています…（1分くらい・PC がついているとき）");
+    poll(true);
+  }
+  const drawVoiceBox = () => outDraw("voice", $("micBox"), (id, it) => sent(id, it.params.day));
+  drawVoiceBox();
   async function poll(soon) {
     clearTimeout(pollT);
     const pend = getPending();
     if (!pend.length || !token()) return;
     try {
       const list = await rpc("kibun_voice_status", { token: token() });
-      const left = [];
+      const fin = new Set();   // 終わった分
       for (const p of pend) {
         const v = (list || []).find((x) => x.id === p.id);
-        if (!v || v.status === "new") { if (v) left.push(p); continue; }
+        if (v && v.status === "new") continue;
+          fin.add(p.id); if (!v) continue;
         if (v.status === "done" && v.text) {
-          if (p.day === $("day").value && !$("note").value.includes(v.text)) {
-            const old = $("note").value.trim();
-            $("note").value = old + (old && !/[。！？\n]$/.test(old) ? "。" : "") + v.text;
+          // サーバーの記録にはもう足されている。画面と「開いたときの値」の両方に足す（片方だけだと、あとの保存で二重になる）
+          if (form && p.day === form.day) {
+            $("note").value = form.note = Save.appendText($("note").value, v.text);
+            dayBase.note = Save.appendText(dayBase.note, v.text);
           }
-          if (form && p.day === $("day").value) form.note = $("note").value;
           msg("✅ 文字になりました（保存ずみ）。まちがいは欄で直して「保存」");
-          const n = all && all.days.find((x) => x.day === p.day); if (n) n.note = $("note").value; else if (all) all.days.push({ day: p.day, note: $("note").value });
+          const n = all && all.days.find((x) => x.day === p.day); if (n) n.note = Save.appendText(n.note, v.text); else if (all) all.days.push({ day: p.day, note: v.text });
           toast("🎤 ひとことに足しました");
         } else if (v.status === "error") msg("文字にできませんでした（" + (v.error || "") + "）");
       }
+      const left = getPending().filter((p) => !fin.has(p.id));   // 待っている間に増えた分は消さない
       setPending(left);
       if (left.length) pollT = setTimeout(poll, soon ? 20000 : 30000);
     } catch (e) { pollT = setTimeout(poll, 60000); }
@@ -1073,18 +1141,23 @@ $("saveQuick").onclick = () => $("saveDay").onclick();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(true); });
 }
 $("saveDay").onclick = async () => {
-  const s = form.sleep;
-  const clean = (l) => l.filter((r) => r.from && r.to);
-  const sleep = { ...s, awake: clean(s.awake), naps: clean(s.naps) };
-  const empty = !sleep.bed && !sleep.try && !sleep.wake && !sleep.up && sleep.quality == null && !sleep.awake.length && !sleep.naps.length;
-  const ex = { ...form.extra, urge_note: $("urgeNote").value.trim() };
-  const exEmpty = ex.urge == null && ex.urge_kind == null && !ex.urge_note;
-  const p = { day: form.day, mood: form.mood, anxiety: form.anxiety, irritability: form.irritability, energy: form.energy,
-              sleep: empty ? null : sleep, tags: form.tags.length ? form.tags : null, extra: exEmpty ? null : ex,
-              note: $("note").value.trim() };
+  const day = form.day, base = dayBase, mine = formNow();
   $("saveDay").disabled = $("saveQuick").disabled = true;
-  try { await rpc("kibun_save_day", { token: token(), p }); toast("保存しました"); await reload(); loadForm(form.day); }
-  catch (e) { toast("保存できませんでした: " + e.message.slice(0, 80)); }
+  try {
+    const row = await fetchDay(day);
+    const p = squash(Save.mergeDay(base, mine, row && formOf(day, row)));
+    await rpc("kibun_save_day", { token: token(), p });
+    // ここから先は保存ずみ。送った分を「開いたときの値」にする（待っている間に打ち足した分は書きかけとして残る）
+    const i = all.days.findIndex((x) => x.day === day), nrow = { ...(row || {}), ...p, updated_at: new Date().toISOString() };
+    if (i >= 0) all.days[i] = nrow; else all.days.push(nrow);
+    const dr = dayDrafts[day];
+    if (dr) { if (Save.same(dr.p, mine)) delete dayDrafts[day]; else dr.base = mine; }
+    if (form.day === day) dayBase = copy(mine);
+    let fresh = true;
+    try { await reload(); } catch { fresh = false; }
+    loadForm(form.day);
+    toast(fresh ? "保存しました" : "保存しました（画面の更新だけ、あとで）");
+  } catch (e) { toast("保存できませんでした（書いた分は画面に残っています）: " + String(e.message || e).slice(0, 80)); }
   finally { $("saveDay").disabled = $("saveQuick").disabled = false; }
 };
 
@@ -1300,28 +1373,43 @@ async function saveRowsNoPhoto() {
   const parts = rcRows.filter((r) => r.amt > 0);
   if (!parts.length) { toast("金額を入れてください"); return; }
   const btn = $("rcSaveNoPhoto"); btn.disabled = true; btn.textContent = "保存しています…";
-  const memo = $("rcNote").value.trim(), day = todayIso(); let ok = 0;
+  const memo = $("rcNote").value.trim(), day = todayIso(), done = new Set(); let err = "";
+  const draft = () => localStorage.setItem("kibun_rc_draft", JSON.stringify({ rows: rcRows.filter((r) => !done.has(r)), note: $("rcNote").value }));
   for (const r of parts) {
-    try { await rpc("kakeibo_save", { token: token(), p: { day, amount: -Math.abs(r.amt), category: r.cat, memo, store: "" } }); ok++;
+    try { await rpc("kakeibo_save", { token: token(), p: { day, amount: -Math.abs(r.amt), category: r.cat, memo, store: "" } }); done.add(r);
       rcSaved.unshift(`✔ 保存しました　${+day.slice(5, 7)}/${+day.slice(8)} ${r.cat} ${yen(r.amt)}${memo ? "「" + memo + "」" : ""}`); }
-    catch (e) { toast("保存できませんでした: " + e.message.slice(0, 60)); }
+    catch (e) { err = String(e.message || e).slice(0, 60); }
+    try { draft(); } catch { /* 下書きが書けなくても続ける */ }   // 途中でページを閉じても、保存ずみの行を二重に送らない
   }
-  if (ok === parts.length) { $("rcNote").value = ""; rcRows = []; }
-  else rcRows = rcRows.filter((r) => !(r.amt > 0)).concat(parts.slice(ok));
+  const ok = done.size, ng = parts.length - ok;
+  rcRows = rcRows.filter((r) => !done.has(r));
+  if (!ng) { if ($("rcNote").value.trim() === memo) $("rcNote").value = ""; if (!rcRows.some((r) => r.amt > 0)) rcRows = []; }
   renderRcSplit();
-  if (ok) { toast(`${ok}件 保存しました`); await reloadMoney(); renderMoney(); }
+  toast(ng ? `${ok}件 保存・${ng}件は保存できませんでした（残してあります）: ${err}` : `${ok}件 保存しました`);
+  if (ok) { try { await reloadMoney(); renderMoney(); } catch { toast(`${ok}件 保存しました（一覧の更新はあとで）`); } }
   else { btn.disabled = false; btn.textContent = "保存（レシートなし）"; }
 }
 const rcShowNote = (n) => (n || "").replace(/\s*\[\[内訳:(.*?)\]\]/, (_, s) => " 内訳: " + s.split(";").map((p) => { const [c, v] = p.split("="); return `${c} ${yen(+v)}`; }).join("・")).trim();
+const drawReceiptBox = () => outDraw("receipt", $("rcBox"), async () => { try { await reloadMoney(); renderMoney(); } catch { /* 送るのは済んでいる */ } });
+drawReceiptBox();
 async function sendReceipts(files) {
   const parts = rcRows.filter((r) => r.amt > 0);
   if (parts.length && files.length > 1) { toast("うちわけは1枚ずつ送ってください"); return; }
-  let ok = 0; const note = ($("rcNote").value.trim() + (parts.length ? ` [[内訳:${parts.map((r) => `${r.cat}=${r.amt}`).join(";")}]]` : "")).trim();
+  const memo = $("rcNote").value.trim(); let ok = 0, kept = 0, mem = 0, lost = 0, err = "";
+  const note = (memo + (parts.length ? ` [[内訳:${parts.map((r) => `${r.cat}=${r.amt}`).join(";")}]]` : "")).trim();
   for (const f of files) {
-    try { toast(`送っています… ${ok + 1}/${files.length}`); await rpc("kakeibo_add_receipt", { token: token(), image: await shrink(f), note: note || null }); ok++; }
-    catch (e) { toast("送れませんでした: " + e.message.slice(0, 60)); }
+    let it = null;
+    try {
+      toast(`送っています… ${ok + 1}/${files.length}`);
+      it = await outPut("receipt", "kakeibo_add_receipt", { image: await shrink(f), note: note || null }, { label: "レシート" + (memo ? "「" + memo.slice(0, 12) + "」" : "") });
+      await outSend(it); ok++;
+    } catch (e) { err = String(e.message || e).slice(0, 60); if (!it) lost++; else if (it.kept) kept++; else mem++; }
   }
-  if (ok) { $("rcNote").value = ""; rcRows = []; renderRcSplit(); toast(`${ok}枚送りました。数分で入ります`); await reloadMoney(); renderMoney(); }
+  if (!lost) { if ($("rcNote").value.trim() === memo) $("rcNote").value = ""; rcRows = rcRows.filter((r) => r.amt > 0 && !parts.includes(r)); renderRcSplit(); }
+  const bad = kept + mem + lost;
+  toast(!bad ? `${ok}枚送りました。数分で入ります` : `${ok}枚送りました・${bad}枚は送れませんでした（${lost ? "写真を選びなおしてください" : mem ? "ページを閉じずに「もう一度送る」" : "下の「もう一度送る」で送れます"}）: ${err}`);
+  drawReceiptBox();
+  if (ok) { try { await reloadMoney(); renderMoney(); } catch { /* 送るのは済んでいる */ } }
 }
 $("rcCam").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) sendReceipts(f); };
 if (window.quietCam) quietCam($("rcCam"), sendReceipts); // 音の出ないカメラ（cam.js）

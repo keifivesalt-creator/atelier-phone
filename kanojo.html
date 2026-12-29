@@ -245,6 +245,7 @@
 <div id="calm"><div class="inner" id="calmInner"></div></div>
 <div id="toast"></div>
 
+<script src="save.js?v=1"></script>
 <script>
 const SUPABASE_URL = "https://raolgxkcevpxgosoiuvb.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_BOpNY_JzqQLtWUzg6R7UkA_15G0BG0t";
@@ -311,14 +312,30 @@ function blank() { return { mood: null, swing: null, sleep_h: null, bed_t: null,
 // ゆれにくくなる習慣（2026-12-11）。ca は生理前の週・生理中だけ出す
 const HABITS = [["wake", "⏰ いつもの時間に起きた"], ["sun", "☀️ 朝の光をあびた"], ["meal", "🍙 3食たべた"],
   ["move", "🚶 20分うごいた"], ["fun", "💗 たのしいこと1つ"], ["ca", "🥛 カルシウム（乳製品など）"]];
+// 保存は「開いたとき・直した分・いまのサーバー」の3つを合わせる（save.js）。古い画面から上書きしない
+let dayBase = null; const dayDrafts = {};
+const copy = (v) => JSON.parse(JSON.stringify(v));
+function rowOf(d) { return copy({ ...blank(), ...d, sleep_h: d.sleep_h == null ? null : +d.sleep_h, tags: d.tags || [], habits: d.habits || [], note: (d.note || "").trim() }); }
+function dayNow() { return { ...copy(cur), day: dayKey, note: $("note").value.trim() }; }
+function mergeRow(base, mine, latest) {
+  const p = Save.mergeDay(base, mine, latest), t = ["bed_t", "wake_t", "sleep_h"];
+  if (t.some((x) => !Save.same(base[x], mine[x]))) for (const x of t) p[x] = mine[x];   // 寝た・起きた・時間は1組
+  return p;
+}
 function setDay(k) {
+  if (cur && dayBase) {
+    const p = dayNow();
+    if (Save.same(p, dayBase)) delete dayDrafts[dayKey]; else dayDrafts[dayKey] = { base: dayBase, p };
+  }
   dayKey = k;
-  const d = days[k];
-  cur = d ? { ...blank(), ...d, sleep_h: d.sleep_h == null ? null : +d.sleep_h, tags: d.tags || [], habits: d.habits || [], note: d.note || "" } : blank();
+  const d = days[k], dr = dayDrafts[k];
+  cur = d ? rowOf(d) : blank();
   // 生理は前の日が生理中ならそのまま続ける（押しなおしの手間をへらす）
   if (!d) { const prev = days[iso(addDays(fromIso(k), -1))]; if (prev && prev.period) cur.period = true; }
+  cur.day = k; dayBase = copy(cur);
+  if (dr) cur = copy(mergeRow(dr.base, dr.p, dayBase));
   const dt = fromIso(k);
-  $("dayTitle").textContent = `${dt.getMonth() + 1}/${dt.getDate()}(${WEEK[dt.getDay()]})${d ? " ✅" : ""}`;
+  $("dayTitle").textContent = `${dt.getMonth() + 1}/${dt.getDate()}(${WEEK[dt.getDay()]})${d ? " ✅" : ""}${dr ? " ✏️かきかけ" : ""}`;
   $("dToday").classList.toggle("on", k === todayIso()); $("dYest").classList.toggle("on", k !== todayIso());
   $("note").value = cur.note;
   draw();
@@ -357,9 +374,23 @@ $("dToday").onclick = () => setDay(todayIso());
 $("dYest").onclick = () => setDay(iso(addDays(fromIso(todayIso()), -1)));
 $("save").onclick = async () => {
   if (cur.mood == null && cur.swing == null) { toast("きぶんか、上がり下がりを選んでね"); return; }
-  const p = { ...cur, day: dayKey, note: $("note").value.trim(), skipped_meal: cur.habits.length ? !cur.habits.includes("meal") : false };
-  try { await rpc("kanojo_save_day", { token: token(), p }); toast("保存したよ 🐰"); await load(); }
-  catch (e) { toast(e.invalid ? "合言葉がちがうみたい" : "保存できなかった…"); }
+  const day = dayKey, base = dayBase, mine = dayNow(), btn = $("save");
+  btn.disabled = true;
+  try {
+    const back = Save.daysBack(day, todayIso());
+    if (back - 3 >= 800) throw new Error("too old");
+    const now = await rpc("kanojo_get", { token: token(), days: Math.min(800, back) });
+    const row = now.days.find((x) => x.day === day);
+    const p = mergeRow(base, mine, row && rowOf(row));
+    p.skipped_meal = p.habits.length ? !p.habits.includes("meal") : false;
+    await rpc("kanojo_save_day", { token: token(), p });
+    days[day] = copy(p);
+    const dr = dayDrafts[day];
+    if (dr) { if (Save.same(dr.p, mine)) delete dayDrafts[day]; else dr.base = mine; }
+    if (dayKey === day) dayBase = copy(mine);   // 待っている間に打ち足した分は、書きかけとして残る
+    toast("保存したよ 🐰"); await load();
+  } catch (e) { toast(e.invalid ? "合言葉がちがうみたい" : "保存できなかった…（書いた分はのこってるよ）"); }
+  finally { btn.disabled = false; }
 };
 
 // ---------- ふたり ----------
