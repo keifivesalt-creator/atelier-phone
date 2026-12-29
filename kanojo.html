@@ -305,7 +305,7 @@ const WEEK = "日月火水木金土";
 const MOODS = [[-3, "😣"], [-2, "😞"], [-1, "🙁"], [0, "😐"], [1, "🙂"], [2, "😊"], [3, "😆"]];
 const SWINGS = [[0, "なし"], [1, "少し"], [2, "けっこう"], [3, "はげしい"]];
 const TAGS = ["仕事・学校", "人間関係", "けんか", "さみしい", "つかれ", "体調", "寝不足", "雨・気圧", "いいこと", "予定いっぱい"];
-let days = {}, calm = [], cur = null, dayKey = todayIso();
+let loaded = false, days = {}, calm = [], cur = null, dayKey = todayIso();
 
 // alcohol / caffeine は項目をなくした（2026-12-11 彼女さん「いらない」）。保存形式はそのまま false / 0 で送る
 function blank() { return { mood: null, swing: null, sleep_h: null, bed_t: null, wake_t: null, period: false, caffeine: 0, alcohol: false, skipped_meal: false, habits: [], tags: [], note: "" }; }
@@ -313,7 +313,29 @@ function blank() { return { mood: null, swing: null, sleep_h: null, bed_t: null,
 const HABITS = [["wake", "⏰ いつもの時間に起きた"], ["sun", "☀️ 朝の光をあびた"], ["meal", "🍙 3食たべた"],
   ["move", "🚶 20分うごいた"], ["fun", "💗 たのしいこと1つ"], ["ca", "🥛 カルシウム（乳製品など）"]];
 // 保存は「開いたとき・直した分・いまのサーバー」の3つを合わせる（save.js）。古い画面から上書きしない
-let dayBase = null; const dayDrafts = {};
+// 書きかけは、ページを閉じても残るようにこのスマホの中にも置く（2026-12-29）
+const DRAFT_KEY = "kanojo_day_drafts";
+let dayBase = null; const dayDrafts = storage(() => JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}"), {}) || {};
+function keepDrafts() {
+  if (!cur || !dayBase) return;
+  const p = dayNow(), a = { ...dayDrafts };
+  if (Save.same(p, dayBase)) delete a[dayKey]; else a[dayKey] = { base: dayBase, p };
+  storage(() => Object.keys(a).length ? localStorage.setItem(DRAFT_KEY, JSON.stringify(a)) : localStorage.removeItem(DRAFT_KEY));
+}
+let keepT; for (const ev of ["input", "change", "click"]) document.addEventListener(ev, () => { clearTimeout(keepT); keepT = setTimeout(keepDrafts, 800); });
+window.addEventListener("pagehide", keepDrafts);
+// 開いたまま・裏に置いたまま朝5時をまたいだら、書きかけがなければ今日へ進む。10分以上離れて戻ったときは読み直す
+let openDay = todayIso(), hidAt = 0;
+function comeBack(long) {
+  if (!cur || !dayBase) { if (long) load(); return; }
+  const now = todayIso(), old = openDay, moved = now !== old; openDay = now;
+  if (moved) setDay(dayKey === old && Save.same(dayNow(), dayBase) ? now : dayKey);
+  if (moved || long) load();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hidAt = Date.now(); keepDrafts(); } else comeBack(!!hidAt && Date.now() - hidAt > 600000);
+});
+setInterval(() => { if (!document.hidden) comeBack(false); }, 60000);
 const copy = (v) => JSON.parse(JSON.stringify(v));
 function rowOf(d) { return copy({ ...blank(), ...d, sleep_h: d.sleep_h == null ? null : +d.sleep_h, tags: d.tags || [], habits: d.habits || [], note: (d.note || "").trim() }); }
 function dayNow() { return { ...copy(cur), day: dayKey, note: $("note").value.trim() }; }
@@ -333,7 +355,8 @@ function setDay(k) {
   // 生理は前の日が生理中ならそのまま続ける（押しなおしの手間をへらす）
   if (!d) { const prev = days[iso(addDays(fromIso(k), -1))]; if (prev && prev.period) cur.period = true; }
   cur.day = k; dayBase = copy(cur);
-  if (dr) cur = copy(mergeRow(dr.base, dr.p, dayBase));
+  if (dr && !loaded) { dayBase = copy(dr.base); cur = copy(dr.p); }   // まだ読めていないときは、書きかけの元をそのまま使う
+  else if (dr) cur = copy(mergeRow(dr.base, dr.p, dayBase));
   const dt = fromIso(k);
   $("dayTitle").textContent = `${dt.getMonth() + 1}/${dt.getDate()}(${WEEK[dt.getDay()]})${d ? " ✅" : ""}${dr ? " ✏️かきかけ" : ""}`;
   $("dToday").classList.toggle("on", k === todayIso()); $("dYest").classList.toggle("on", k !== todayIso());
@@ -390,7 +413,7 @@ $("save").onclick = async () => {
     if (dayKey === day) dayBase = copy(mine);   // 待っている間に打ち足した分は、書きかけとして残る
     toast("保存したよ 🐰"); await load();
   } catch (e) { toast(e.invalid ? "合言葉がちがうみたい" : "保存できなかった…（書いた分はのこってるよ）"); }
-  finally { btn.disabled = false; }
+  finally { btn.disabled = false; keepDrafts(); }
 };
 
 // ---------- ふたり ----------
@@ -568,9 +591,9 @@ async function load() {
   if (!token()) { $("needToken").style.display = ""; return; }
   try {
     const d = await rpc("kanojo_get", { token: token(), days: 120 });
-    days = {}; for (const r of d.days || []) days[r.day] = r; calm = d.calm || [];
+    loaded = true; days = {}; for (const r of d.days || []) days[r.day] = r; calm = d.calm || [];
     setDay(dayKey); graph(); await loadFutari(); phaseCard();
-  } catch (e) { if (e.invalid) $("needToken").style.display = ""; else toast("読めなかった…"); }
+  } catch (e) { if (e.invalid) $("needToken").style.display = ""; else toast("読めなかった…"); if (!cur) setDay(dayKey); }   // 読めなくても、書く欄は出す
   ghLoad();
 }
 $("tokenSave").onclick = () => { const v = $("tokenInput").value.trim(); if (v) { storage(() => localStorage.setItem(TOKEN_KEY, v)); $("needToken").style.display = "none"; load(); } };
@@ -675,7 +698,8 @@ function calmAfter() {
   calmShow(`<h1>おつかれさま 🐰</h1>${scaleHtml("after", calmState.mode === "hassan" ? "いまのモヤモヤは？" : "いまは、どれくらい？")}
     <button class="calm" id="fin">記録してとじる</button><button id="again">ほかのもやる</button>`);
   $("after").value = Math.max(0, calmState.before - 1); $("afterV").textContent = $("after").value; bindScale("after");
-  const save = async () => { try { await rpc("kanojo_add_calm", { token: token(), kind: calmState.kind, before: calmState.before, after: +$("after").value }); } catch { /* 記録できなくても続ける */ } };
+  const save = async () => { $("fin").disabled = $("again").disabled = true;   // 二度押しで2件入らないように
+    try { await rpc("kanojo_add_calm", { token: token(), kind: calmState.kind, before: calmState.before, after: +$("after").value }); } catch { /* 記録できなくても続ける */ } };
   $("fin").onclick = async () => { await save(); const d = calmState.before - +$("after").value;
     calmClose(); toast(d > 0 ? `${d}下がったね、えらい 🐰` : "やってみただけでえらい 🐰"); loadFutari(); };
   $("again").onclick = async () => { await save(); calmStart(); };
@@ -722,6 +746,7 @@ function renderCb() {
     ④ ${(m.z || []).map((i) => CBZ[i] ? CBZ[i][0] : "").join("・")}<br>⑤ <b>${cbEsc(m.c)}</b><br>⑥ ${m.p2}
     <br><a href="#" data-del="${k}" style="color:var(--sub)">消す</a></div></details>`).join("");
   $("cbList").querySelectorAll("[data-del]").forEach((el) => el.onclick = (e) => { e.preventDefault();
+    if (!el.dataset.ok) { el.dataset.ok = 1; el.textContent = "もう一度押すと消えるよ"; setTimeout(() => { delete el.dataset.ok; el.textContent = "消す"; }, 3000); return; }
     const all = cbLoad(); all.splice(+el.dataset.del, 1); localStorage.setItem(CB_KEY, JSON.stringify(all)); renderCb(); });
 }
 $("cbSave").onclick = () => {
