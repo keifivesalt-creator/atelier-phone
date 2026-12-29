@@ -2565,7 +2565,7 @@ function renderGohan() {
     bb.innerHTML = `<div class="sub" style="font-size:12px">レシートの食べもの（新しい順）。押すと1食分を記録。量がちがうときは、先に上のひとことに「2枚」など</div>`;
     for (const m of buy) {
       const on = gh.rows.filter((r) => r.menu_id === m.id && r.day === ghDayOf(ghOff)).length, d = document.createElement("div"); d.setAttribute("role", "button"); d.style.cssText = "padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer";
-      d.innerHTML = `<div style="font-size:14px">${on ? `✔${on > 1 ? on : ""} ` : ""}<b>${escH(m.short || m.name)}</b> ${ghN(m.kcal)}kcal</div><div class="sub" style="font-size:12px">P${ghN(m.p)}・F${ghN(m.f)}・C${ghN(m.c)}・塩${Number(m.salt || 0).toFixed(1)}g（${m.n.est ? "推定" : "ネットの値"}）${m.n.last ? "・" + escH(String(m.n.last).slice(5).replace("-", "/")) : ""}</div>${m.n.desc ? `<div class="sub" style="font-size:12px">${escH(m.n.desc)}</div>` : ""}`;
+      d.innerHTML = `<div style="font-size:14px">${on ? `✔${on > 1 ? on : ""} ` : ""}<b>${escH(m.short || m.name)}</b> ${ghN(m.kcal)}kcal</div><div class="sub" style="font-size:12px">P${ghN(m.p)}・F${ghN(m.f)}・C${ghN(m.c)}・塩${Number(m.salt || 0).toFixed(1)}g（${m.n.est ? "推定" : /表示/.test(m.n.src || "") ? "袋の表示" : "ネットの値"}）${m.n.last ? "・" + escH(String(m.n.last).slice(5).replace("-", "/")) : ""}</div>${m.n.desc ? `<div class="sub" style="font-size:12px">${escH(m.n.desc)}</div>` : ""}`;
       d.onclick = () => { ghBuyOpen = false; bb.hidden = true; ghMenuSend(m); }; bb.appendChild(d);
     }
     bb.scrollTop = by;
