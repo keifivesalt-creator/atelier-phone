@@ -2096,11 +2096,11 @@ async function reloadSakuhin() {
   if (page === "pageSakuhin") renderSakuhin();
 }
 // 表紙。隠している間は同じ大きさの🔒にして、画像は読みこまない（kakusu.js）
-const sCov = (u, st) => !u ? "" : Kakusu.open() ? `<img data-cov="${escH(u)}" data-st="${st}" src="${escH(u)}" style="${st}">` :
-  `<span data-cov="${escH(u)}" data-st="${st}" data-kakusu role="button" aria-label="絵を見る" style="${st}${st.includes("height") ? "" : ";height:80px"};flex:none;display:inline-flex;align-items:center;justify-content:center;background:#e3f2fb">🔒</span>`;
+const sCov = (u, st) => !u ? "" : Kakusu.open() ? `<img data-cov="${escH(u)}" data-cst="${st}" src="${escH(u)}" style="${st}">` :
+  `<span data-cov="${escH(u)}" data-cst="${st}" data-kakusu role="button" aria-label="絵を見る" style="${st}${st.includes("height") ? "" : ";height:80px"};flex:none;display:inline-flex;align-items:center;justify-content:center;background:#e3f2fb">🔒</span>`;
 document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-kakusu]")) { e.preventDefault(); e.stopPropagation(); Kakusu.unlock(); } }, true);
 Kakusu.on(() => document.querySelectorAll("[data-cov]").forEach((x) => {
-  const t = document.createElement("template"); t.innerHTML = sCov(x.dataset.cov, x.dataset.st); x.replaceWith(t.content);
+  const t = document.createElement("template"); t.innerHTML = sCov(x.dataset.cov, x.dataset.cst); x.replaceWith(t.content);
 }));
 function sGrab() {
   if (!$("sTitle")) return;
@@ -2301,6 +2301,7 @@ function renderCbt() {
     <a href="#" data-del="${k}" style="color:inherit">消す</a></div>
     <div>① ${cbtEsc(m.a)}</div><div>② ${cbtEsc(m.b)}</div><div>③ ${cbtEsc(m.c)}</div></section>`).join("");
   $("cbtList").querySelectorAll("[data-del]").forEach((el) => el.onclick = (e) => { e.preventDefault();
+    if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "本当に消す"; setTimeout(() => { el.dataset.sure = ""; el.textContent = "消す"; }, 4000); return; }
     const all = cbtLoad(); all.splice(+el.dataset.del, 1); localStorage.setItem(CBT_KEY, JSON.stringify(all)); renderCbt(); });
 }
 $("cbtSave").onclick = () => {
@@ -2345,12 +2346,16 @@ async function msWake(on) {
     if (!on && msLock) { await msLock.release(); msLock = null; } } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && msRunning() && page === "pageMeisou") msWake(true); });
-async function msFlush() {
-  const list = JSON.parse(storage(() => localStorage.getItem(MS_PENDING)) || "[]");
-  const left = [];
-  for (const s of list) { try { await rpc("meisou_add", { token: token(), start_at: s.start, end_at: s.end }); } catch (e) { if (!/bad time/.test(e.message)) left.push(s); } }
-  storage(() => localStorage.setItem(MS_PENDING, JSON.stringify(left)));
-  return list.length - left.length;
+let msSending = null; // 同時に2回走らせない（2重に送る・送っている間に足した分が消える、を防ぐ）
+function msFlush() { return msSending = (msSending || Promise.resolve()).catch(() => 0).then(msFlushOne); }
+async function msFlushOne() {
+  const load = () => JSON.parse(storage(() => localStorage.getItem(MS_PENDING)) || "[]");
+  const list = load(); let ok = 0;
+  for (const s of list) {
+    try { await rpc("meisou_add", { token: token(), start_at: s.start, end_at: s.end }); ok++; } catch (e) { if (!/bad time/.test(e.message)) continue; }
+    storage(() => localStorage.setItem(MS_PENDING, JSON.stringify(load().filter((x) => x.start !== s.start))));
+  }
+  return ok;
 }
 // ---------- 🍚 ごはん ----------
 const GH_FOOD=[["納豆","1パック","c",0,{"kcal":83.0,"p":7.4,"f":4.5,"c":5.4,"fiber":4.3,"k":297.0,"ca":40.0,"fe":1.5,"zn":0.9,"va":0.0,"vd":0.0,"b1":0.03,"b2":0.25,"vc":0.0,"salt":0.0}],
@@ -2737,6 +2742,7 @@ async function hmDotLoad(force) { // ごはん・運動・瞑想の今日の分�
   await Promise.all([reloadGohan(), reloadMeisou()]); if (page === "pageToday") hmDots();
 }
 function renderHome(next) {
+  $("hmLock").hidden = Kakusu.open(); $("hmDlg").hidden = !Kakusu.open();   // かくしている間はセリフも出さない
   const c = hmWho(), n = jstNow(), h = n.getHours(), H = $("home");
   H.style.setProperty("--hc", c.hc); $("hmNm").textContent = c.name; $("hmEn").textContent = c.en;
   $("hmMd").textContent = (n.getMonth() + 1) + "/" + n.getDate();
@@ -2747,7 +2753,6 @@ function renderHome(next) {
   $("hmDrawT").lastElementChild.textContent = jikan ? mm((o && o.draw) || 0) : "--";
   $("hmYen").lastElementChild.textContent = moneyLoaded ? yen(monthTotal(todayIso().slice(0, 7))) : "--";
   hmDots();
-  $("hmLock").hidden = Kakusu.open(); $("hmDlg").hidden = !Kakusu.open();   // かくしている間はセリフも出さない
   hmGl.load(hmShown());
   const ls = hmLines(); if (next) hmIx++; const line = ls[hmIx % ls.length];
   const key = hmShown() + line[0]; if (key !== hmPrev) { hmPrev = key; hmTalk(line); }
