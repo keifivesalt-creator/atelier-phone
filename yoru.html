@@ -403,22 +403,22 @@ function card(item) {
     const r = item.r, g = item.g;
     // 見出し＝お題、すぐ下＝その絵（2026-12-26 本人「絵とプロンプトがわかりやすく並んでる状態に」）
     const have = g ? g.items.length : 0;
-    el.innerHTML = `<div class="body clip odai">${esc(r.odai)}</div>
+    el.innerHTML = `<div class="body clip odai">${Kakusu.open() ? esc(r.odai) : "🔒 お題（タップして見る）"}</div>
       <div class="meta">${r.status === "完了" ? "" : `<span class="chip">${ICON[r.status] || ""} ${esc(r.status)}</span>`}<span>${r.mode === "漫画" ? "📖 漫画・" : r.mode === "夜" ? "🌙 " : ""}${
         r.mode === "漫画" ? `${have}枚` : have && have < r.count ? `${have}/${r.count}枚` : `${r.count}枚`}・${fmt(r.at)}</span></div>${
       r.result && !(g && r.status === "完了") ? `<div class="sub">${esc(r.result)}</div>` : ""}`;
-    const body = el.querySelector(".body"); body.onclick = () => body.classList.toggle("clip");
+    const body = el.querySelector(".body"); body.onclick = () => Kakusu.open() ? body.classList.toggle("clip") : Kakusu.unlock();
     if (g && g.items.length) el.appendChild(thumbs(g.items.map((x) => x.url), item.key, item.first, r.odai));
     const bar = document.createElement("div"); bar.className = "bar";
     bar.innerHTML = `<button class="again">🔁 もう一回</button>${g && g.items.length ? '<button class="prs">プロンプト</button>' : ""}${r.status === "待ち" ? '<button class="del">取り消す</button>' : ""}`;
-    bar.querySelector(".again").onclick = () => again(r);
+    bar.querySelector(".again").onclick = async () => { if (Kakusu.open() || await Kakusu.unlock()) again(r); };
     const ps = bar.querySelector(".prs"); if (ps) ps.onclick = () => showPrompt(g.items.map((x) => x.url), 0);
     const d = bar.querySelector(".del");
     if (d) d.onclick = async () => { try { await rpc("yoru_del", { token: token(), req_id: r.id }); load(); } catch { toast("取り消せませんでした"); } };
     el.appendChild(bar);
   } else {
     const g = item.g;
-    el.innerHTML = `<div class="bar"><span class="chip">🖼 ${esc(g.grp)}</span><span class="sub">${g.items.length}枚</span><button class="prs" style="margin-left:auto">プロンプト</button></div>`;
+    el.innerHTML = `<div class="bar"><span class="chip">🖼 ${Kakusu.open() ? esc(g.grp) : "絵"}</span><span class="sub">${g.items.length}枚</span><button class="prs" style="margin-left:auto">プロンプト</button></div>`;
     el.querySelector(".prs").onclick = () => showPrompt(g.items.map((x) => x.url), 0);
     el.appendChild(thumbs(g.items.map((x) => x.url), item.key, item.first));
   }
@@ -473,14 +473,17 @@ function render() {
   else if (els.length !== cur.length || els.some((e, i) => e !== cur[i])) $("list").replaceChildren(...els);
 }
 
+function showBusy() {
+  const busy = reqs.filter((r) => r.status === "待ち" || r.status === "作成中");
+  $("doneBadge").textContent = busy.length ? `（${busy.length}件 作業中）` : "";
+  $("waitInfo").textContent = busy.length ? `いま ${busy.map((r) => `${ICON[r.status]}${r.mode === "漫画" ? "漫画 " : ""}${Kakusu.open() ? r.odai.slice(0, 14) : "お題"}`).join("、")}` : "";
+}
 async function load() {
   if (!token()) { $("needToken").hidden = false; return; }
   try {
     const [d, gs] = await Promise.all([rpc("yoru_list", { token: token() }), rpc("yoru_imgs", { token: token() }).catch(() => [])]);
     reqs = (d && d.reqs) || []; groups = gs || []; loaded = true;
-    const busy = reqs.filter((r) => r.status === "待ち" || r.status === "作成中");
-    $("doneBadge").textContent = busy.length ? `（${busy.length}件 作業中）` : "";
-    $("waitInfo").textContent = busy.length ? `いま ${busy.map((r) => `${ICON[r.status]}${r.mode === "漫画" ? "漫画 " : ""}${r.odai.slice(0, 14)}`).join("、")}` : "";
+    showBusy();
     if (!$("pDone").hidden) render();
   } catch (e) { if (e.invalid) $("needToken").hidden = false; else toast("読めませんでした"); }
 }
@@ -524,6 +527,7 @@ function showBig(list, i, odai) { if (!Kakusu.open() || !list.length) return; if
   $("bigCnt").textContent = `${bigAt + 1} / ${bigList.length}`; $("big").style.display = "flex"; }
 $("big").onclick = (e) => { if (e.target.classList.contains("nav")) return; $("big").style.display = "none"; };
 Kakusu.on((v) => {
+  showBusy();
   if (!v) { $("big").style.display = "none"; $("bigImg").removeAttribute("src"); bigList = []; prNo++; $("pr").hidden = true; $("prBox").innerHTML = ""; }
   render();
 });

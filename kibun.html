@@ -183,6 +183,7 @@
 
   /* 吹き出し */
   #hmDlg { position: absolute; left: 14px; right: 14px; bottom: calc(var(--bot) + 182px); min-height: 66px; padding: 17px 16px 12px; background: var(--glass); border-radius: 13px; box-shadow: 0 3px 12px rgba(30,70,120,.2); cursor: pointer; }
+  #hmDlg[hidden] { display: none; }
   #hmDlg::before { content: ""; position: absolute; left: 78%; top: -8px; width: 18px; height: 18px; border-radius: 4px 0 0 0; transform: rotate(45deg) skew(8deg, 8deg); background: #fff; }
   #hmName { position: absolute; left: 12px; top: -19px; height: 25px; padding: 0 15px; display: flex; align-items: center; gap: 7px; color: #fff; font-size: 13.5px; font-weight: 700; }
   #hmName::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-12deg); background: #2b4c7d; border-radius: 4px; }
@@ -876,9 +877,13 @@ const hm = (m) => m == null ? "—" : `${Math.floor(m / 60)}時間${pad(Math.rou
 
 function sleepCalc(s) {
   if (!s) return null;
-  const bed = nightMin(s.bed), tryT = nightMin(s.try), wake = nightMin(s.wake), up = nightMin(s.up);
+  const bed = nightMin(s.bed), tryT = nightMin(s.try);
+  let wake = nightMin(s.wake), up = nightMin(s.up);
   const lat = Number.isFinite(+s.latency) && s.latency !== "" && s.latency != null ? +s.latency : 0;
   const start = tryT ?? bed;
+  // 朝に寝て15時より後に起きた日: 起きた時刻まで「前の夜」に数えられて0時間になっていた（2026-12-29）
+  if (wake != null && wake < 0 && start != null && wake < start) wake += 1440;
+  if (up != null && up < 0 && (wake ?? start) != null && up < (wake ?? start)) up += 1440;
   const awake = (s.awake || []).reduce((a, r) => a + (spanMin(r.from, r.to, true) || 0), 0);
   const naps = (s.naps || []).reduce((a, r) => a + (spanMin(r.from, r.to, false) || 0), 0);
   const tst = start != null && wake != null ? Math.max(0, wake - start - lat - awake) : null;
@@ -990,7 +995,8 @@ async function outDraw(kind, el, onSent) {
   }
 }
 // ---- 記録の行 ⇔ 画面の形。保存は「開いたとき・直した分・いまのサーバー」の3つを合わせる（save.js） ----
-let dayBase = null; const dayDrafts = {};   // dayBase = 開いたときの値、dayDrafts = 日付を変えたときの書きかけ
+let dayBase = null; const DRAFT_KEY = "kibun_day_drafts";
+const dayDrafts = storage(() => JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}")) || {};   // dayBase = 開いたときの値、dayDrafts = 日付を変えたときの書きかけ
 const copy = (v) => JSON.parse(JSON.stringify(v));
 function formOf(day, d) {
   d = d || {}; const s = d.sleep || {}, x = d.extra || {};
@@ -1003,6 +1009,17 @@ function formOf(day, d) {
 function formNow() {   // いま画面にある値
   const p = copy(form); p.note = $("note").value.trim(); p.extra.urge_note = $("urgeNote").value.trim(); return p;
 }
+// 書きかけを端末にも残す（iPhone が裏のページを捨てても、開き直すと続きから。2026-12-29）
+function keepDrafts() {
+  if (!form || !dayBase) return;
+  const p = formNow(), all2 = { ...dayDrafts };
+  if (Save.same(p, dayBase)) delete all2[form.day]; else all2[form.day] = { base: dayBase, p };
+  storage(() => Object.keys(all2).length ? localStorage.setItem(DRAFT_KEY, JSON.stringify(all2)) : localStorage.removeItem(DRAFT_KEY));
+}
+{ let t = null; const later = () => { clearTimeout(t); t = setTimeout(keepDrafts, 800); };
+  for (const ev of ["input", "change", "click"]) document.addEventListener(ev, later, true);
+  addEventListener("pagehide", keepDrafts);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) keepDrafts(); }); }
 function squash(p) {   // 送る形（空の項目は null）
   const blank = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
   const full = (l) => (l || []).filter((r) => r.from && r.to);
@@ -1021,9 +1038,12 @@ function loadForm(day) {
     const p = formNow();
     if (Save.same(p, dayBase)) delete dayDrafts[form.day]; else dayDrafts[form.day] = { base: dayBase, p };
   }
-  const d = all.days.find((x) => x.day === day) || {}, dr = dayDrafts[day];
+  const d = all.days.find((x) => x.day === day) || {}; let dr = dayDrafts[day];
   form = formOf(day, d); dayBase = copy(form);
-  if (dr) form = copy(Save.mergeDay(dr.base, dr.p, dayBase));
+  if (dr) {
+    try { form = copy(Save.mergeDay(dr.base, dr.p, dayBase)); } catch { form = copy(dayBase); }
+    if (Save.same(form, dayBase)) { delete dayDrafts[day]; dr = null; }   // もう保存ずみ
+  }
   $("day").value = day; $("day").max = iso(jstNow());
   { const lim = iso(addDays(fromIso(day), 1)) > iso(jstNow()); $("nextDay").style.opacity = lim ? ".3" : ""; }
   const dd = fromIso(day);
@@ -1159,7 +1179,7 @@ $("saveDay").onclick = async () => {
     if (form.day === day) dayBase = copy(mine);
     let fresh = true;
     try { await reload(); } catch { fresh = false; }
-    loadForm(form.day);
+    loadForm(form.day); keepDrafts();
     toast(fresh ? "保存しました" : "保存しました（画面の更新だけ、あとで）");
   } catch (e) { toast("保存できませんでした（書いた分は画面に残っています）: " + String(e.message || e).slice(0, 80)); }
   finally { $("saveDay").disabled = $("saveQuick").disabled = false; }
@@ -1177,7 +1197,7 @@ function renderNow() {
     const div = document.createElement("div"); div.className = "row";
     div.innerHTML = `<b style="width:40px;color:${moodColor(m.mood)}">${m.mood > 0 ? "+" : ""}${m.mood}</b><span class="sub">${pad(j.getHours())}:${pad(j.getMinutes())}</span><span class="grow"></span><button class="small">消す</button>`;
     div.querySelector(".grow").textContent = m.note || "";
-    div.querySelector("button").onclick = async () => { try { await rpc("kibun_del_moment", { token: token(), moment_id: m.id }); await reload(); renderNow(); } catch (e) { toast("消せませんでした"); } };
+    div.querySelector("button").onclick = async () => { try { await rpc("kibun_del_moment", { token: token(), moment_id: m.id }); all.moments = all.moments.filter((q) => q.id !== m.id); renderNow(); await reload().catch(() => {}); renderNow(); } catch (e) { toast("消せませんでした"); } };
     el.appendChild(div);
   }
 }
@@ -1185,7 +1205,7 @@ $("saveNow").onclick = async () => {
   if (nowMood == null) { toast("数字を選んでください"); return; }
   $("saveNow").disabled = true;
   try { await rpc("kibun_add_moment", { token: token(), mood: nowMood, note: $("nowNote").value.trim() }); toast("記録しました");
-        nowMood = null; $("nowNote").value = ""; await reload(); renderNow(); }
+        nowMood = null; $("nowNote").value = ""; await reload().catch(() => {}); renderNow(); }
   catch (e) { toast("記録できませんでした: " + e.message.slice(0, 80)); }
   finally { $("saveNow").disabled = false; }
 };
@@ -1316,7 +1336,7 @@ $("kGad").onclick = () => { wkKind = "gad7"; wkAns = []; renderWeek(); };
 $("saveWeek").onclick = async () => {
   if (wkAns.some((v) => v == null)) { toast("まだ答えていない質問があります"); return; }
   $("saveWeek").disabled = true;
-  try { await rpc("kibun_save_weekly", { token: token(), kind: wkKind, answers: wkAns }); toast("保存しました"); await reload();
+  try { await rpc("kibun_save_weekly", { token: token(), kind: wkKind, answers: wkAns }); toast("保存しました"); await reload().catch(() => {});
         if (wkKind === "phq9") { wkKind = "gad7"; wkAns = []; } renderWeek(); window.scrollTo(0, 0); }
   catch (e) { toast("保存できませんでした: " + e.message.slice(0, 80)); }
   finally { $("saveWeek").disabled = false; }
@@ -2727,7 +2747,7 @@ function renderHome(next) {
   $("hmDrawT").lastElementChild.textContent = jikan ? mm((o && o.draw) || 0) : "--";
   $("hmYen").lastElementChild.textContent = moneyLoaded ? yen(monthTotal(todayIso().slice(0, 7))) : "--";
   hmDots();
-  $("hmLock").hidden = hmShown() === hmFuku;
+  $("hmLock").hidden = Kakusu.open(); $("hmDlg").hidden = !Kakusu.open();   // かくしている間はセリフも出さない
   hmGl.load(hmShown());
   const ls = hmLines(); if (next) hmIx++; const line = ls[hmIx % ls.length];
   const key = hmShown() + line[0]; if (key !== hmPrev) { hmPrev = key; hmTalk(line); }
