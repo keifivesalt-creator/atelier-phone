@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="うさぎ日記">
 <meta name="theme-color" content="#fff0f4">
-<link rel="apple-touch-icon" href="usagi_icon.png">
-<link rel="icon" href="usagi_icon.png">
+<link rel="apple-touch-icon" href="usagi_icon2.png">
+<link rel="icon" href="usagi_icon2.png">
 <title>🐰 うさぎのきもち日記</title>
 <!-- 2026-12-11 彼女さん用（感情の上下を減らしたい）。データは Supabase（atelier_agent/supabase/step20_futari.sql の kanojo_*）。
      合言葉は彼女さん専用（kanojo_token）。彼の合言葉では中身は読めない。ふたりで見せ合うのは「その日つけたか」だけ（futari_status）
@@ -74,36 +74,25 @@
   .ring { width: 220px; height: 220px; margin: 10px auto; border-radius: 50%; background: radial-gradient(circle, var(--acc2) 0%, transparent 70%);
           display: grid; place-items: center; font-size: 20px; font-weight: 700; transform: scale(.55); transition: transform 4s ease-in-out; }
   input[type=range] { padding: 0; }
-  /* いけん箱 #8: ごはんは別タブ（kanojo.html?p=gohan）。日記にはリンクだけ */
-  body.gohan main > :not(h1):not(#needToken):not(#ghCard):not(#ghBack) { display: none !important; }
-  body:not(.gohan) #ghCard, body:not(.gohan) #ghBack { display: none; }
-  #ghLink, #ghBack { display: block; text-decoration: none; color: var(--text); }
+  /* いけん箱 #9: 上のタブで日記とごはんを切りかえ（kanojo.html?p=gohan でごはんから開く） */
+  body.gohan main > :not(h1):not(#tabs):not(#needToken):not(#ghCard) { display: none !important; }
+  body:not(.gohan) #ghCard { display: none; }
+  #tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; padding: 8px 0; background: var(--bg); }
+  #tabs button { flex: 1; margin: 0; padding: 11px 4px; font-size: 15px; font-weight: 700; border-radius: 14px; }
+  #instCard { padding: 8px 14px; font-size: 13px; background: none; box-shadow: none; }
+  #instCard > summary { color: var(--sub); text-align: center; }
 </style>
 </head>
 <body>
 <main>
   <h1>🐰 うさぎのきもち日記</h1>
+  <nav id="tabs"><button id="tabNikki" class="on" aria-pressed="true">🐰 きもち日記</button><button id="tabGohan" aria-pressed="false">🍚 ごはん</button></nav>
 
   <div id="needToken" class="card" style="display:none">
     <b>合言葉</b><div class="sub">もらったリンクから開くと自動で入るよ</div>
     <input id="tokenInput" type="password" autocomplete="off" placeholder="合言葉">
     <button id="tokenSave">保存して開く</button>
   </div>
-
-  <!-- いけん箱 #7「このアプリインストールしたい」 -->
-  <details class="card" id="instCard" hidden>
-    <summary>📲 ホーム画面に入れる（アプリみたいに使える）</summary>
-    <div id="instIos" hidden>
-      <div class="sub" style="margin-top:8px">この説明を<b>ひらいたまま</b>やってね</div>
-      <ol style="margin:8px 0;padding-left:1.4em;line-height:1.9"><li>Safari の共有ボタン（□に↑）をおす<br><span class="sub">見あたらないときは「…」の中にあるよ</span></li><li>「ホーム画面に追加」をえらぶ</li><li>右上の「追加」をおす</li></ol>
-      <div class="sub">LINE の中でひらいているときは、先に Safari でひらいてね。<br>入れたアプリで合言葉をきかれたら、下でコピーして貼りつけてね</div>
-      <button id="instCopy">合言葉をコピー</button>
-    </div>
-    <div id="instOther" hidden>
-      <button class="main" id="instBtn" hidden>ホーム画面に入れる</button>
-      <div class="sub" id="instHow" style="margin-top:8px">ブラウザのメニュー（︙）→「ホーム画面に追加」か「アプリをインストール」をおしてね</div>
-    </div>
-  </details>
 
   <button class="calm" id="calmBtn">🫧 いま、しんどい</button>
   <!-- 2026-12-11 本人「ストレス解消とか必要じゃない？」: 運動・筋弛緩法・書いて捨てる・笑う/歌う・人に話す -->
@@ -151,7 +140,6 @@
   </div>
 
   <!-- ごはんの記録（2026-12-28 くまのお願い「彼女の方にも食事のやつができるように」）。推定は PC の gohan_worker.py -->
-  <a class="card" id="ghLink" href="kanojo.html?p=gohan" target="_blank" rel="noopener"><b>🍚 ごはんを記録する</b> <span class="sub">別のタブでひらくよ</span></a>
   <div class="card" id="ghCard">
     <div class="bar" id="ghDay"></div>
     <div class="bar"><button class="main" id="ghCamB" style="flex:1">📷 とる</button><button id="ghPickB" style="flex:1">🖼 写真から</button></div>
@@ -164,8 +152,6 @@
     <details id="ghRecD" hidden><summary class="lbl" style="cursor:pointer">🌱 次に食べるといいもの</summary><div id="ghRec"></div></details>
     <div class="sub">写真はくまのパソコンのAIが読むよ。写真と記録は、くまのパソコンとGoogleドライブにも残るよ</div>
   </div>
-
-  <a class="card" id="ghBack" href="kanojo.html">🐰 きもち日記へ</a>
 
   <div class="card">
     <h2>🐰🐻 ふたりの記録</h2>
@@ -238,6 +224,21 @@
     <div id="iken"><span class="sub">読み込み中…</span></div>
   </div>
 
+  <!-- いけん箱 #7「このアプリインストールしたい」 -->
+  <details class="card" id="instCard" hidden>
+    <summary>📲 ホーム画面に入れる</summary>
+    <div id="instIos" hidden>
+      <div class="sub" style="margin-top:8px">この説明を<b>ひらいたまま</b>やってね</div>
+      <ol style="margin:8px 0;padding-left:1.4em;line-height:1.9"><li>Safari の共有ボタン（□に↑）をおす<br><span class="sub">見あたらないときは「…」の中にあるよ</span></li><li>「ホーム画面に追加」をえらぶ</li><li>右上の「追加」をおす</li></ol>
+      <div class="sub">LINE の中でひらいているときは、先に Safari でひらいてね。<br>入れたアプリで合言葉をきかれたら、下でコピーして貼りつけてね</div>
+      <button id="instCopy">合言葉をコピー</button>
+    </div>
+    <div id="instOther" hidden>
+      <button class="main" id="instBtn" hidden>ホーム画面に入れる</button>
+      <div class="sub" id="instHow" style="margin-top:8px">ブラウザのメニュー（︙）→「ホーム画面に追加」か「アプリをインストール」をおしてね</div>
+    </div>
+  </details>
+
 </main>
 
 <!-- 落ち着くモード -->
@@ -255,19 +256,24 @@ function storage(fn, fb = null) { try { return fn(); } catch { return fb; } }
   if (m) { storage(() => localStorage.setItem(TOKEN_KEY, m[1])); history.replaceState(null, "", location.pathname + location.search); }
 })();
 const token = () => storage(() => localStorage.getItem(TOKEN_KEY));
-const GOHAN = new URLSearchParams(location.search).get("p") === "gohan";
-if (GOHAN) { document.body.classList.add("gohan"); document.title = "🍚 うさぎのごはん"; document.querySelector("h1").textContent = "🍚 うさぎのごはん"; }
-// iPhone のアプリから別タブを開くと保存データが別になることがあるので、おした時だけ合言葉をつける（開いた側ですぐ URL から消える）
-for (const id of ["ghLink", "ghBack"]) $(id).addEventListener("click", (e) => { const t = token(), a = e.currentTarget; if (t) a.hash = "t=" + t; setTimeout(() => { a.hash = ""; }, 1000); });
+let GOHAN = false; // ごはんタブを見ているか
+function showTab(g) { // 画面を出し入れするだけなので、書きかけの日記は消えない
+  GOHAN = g; document.body.classList.toggle("gohan", g);
+  document.title = document.querySelector("h1").textContent = g ? "🍚 うさぎのごはん" : "🐰 うさぎのきもち日記";
+  for (const [id, on] of [["tabNikki", !g], ["tabGohan", g]]) { $(id).classList.toggle("on", on); $(id).setAttribute("aria-pressed", on); }
+}
+showTab(new URLSearchParams(location.search).get("p") === "gohan");
+function goTab(g) { if (g === GOHAN) return; $("instCard").open = false; showTab(g); history.replaceState(null, "", location.pathname + (g ? "?p=gohan" : "")); scrollTo(0, 0); if (g) ghLoad(); } // ごはんは開いた時に読む
+$("tabNikki").onclick = () => goTab(false); $("tabGohan").onclick = () => goTab(true);
 // ホーム画面に入れる。iPhone はアプリ側に保存データが引きつがれないことがあるので、説明をひらいている間だけ URL に合言葉を戻す
 // （manifest があると start_url が優先されて合言葉が落ちるため、iPhone には manifest を付けない）
 (function () {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   if (!ios) { const l = document.createElement("link"); l.rel = "manifest"; l.href = "kanojo.webmanifest"; document.head.appendChild(l); }
-  if (GOHAN || navigator.standalone || matchMedia("(display-mode: standalone)").matches) return;
+  if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) return;
   const card = $("instCard"); card.hidden = false; $(ios ? "instIos" : "instOther").hidden = false;
   if (ios) {
-    card.addEventListener("toggle", () => { const t = token(); history.replaceState(null, "", location.pathname + (card.open && t ? "#t=" + t : "")); });
+    card.addEventListener("toggle", () => { const t = token(); history.replaceState(null, "", location.pathname + location.search + (card.open && t ? "#t=" + t : "")); });
     $("instCopy").onclick = async () => { try { if (!token()) throw 0; await navigator.clipboard.writeText(token()); toast("コピーしたよ"); } catch { toast("コピーできなかった…"); } };
     return;
   }
