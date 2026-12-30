@@ -397,6 +397,8 @@
   <!-- ===== ✏️ 描く ===== -->
   <div id="pageWork" hidden><iframe class="frame" data-src="index.html?embed=1&part=work" title="進み具合"></iframe></div>
   <div id="pageYoru" hidden><iframe class="frame" data-src="yoru.html?embed=1" title="絵づくり"></iframe></div>
+  <div id="pageMeisaku" hidden><iframe class="frame" data-src="meisaku.html?embed=1" title="名作の骨組み図鑑"></iframe></div>
+  <div id="pageRekishi" hidden><iframe class="frame" data-src="rekishi.html?embed=1" title="つながる16世紀"></iframe></div>
   <div id="pageX" hidden><iframe class="frame" data-src="x.html?embed=1" title="X窓口"></iframe></div>
 
   <!-- ===== 今日（1日1回） ===== -->
@@ -2665,13 +2667,13 @@ $("msBtn").onclick = async () => {
 // 2026-12-12 1つのアプリに: 下は 今日／描く／こころ／お金／記録 の5つ
 const AREAS = {
   kyou: { en: "HOME", title: "今日", subs: [["pageToday", "今日"]] },
-  kaku: { en: "ATELIER", title: "描く", subs: [["pageWork", "進み具合"], ["pageYoru", "絵づくり"]] },
+  kaku: { en: "ATELIER", title: "描く", subs: [["pageWork", "進み具合"], ["pageYoru", "絵づくり"], ["pageMeisaku", "名作"], ["pageRekishi", "歴史"]] },
   kokoro: { en: "MIND", title: "こころ", subs: [["pageDay", "気分"], ["pageFutari", "ふたり"], ["pageDiaryW", "日記"], ["pageGraph", "ふりかえり"], ["pageCbt", "考え方"]] },
   money: { en: "MONEY", title: "お金", subs: [["m:home", "レシート"], ["m:graph", "グラフ"], ["m:list", "明細"]] },
   kiroku: { en: "LOG", title: "記録", subs: [["pageGohan", "ごはん"], ["pageMeisou", "運動と瞑想"], ["pageTime", "時間"], ["s:add", "作品"], ["s:list", "作品一覧"]] },
 };
 // 2026-12-27 タブの見直し: X窓口はタブから外しただけ（収集タスク XWatch_Poll も同日に止めた）。戻すときは上の subs に足し、ALIAS から消して FRAMES に入れる。作品は本人「いります」で戻した
-const FRAMES = ["pageWork", "pageYoru"];
+const FRAMES = ["pageWork", "pageYoru", "pageMeisaku", "pageRekishi"];
 const ALIAS = { pageNow: "pageDay", pageYasumi: "pageTime", pageUndou: "pageMeisou", pageX: "pageWork" }; // 前の名前 → いまのページ
 const WITH = { pageDay: "pageNow", pageTime: "pageYasumi", pageMeisou: "pageUndou" }; // いっしょに下へ出すページ
 let page = "pageDay", mSub = "home", lastSub = { kyou: "pageToday", kaku: "pageWork", kokoro: "pageDay", money: "m:home", kiroku: "pageGohan" };
@@ -3086,7 +3088,7 @@ async function start1() {
   const qp = new URLSearchParams(location.search).get("p");
   // 2026-12-09 本人「開いたとき毎回お金のレシートの欄に」→ 2026-12-12 1つのアプリにして「今日」から（?p=money でレシート）
   show(qp === "now" ? "pageNow" : qp === "day" ? "pageDay" : qp === "nikki" ? "pageDiaryW" : qp === "time" ? "pageTime" : qp === "cbt" ? "pageCbt" : qp === "futari" ? "pageFutari" : qp === "yasumi" ? "pageYasumi" : qp === "undou" ? "pageUndou" : qp === "meisou" ? "pageMeisou" : qp === "gohan" ? "pageGohan"
-    : qp === "money" ? "m:home" : qp === "yoru" ? "pageYoru" : qp === "x" ? "pageX" : qp === "work" ? "pageWork" : "pageToday");
+    : qp === "money" ? "m:home" : qp === "yoru" ? "pageYoru" : qp === "meisaku" ? "pageMeisaku" : qp === "rekishi" ? "pageRekishi" : qp === "x" ? "pageX" : qp === "work" ? "pageWork" : "pageToday");
   reloadMoney().then(() => { if (page === "pageGraph") renderGraph(); });
 }
 $("tokenSave").onclick = () => {
