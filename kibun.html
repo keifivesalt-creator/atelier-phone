@@ -299,7 +299,7 @@
   body:not(.home) input:focus, body:not(.home) textarea:focus { outline: 0; border-color: var(--cy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cy) 25%, transparent); }
   body:not(.home) button.sel:not(.mc):not(.tabs *):not(#subtabs *), body:not(.home) button.on { color: #fff; background: #2b4c7d; border-color: #2b4c7d; }
   body:not(.home) :is([style*="font-size:22px"], [style*="font-size:24px"], [style*="font-size:26px"], .clock, .count b, .mTot b) { font-family: var(--num); font-weight: 700 !important; font-variant-numeric: tabular-nums; }
-  #ghText { white-space: nowrap; font-size: 12px !important; letter-spacing: 0; }
+  #ghText { white-space: nowrap; min-height: 46px; padding: 0 18px; font-size: 16px; }
   body:not(.home) .card > h2:first-child:not([style*="center"]) { padding-left: 28px; }
   body:not(.home) .card > h2:first-child:not([style*="center"])::before { left: 14px; top: 25%; bottom: 25%; }
   body:not(.home) main label[style*="background:var(--acc)"] { color: #17375f !important; background: linear-gradient(100deg, #93e6ff, #5ccdfb) !important; border-radius: 8px !important; box-shadow: 0 4px 0 #2a9fdc !important; font-weight: 800; }
@@ -698,11 +698,13 @@
   <div id="pageGohan" hidden>
     <section class="card">
       <div class="chips" id="ghDay" style="margin-bottom:8px"></div>
-      <input id="ghNote" maxlength="200" placeholder="ひとこと（半分残した など）" style="width:100%;box-sizing:border-box;margin-bottom:8px">
-      <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px">
+      <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px">
+        <input id="ghNote" maxlength="200" enterkeyhint="send" aria-label="食べたもの" placeholder="例: カレー大盛り、サラダ" style="min-width:0;width:100%;box-sizing:border-box;font-size:16px">
+        <button id="ghText" class="main">✏️ 記録</button>
+      </div>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
         <label style="display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:16px;min-height:46px;cursor:pointer;box-shadow:0 3px 0 #0c6496">📷 撮る<input type="file" id="ghCam" accept="image/*" capture="environment" hidden></label>
         <label style="display:flex;align-items:center;justify-content:center;border-radius:18px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:13px;min-height:46px;cursor:pointer">🖼 写真<input type="file" id="ghPick" accept="image/*" multiple hidden></label>
-        <button id="ghText" style="font-weight:700;font-size:13px;padding:4px">✏️ 文字だけ</button>
       </div>
       <h2 style="margin-top:14px">完全メシ</h2>
       <div class="chips" id="ghFav"></div>
@@ -2455,7 +2457,8 @@ for (const id of ["ghCam", "ghPick"]) $(id).onchange = (e) => { const f = [...e.
 if (window.quietCam) quietCam($("ghCam"), ghPhotos);
 $("ghText").onclick = () => { const note = $("ghNote").value.trim();
   if (!note) { toast("食べたものを書いてね"); $("ghNote").focus(); return; }
-  ghRun(async () => { if (await ghSend({ note }, note)) $("ghNote").value = ""; }); };
+  ghRun(async () => { if (await ghSend({ note }, note)) { $("ghNote").value = ""; ghMsg("✔ 記録しました。1〜2分で栄養が出ます"); } }); };
+$("ghNote").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); $("ghText").click(); } };
 function ghMenuSend(m) {
   if (m.n && m.n.supp) return ghRun(async () => { // のんだもの: 1回分で1件（飲んだ回数だけ押す）。ひとことは付けない
     await ghSend({ menu: m.id }, m.short); });
