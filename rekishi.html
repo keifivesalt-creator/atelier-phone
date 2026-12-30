@@ -165,4 +165,7 @@ document.querySelectorAll('#qz .op').forEach(o=>{o.disabled=true;if(o.dataset.k=
 $('#an').innerHTML='<p style="margin-top:14px"><b>'+(ok?'正解。':'ちがう。')+'</b>'+E(q[2])+'</p><div class="row"><button class="btn" data-n="1">'+(pos+1<que.length?'次の問題':'結果を見る')+'</button><button class="btn o" '+go(q[3])+'>この話を読む</button></div>';$('#an .btn').focus({preventScroll:true})}
 else if(b.dataset.n){pos++;pos<que.length?ask():top0(que.length+'問中 '+hit+'問 正解。'+(bad.size?'残りの間違い '+bad.size+' 問。':'間違いの残りはゼロ。'))}};
 top0();
+/* #話のid で、その話を開いて出す（関所の「続きを読む」から） */
+function jump(){const id=location.hash.slice(1);if(!/^[a-z]+$/.test(id)||!$('#h-'+id))return;open(id,true);$('#h-'+id).scrollIntoView()}
+jump();addEventListener('hashchange',jump);
 </script></body></html>

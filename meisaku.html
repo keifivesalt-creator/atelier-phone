@@ -838,6 +838,9 @@ $('cnt').textContent=W.length;
 if(/embed=1/.test(location.search))document.documentElement.classList.add('emb');
 const all=()=>{ridge();plot();cmp();own()};
 show(cur,false);cmp();own();
+/* #作品のid で、その作品を出す（関所の「続きを読む」から） */
+const jump=()=>{const w=W.find(w=>w.id===location.hash.slice(1));if(w)show(w)};
+jump();addEventListener('hashchange',jump);
 let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lw){lw=innerWidth;all()}});
 }
 </script>
