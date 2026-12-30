@@ -1,0 +1,24 @@
+{
+ "id": "./rekishi.html",
+ "name": "つながる歴史",
+ "short_name": "つながる歴史",
+ "start_url": "./rekishi.html",
+ "scope": "./rekishi.html",
+ "display": "standalone",
+ "background_color": "#eef1ef",
+ "theme_color": "#0f4f46",
+ "icons": [
+  {
+   "src": "rekishi_icon.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "rekishi_icon.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
